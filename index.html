@@ -198,6 +198,7 @@ button.mprimary:hover{filter:brightness(1.08)}
     <button data-tab="clima">Clima e desastres</button>
     <button data-tab="animais">Animais</button>
     <button data-tab="pessoas">Pessoas</button>
+    <button data-tab="recursos">Recursos</button>
     <button data-tab="lendarios">Lendários</button>
   </div>
   <div class="box row">
@@ -241,9 +242,10 @@ const NS = 192 / W;              // o mapa tem o mesmo formato em qualquer taman
 const S = 16;                    // pixels por célula na imagem pintada
 const U = S / 8;                 // escala para efeitos
 const PW = W * S, PH = H * S;
-const DEEP=0, SHALLOW=1, SAND=2, GRASS=3, FOREST=4, MOUNTAIN=5, SNOW=6, LAVA=7, BURNT=8, ROCK=9, MANGROVE=10;
-const NAMES = ['Água funda','Água rasa','Areia','Grama','Floresta','Montanha','Neve','Lava','Terra queimada','Rocha','Mangue'];
-const TYPICAL_H = [0.20,0.36,0.42,0.56,0.58,0.79,0.91,0.50,0.55,0.50,0.45];
+const DEEP=0, SHALLOW=1, SAND=2, GRASS=3, FOREST=4, MOUNTAIN=5, SNOW=6, LAVA=7, BURNT=8, ROCK=9, MANGROVE=10, MEADOW=11, SAVANNA=12, SWAMP=13;
+const isGrassy=t=>t===GRASS||t===MEADOW||t===SAVANNA;
+const NAMES = ['Água funda','Água rasa','Areia','Grama','Floresta','Montanha','Neve','Lava','Terra queimada','Rocha','Mangue','Relva','Savana','Pântano'];
+const TYPICAL_H = [0.20,0.36,0.42,0.56,0.58,0.79,0.91,0.50,0.55,0.50,0.45,0.56,0.56,0.47];
 const DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
 const TICKS_PER_SEC = 12, TICKS_PER_YEAR = 240;
 
@@ -303,6 +305,8 @@ function buildTables(){
 function classify(h, old){
   if (old===LAVA) return LAVA;
   if (old===MANGROVE && h>=0.40 && h<0.62) return MANGROVE;
+  if (old===SWAMP && h>=0.40 && h<0.74) return SWAMP;
+  if ((old===MEADOW||old===SAVANNA) && h>=0.44 && h<0.74) return old;
   if (h<0.30) return DEEP;
   if (h<0.40) return SHALLOW;
   if (h<0.44) return SAND;
@@ -427,6 +431,16 @@ function landColor(t,k,gx,gy,hs){
       CR=64+(118-64)*ash; CG=54+(112-54)*ash; CB=48+(106-48)*ash; m=0.9+0.12*st;
       if (TGR[k]>0.996){CR=230;CG=90;CB=30;m=1;} break; }
     case ROCK: CR=124;CG=117;CB=110; m=0.88+0.14*st; break;
+    case MEADOW:{ const a=clamp(low*1.6-0.3,0,1);
+      CR=102+(64-102)*a; CG=172+(132-172)*a; CB=74+(58-74)*a; m=0.9+0.14*st;
+      const fl=TGR[k]; if (fl>0.985){ const q=(fl-0.985)/0.015; if (q<0.4){CR=250;CG=236;CB=120;} else if (q<0.7){CR=252;CG=252;CB=246;} else {CR=236;CG=140;CB=190;} m=1; } break; }
+    case SAVANNA:{ const a=clamp(low*1.5-0.25,0,1);
+      CR=226+(198-226)*a; CG=196+(160-196)*a; CB=112+(82-112)*a; m=0.9+0.12*st+0.04*Math.sin(gx*0.25+gy*0.5+low*10);
+      if (TGR[k]>0.993){ CR=150;CG=120;CB=70; m=1; } break; }
+    case SWAMP:{ const pud=1-ss(0.36,0.46,low), moss=ss(0.5,0.72,st);
+      CR=78+(60-78)*moss; CG=82+(96-82)*moss; CB=50+(48-50)*moss; m=0.84+0.12*st;
+      if (pud>0){ CR+=(44-CR)*pud; CG+=(70-CG)*pud; CB+=(64-CB)*pud; m=m*(1-pud)+(0.9+0.2*TGR[k])*pud; }
+      break; }
     case MANGROVE:{ const pud=1-ss(0.30,0.40,low), moss=ss(0.55,0.75,st);
       CR=86+(70-86)*moss; CG=74+(92-74)*moss; CB=48+(50-48)*moss; m=0.86+0.12*st;
       if (pud>0){ CR+=(58-CR)*pud; CG+=(96-CG)*pud; CB+=(98-CB)*pud; m=m*(1-pud)+(0.92+0.16*TGR[k])*pud; }
@@ -588,12 +602,25 @@ function rootsSprite(){
     g.lineWidth=0.6; for (const x of [4,7,9.5,12]){ g.beginPath(); g.moveTo(x,9); g.lineTo(x+0.3,6.6); g.stroke(); }
   });
 }
+function acaciaSprite(leaf,dark){ return mk4(24,20,12,19.4,g=>{
+  g.strokeStyle='#5a3e26'; g.lineWidth=1.3; g.lineCap='round';
+  g.beginPath(); g.moveTo(12,19.4); g.lineTo(12,12); g.moveTo(12,13.5); g.quadraticCurveTo(9,10,6.5,7.4); g.moveTo(12,12.6); g.quadraticCurveTo(15,9.6,17.6,7); g.stroke();
+  g.lineWidth=0.7; g.beginPath(); g.moveTo(12,12); g.lineTo(12.4,6.4); g.stroke();
+  g.fillStyle='rgba(0,0,0,.16)'; ell(g,12,8.2,11,2.4);
+  g.fillStyle=dark; ell(g,12,6.6,11,2.8); g.fillStyle=leaf; ell(g,7.6,5.4,5.4,2.1); ell(g,15.6,5.2,6,2.2); ell(g,11.8,4.4,5.4,1.8);
+  g.fillStyle='rgba(255,255,220,.25)'; ell(g,10,3.8,4,0.8); }); }
+function reedsSprite(){ return mk4(10,13,5,12.6,g=>{
+  for (const [x,h,lean] of [[2.4,9,-0.8],[4,11.6,0.2],[5.6,10,0.6],[7.2,8.6,1.1],[3.2,7,-0.2]]){
+    g.strokeStyle='#5e7a3a'; g.lineWidth=0.5; g.beginPath(); g.moveTo(x,12.6); g.quadraticCurveTo(x+lean*0.4,12.6-h*0.5,x+lean,12.6-h); g.stroke();
+    if (h>8.5){ g.fillStyle='#5a3a22'; ell(g,x+lean*0.9,12.6-h+1.6,0.55,1.5); } }
+  g.strokeStyle='#7d9a4a'; g.lineWidth=0.4; g.beginPath(); g.moveTo(1,12.6); g.quadraticCurveTo(0.6,9,1.8,6.8); g.moveTo(8.8,12.6); g.quadraticCurveTo(9.4,10,8.4,8); g.stroke(); }); }
 const SPR = {
   trees:[treeSprite('#b4dc74','#62a23e','#2a5620'), treeSprite('#c2df78','#71ab44','#335f22'),
          treeSprite('#9ccb62','#4f8b36','#223f18'), treeSprite('#d8cf68','#93a03c','#4c5620')],
   pines:[pineSprite('#79b474','#2f6c3d','#163a22'), pineSprite('#88bd80','#3c7a4a','#1c472b')],
   dead:deadSprite(), bush:[bushSprite('#9fd06a','#3f7a2e'), bushSprite('#c9d86e','#6b8a30')], rock:rockSprite(),
   mangrove:[mangroveSprite('#a6c86c','#4f8a3c','#22421c'), mangroveSprite('#94bb64','#447d38','#1d3b1a')], roots:rootsSprite(),
+  acacia:[acaciaSprite('#9aa848','#5e6a2a'), acaciaSprite('#a8b25a','#6a6e2e')], reeds:reedsSprite(), dryBush:bushSprite('#d6c26a','#8a7a34'),
 };
 const FX = {
   smoke:glowSprite(16,[[0,'rgba(70,68,72,.9)'],[1,'rgba(70,68,72,0)']]),
@@ -624,6 +651,18 @@ function drawDecor(cx0,cy0,cx1,cy1){
       }
     } else if (t===GRASS && hash(x,y,50)<0.08){
       items.push([(y+0.6)*S, SPR.bush[hash(x,y,53)<0.7?0:1], (x+0.2+0.6*hash(x,y,54))*S, (0.8+0.4*hash(x,y,55))*S/16]);
+    } else if (t===MEADOW){
+      const r=hash(x,y,50);
+      if (r<0.05) items.push([(y+0.5+0.4*hash(x,y,66))*S, SPR.trees[(hash(x,y,67)*3)|0], (x+0.2+0.6*hash(x,y,54))*S, (0.75+0.3*hash(x,y,55))*S/16]);
+      else if (r<0.2) items.push([(y+0.6)*S, SPR.bush[0], (x+0.2+0.6*hash(x,y,54))*S, (0.7+0.4*hash(x,y,55))*S/16]);
+    } else if (t===SAVANNA){
+      const r=hash(x,y,50);
+      if (r<0.07) items.push([(y+0.7)*S, SPR.acacia[hash(x,y,68)<0.5?0:1], (x+0.2+0.6*hash(x,y,54))*S, (0.85+0.35*hash(x,y,55))*S/16]);
+      else if (r<0.15) items.push([(y+0.6)*S, SPR.dryBush, (x+0.2+0.6*hash(x,y,54))*S, (0.6+0.3*hash(x,y,55))*S/16]);
+    } else if (t===SWAMP){
+      const r=hash(x,y,60);
+      if (r<0.4) items.push([(y+0.75)*S, SPR.reeds, (x+0.15+0.7*hash(x,y,62))*S, (0.8+0.4*hash(x,y,63))*S/16]);
+      else if (r<0.47) items.push([(y+0.7)*S, SPR.dead, (x+0.3+0.4*hash(x,y,56))*S, (0.7+0.3*hash(x,y,57))*S/16]);
     } else if (t===BURNT && hash(x,y,51)<0.35){
       items.push([(y+0.7)*S, SPR.dead, (x+0.3+0.4*hash(x,y,56))*S, (0.8+0.3*hash(x,y,57))*S/16]);
     } else if (t===MANGROVE){
@@ -675,7 +714,8 @@ function ignite(i){
   if (fire[i]) return false;
   const t=type[i];
   if (t===FOREST) fire[i]=35+rnd()*25|0;
-  else if (t===GRASS) fire[i]=8+rnd()*8|0;
+  else if (t===GRASS||t===MEADOW) fire[i]=8+rnd()*8|0;
+  else if (t===SAVANNA) fire[i]=7+rnd()*7|0;
   else return false;
   wet[i]=0; burning.push(i); return true;
 }
@@ -702,7 +742,7 @@ function eraTick(){
   const sec=eraMix.seca;
   if (sec>0.3 && burning.length<12 && rnd()<sec*0.0035*(W*H/23040)){
     const i=(rnd()*W*H)|0, t=type[i];
-    if ((t===FOREST||t===GRASS) && !owner[i] && !nearWater(i,2) && wet[i]<0.2 && ignite(i)){
+    if ((t===FOREST||isGrassy(t)) && !owner[i] && !nearWater(i,2) && wet[i]<0.2 && ignite(i)){
       if (time-(eraTick.lg||-99)>25){ eraTick.lg=time; logEvent('🔥 Um incêndio começou sozinho por causa da seca','#ffb35a'); }
     }
   }
@@ -714,7 +754,7 @@ function coolLava(i){ setType(i,ROCK); const x=i%W, y=(i/W)|0; for(let k=0;k<3;k
 
 function tick(){
   ticks++;
-  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); dragonYear(); checkUnlocks(); eraYear(); updateEraBtn(); }
+  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); updateEraBtn(); }
   eraTick();
   for (let k=burning.length-1;k>=0;k--){
     const i=burning[k];
@@ -729,9 +769,10 @@ function tick(){
       const j=b*W+a; if (fire[j]||wet[j]>0.3) continue;
       const tt=type[j];
       if (tt===FOREST && rnd()<0.07) ignite(j);
-      else if (tt===GRASS && rnd()<0.02) ignite(j);
+      else if ((tt===GRASS||tt===MEADOW) && rnd()<0.02) ignite(j);
+      else if (tt===SAVANNA && rnd()<0.045) ignite(j);
     }
-    if (fire[i]===0 && (type[i]===FOREST||type[i]===GRASS)) setType(i,BURNT);
+    if (fire[i]===0 && (type[i]===FOREST||isGrassy(type[i]))) setType(i,BURNT);
   }
   const N=(W*H/24)|0;
   for (let s=0;s<N;s++){
@@ -747,7 +788,7 @@ function tick(){
         else if (eraMix.seca<0.3 && rnd()<0.003 && countN(i,FOREST)>=2) setType(i,FOREST);
         break;
       case FOREST: if (!fire[i] && w>0.85 && rnd()<0.35 && nearWater(i,2)) setType(i,MANGROVE); break;
-      case BURNT: if (w>0.85 && rnd()<0.35 && nearWater(i,2)) setType(i,MANGROVE); else if ((w>0.3 && rnd()<0.4) || rnd()<0.004) setType(i,GRASS); break;
+      case BURNT: if (w>0.85 && rnd()<0.35 && nearWater(i,2)) setType(i,MANGROVE); else if ((w>0.3 && rnd()<0.4) || rnd()<0.004) setType(i,countN(i,SAVANNA)>=2?SAVANNA:countN(i,MEADOW)>=2?MEADOW:GRASS); break;
       case MANGROVE:
         if (w>0.6 && rnd()<0.3){ const d=DIRS[(rnd()*4)|0], j=i+d[1]*W+d[0], x=i%W+d[0];
           if (x>=0&&x<W&&j>=0&&j<W*H){ const tj=type[j]; if ((tj===GRASS||tj===FOREST||tj===SAND||tj===BURNT) && !fire[j] && nearWater(j,2)) setType(j,MANGROVE); } }
@@ -770,7 +811,7 @@ function lavaStep(i,w){
       if (tt===SHALLOW && rnd()<0.4){ height[j]=0.41; setType(j,SAND); }
       return;
     }
-    if (tt===FOREST||tt===GRASS) ignite(j);
+    if (tt===FOREST||isGrassy(tt)) ignite(j);
   }
   if (rnd()<0.12) spawn('spark',x*S+rnd()*S,y*S+rnd()*S);
   if (rnd()<0.006) coolLava(i);
@@ -848,7 +889,7 @@ function lightningAt(cx,cy){
   flashes.push({x,y,r:2.4*S,life:0}); for (let q=0;q<14;q++) spawn('spark',x+(rnd()-.5)*8,y-rnd()*6);
   forBrush(cx,cy,1,(xx,yy,i,d)=>{
     const t=type[i], dry=wet[i]<0.35;
-    if (t===FOREST || (d===0 && (t===GRASS||t===BURNT)) || (dry && t===GRASS && rnd()<0.7)) ignite(i);
+    if (t===FOREST || (d===0 && (isGrassy(t)||t===BURNT)) || (dry && isGrassy(t) && rnd()<0.7)) ignite(i);
     const b=bAt[i]; if (b && !b.dead){ b.hp-=WOODEN.has(b.type)?60:25; if (WOODEN.has(b.type)) ignite(i); if (b.hp<=0) destroyBuilding(b,null); }
   });
   for (const c of creatures) if (c.alive && !c.onBoat && Math.hypot(c.x-x,c.y-y)<1.3*S) hurt(c,70,'raio');
@@ -888,8 +929,8 @@ function stormHeld(c,r,dt){
     if (fire[i]) fire[i]=0;
     const t=type[i];
     if (wet[i]>0.95 && rnd()<dt*0.35){
-      if ((t===GRASS||t===SAND||t===BURNT||t===FOREST) && height[i]<0.455 && !bAt[i]){ type[i]=SHALLOW; height[i]=0.38; markDirty(x,y); }
-      else if ((t===GRASS||t===BURNT||t===FOREST) && height[i]<0.6 && (nearWater(i,1)||rnd()<0.08) && !bAt[i]) { setSoggy(i); markDirty(x,y); }
+      if ((isGrassy(t)||t===SAND||t===BURNT||t===FOREST) && height[i]<0.455 && !bAt[i]){ type[i]=SHALLOW; height[i]=0.38; markDirty(x,y); }
+      else if ((isGrassy(t)||t===BURNT||t===FOREST) && height[i]<0.6 && (nearWater(i,1)||rnd()<0.08) && !bAt[i]) { setSoggy(i); markDirty(x,y); }
     }
   });
   const area=(R*2+1)*S;
@@ -913,6 +954,57 @@ function drawStrikes(){
   }
   ctx.globalCompositeOperation='source-over';
 }
+// ================== RECURSOS NATURAIS ==================
+const ORE={1:{n:'Pedras',key:'stone',amt:8,col:'#9a948a'},2:{n:'Ferro',key:'iron',amt:6,col:'#b8683a'},3:{n:'Prata',key:'silver',amt:5,col:'#dfe6ee'},4:{n:'Ouro',key:'gold',amt:5,col:'#ffd24a'},5:{n:'Mithril',key:'mithril',amt:4,col:'#8fe6ff'}};
+const ore=new Uint8Array(W*H), oreAmt=new Uint8Array(W*H); let oreCells=new Set();
+function oreSprite(k){
+  return mk4(14,10,7,8.6,g=>{
+    const rock=k===1?['#b4aea4','#7a746c']:['#7d766e','#4e4842'];
+    g.fillStyle=lg(g,2,2,12,9,rock[0],rock[1]); ell(g,5,6.4,4.2,3); ell(g,9.6,7,3.4,2.4); ell(g,7.4,4.2,3,2.6);
+    g.fillStyle='rgba(255,255,255,.18)'; ell(g,6.2,3.2,1.6,0.8);
+    if (k===1){ g.fillStyle='#8c867c'; ell(g,2.4,8.2,1.6,1.1); ell(g,12,8.6,1.4,0.9); return; }
+    const c={2:['#c0703a','#7a3c18'],3:['#f4f8fc','#a8b4c0'],4:['#ffe27a','#c8901c'],5:['#c8f6ff','#3ab4e0']}[k];
+    if (k===5||k===3){ for (const [x,y,h] of [[5,6,5],[8,5.4,6.4],[10.4,6.6,4]]){ g.fillStyle=lg(g,x-1,y-h,x+1,y,c[0],c[1]); poly(g,[x-1.2,y,x,y-h,x+1.2,y]); } }
+    else { g.fillStyle=c[1]; for (const [x,y] of [[4.4,5.6],[7.6,4.2],[9.6,6.8],[6.2,7.6]]) ell(g,x,y,1.1,0.8); g.fillStyle=c[0]; for (const [x,y] of [[4.2,5.3],[7.4,3.9],[9.4,6.5],[6,7.3]]) ell(g,x,y,0.6,0.45); }
+  });
+}
+const ORE_SPR={}; for (let k=1;k<=5;k++) ORE_SPR[k]=oreSprite(k);
+FX.mithGlow=glowTex('120,220,255'); FX.goldGlow=glowTex('255,210,80');
+function placeOre(i,k){
+  const t=type[i]; if (t<=1||t===LAVA||bAt[i]) return;
+  ore[i]=k; oreAmt[i]=ORE[k].amt; oreCells.add(i);
+  if (t===FOREST) setType(i,GRASS);
+}
+function oreHeld(c,r,dt,k){
+  spawnTimer-=dt; if (spawnTimer>0) return; spawnTimer=0.12;
+  forBrush(c.x,c.y,Math.max(0,r-1),(x,y,i,d)=>{ if (!ore[i] && rnd()<(d===0?1:0.45)) placeOre(i,k); });
+  for (let q=0;q<4;q++) spawn('dust',(c.x+0.5+(rnd()-.5)*2)*S,(c.y+0.5+(rnd()-.5)*2)*S);
+}
+function drawOres(x0,y0,x1,y1){
+  for (const i of oreCells){
+    if (!ore[i] || type[i]<=1 || type[i]===LAVA){ ore[i]=0; oreCells.delete(i); continue; }
+    const x=i%W, y=(i/W)|0; if (x<x0||x>x1||y<y0||y>y1) continue;
+    const k=ore[i], sp=ORE_SPR[k], px=(x+0.5)*S+(hash(x,y,31)-.5)*5, py=(y+0.75)*S+(hash(x,y,32)-.5)*3;
+    ctx.drawImage(sp.c,px-sp.fx,py-sp.fy,sp.w,sp.h);
+    if (k===5||k===4||k===3){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=(k===5?0.5:0.22)+0.25*Math.sin(time*3+i);
+      ctx.drawImage(k===5?FX.mithGlow:k===4?FX.goldGlow:FX.mithGlow,px-9,py-12,18,18); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+      if (k===5 && rnd()<0.02) mfx.push({x:px+(rnd()-.5)*6,y:py-6,vx:0,vy:-8,life:0.8,col:'#bff4ff',r:0.6}); }
+  }
+}
+function nearestOre(c,R){
+  // sorteia entre as minas próximas; as mais raras têm mais chance de ser escolhidas
+  const cx=c.x/S, cy=c.y/S, L=[]; let tot=0;
+  for (const i of oreCells){ if (!ore[i]) continue; const dx=i%W+0.5-cx, dy=((i/W)|0)+0.5-cy, d=Math.hypot(dx,dy); if (d>R) continue; const w=(1+ore[i]*0.8)/(1+d*0.15); L.push([i,w]); tot+=w; }
+  if (!L.length) return -1; let r=rnd()*tot; for (const [i,w] of L){ r-=w; if (r<=0) return i; } return L[L.length-1][0];
+}
+function oreArrived(v,key){
+  const KG=v.kingdom;
+  if (key==='silver'){ v.silver--; v.food+=6; v.wood+=3; v.stone+=3; v.riches=(v.riches||0)+1; }
+  if (key==='gold'){ v.gold--; v.food+=12; v.wood+=6; v.stone+=6; v.riches=(v.riches||0)+3; }
+  if (key==='mithril'){ KG.mithril=(KG.mithril||0)+1; if (!KG.mithLog){ KG.mithLog=true; logEvent('💎 '+v.name+' encontrou mithril! Com uma forja, o '+KG.name+' poderá fazer armas lendárias', '#8fe6ff'); } }
+  if ((key==='gold'||key==='silver') && !v.richLog){ v.richLog=true; logEvent('💰 '+v.name+' começou a enriquecer com '+(key==='gold'?'ouro':'prata'), '#ffd24a'); }
+}
+function oreNearVillage(v){ for (const i of oreCells) if (ore[i] && Math.hypot(i%W-v.cx,((i/W)|0)-v.cy)<22) return true; return false; }
 function launchMeteor(cx,cy,R){ meteors.push({tx:cx*S+S/2, ty:cy*S+S/2, cx, cy, R, t:0, dur:0.85, x:0, y:0}); }
 function updateMeteors(dt){
   for (let k=meteors.length-1;k>=0;k--){
@@ -1110,6 +1202,30 @@ function bearSet(c1,c2,head,snout,ice){ return quad4({w:24,h:17,fx:12,fy:15.4,bx
 function foxSet(){ return quad4({w:20,h:13,fx:10,fy:12.6,bx:9,by:7.6,brx:5.6,bry:2.5,c1:'#ee8c3e',c2:'#b0501c',belly:'#f6e8d8',leg:'#3a2418',legL:4,legW:1.2,lx:[5,6.2,11.6,12.8],hx:15.4,hy:5.4,hr:2.2,head:'#e47e34',
   snout:[2.1,0.8,1.8,0.85,'#f6e8d8'], ear:(g,hx,hy)=>{ g.fillStyle='#8a3a14'; tri(g,hx-1.5,hy-1.1,hx-1,hy-4.1,hx+0.2,hy-1.5); tri(g,hx,hy-1.5,hx+0.9,hy-4.2,hx+1.5,hy-1.1); },
   tail:(g,a)=>{ g.fillStyle='#e07a30'; ell(g,2.6,7.6+a*0.2,3.4,1.5,-0.35); g.fillStyle='#fbf3e6'; ell(g,0.3,8.8,1.1,0.8,-0.3); } }); }
+function cricketFrame(f){ return mk4(10,7,5,6.4,g=>{
+  const j=f===1?1.2:0;
+  g.strokeStyle='#4a5a22'; g.lineWidth=0.35; g.beginPath(); g.moveTo(8,3.2-j); g.quadraticCurveTo(9.6,0.6-j,9.9,0.2); g.moveTo(7.6,3.2-j); g.quadraticCurveTo(8.6,0.4-j,8.4,0); g.stroke();
+  g.strokeStyle='#5a6a28'; g.lineWidth=0.6; g.beginPath(); g.moveTo(4,4.6-j); g.lineTo(2.2,2.4-j*1.4); g.lineTo(1.4,6.4); g.stroke();
+  g.lineWidth=0.35; g.beginPath(); g.moveTo(6,5-j); g.lineTo(6.4,6.4); g.moveTo(7,5-j); g.lineTo(7.8,6.4); g.stroke();
+  g.fillStyle='#6e8a2e'; ell(g,5,4.4-j,3.2,1.3,-0.08); g.fillStyle='#8aa83a'; ell(g,5.2,3.9-j,2.6,0.7,-0.08);
+  g.fillStyle='#4e6420'; ell(g,7.8,3.9-j,1.05,1); g.fillStyle='#111'; ell(g,8.2,3.6-j,0.3,0.3);
+  if (f===2){ g.fillStyle='rgba(255,255,255,.7)'; ell(g,5,2.2,0.4,0.25); }
+}); }
+function spiderFrame(f){ return mk4(11,8,5.5,7.4,g=>{
+  const a=f===1?0.6:f===0?-0.6:0;
+  g.strokeStyle='#1e1612'; g.lineWidth=0.45; g.lineCap='round';
+  for (let k=0;k<4;k++){ const s=(k%2?1:-1)*a, ox=3.6+k*1.3;
+    g.beginPath(); g.moveTo(ox,4.6); g.quadraticCurveTo(ox-1.6,2.4+s,ox-2.4+s*0.6,7.4); g.stroke();
+    g.beginPath(); g.moveTo(ox,4.6); g.quadraticCurveTo(ox+1.6,2.4-s,ox+2.4-s*0.6,7.4); g.stroke(); }
+  g.fillStyle='#2a201a'; ell(g,3.8,4.4,2.6,2); g.fillStyle='#3a2c22'; ell(g,7.4,4.8,1.6,1.3);
+  g.fillStyle='#c8342a'; ell(g,3.4,3.9,0.9,0.6); g.fillStyle='#fff'; ell(g,8.2,4.4,0.32,0.32); ell(g,8.5,4.9,0.28,0.28);
+  g.fillStyle='rgba(255,255,255,.15)'; ell(g,3.2,3.2,1.2,0.5);
+}); }
+function catSet(c1,c2,stripes){ return quad4({w:15,h:12,fx:7.5,fy:11.4,bx:6.6,by:7,brx:4.2,bry:2.1,c1,c2,belly:'#f4ece0',leg:c1,legL:3.2,legW:1,lx:[3.4,4.4,8.6,9.6],hx:11.6,hy:4.8,hr:2,head:c1,
+  snout:[1.2,0.7,0.8,0.65,'#f4ece0'], ear:(g,hx,hy)=>{ g.fillStyle=c2; tri(g,hx-1.6,hy-0.8,hx-1.1,hy-3.3,hx-0.1,hy-1.4); tri(g,hx+0.1,hy-1.4,hx+1,hy-3.4,hx+1.5,hy-0.8); g.fillStyle='#e8a0a0'; tri(g,hx-1.3,hy-1,hx-1,hy-2.5,hx-0.5,hy-1.3); },
+  extra:g=>{ if (!stripes) return; g.strokeStyle=c2; g.lineWidth=0.5; for (let k=0;k<3;k++){ g.beginPath(); g.moveTo(4.4+k*1.6,5.2); g.lineTo(4.8+k*1.6,7); g.stroke(); } },
+  tail:(g,a)=>{ g.strokeStyle=c1; g.lineWidth=0.9; g.lineCap='round'; g.beginPath(); g.moveTo(2.6,6.6); g.quadraticCurveTo(0.6,5.4,1.2+a*0.3,2.2); g.stroke(); },
+  face:(g,hx,hy)=>{ g.fillStyle='#4a8a3a'; ell(g,hx+0.7,hy-0.3,0.35,0.42); } }); }
 function frogFrame(f,c1,c2,eye,belly){
   return mk4(9,7,4.5,6.6,g=>{
     const j=f===1?1:0;
@@ -1167,6 +1283,9 @@ CSPR.bear=[bearSet('#7a5434','#3e2a18','#6e4a2c','#b08a66',false)];
 CSPR.bearking=[bearSet('#f6f4ee','#b4b6c4','#eeede8','#d8d4cc',true)];
 CSPR.fox=[foxSet()];
 CSPR.frog=[[0,1,2,3].map(f=>frogFrame(f,'#6a8a3a','#4a6626','#e8c84a','#d8d0a0')),[0,1,2,3].map(f=>frogFrame(f,'#8a7a4a','#5e5230','#e0b040','#e0d4b0'))];
+CSPR.cricket=[[0,1,2,3].map(cricketFrame)];
+CSPR.spider=[[0,1,2,3].map(spiderFrame)];
+CSPR.cat=[catSet('#e8a050','#a8602a',true),catSet('#5e5854','#2e2a28',false),catSet('#f2eee6','#bdb6aa',false),catSet('#8a8580','#4a4642',true)];
 CSPR.treefrog=[[0,1,2,3].map(f=>frogFrame(f,'#5cd04a','#2f8a2a','#e8402a','#e8f0c0'))];
 CSPR.snake=[[0,1,2,3].map(f=>snakeFrame(f,'#6a8a2a','#3a5016','#2a3a10')),[0,1,2,3].map(f=>snakeFrame(f,'#b86a2a','#6a3410','#f0d070'))];
 CSPR.serpent=[[0,1,2,3].map(f=>snakeFrame(f,'#2f7a4a','#123a22','#e0b83a'))];
@@ -1223,10 +1342,13 @@ const KINDS = {
   rabbit: {label:'Coelho', emoji:'🐇', speed:12, run:30, hunger:2.4, adult:0.5, age:[6,9], breedCd:14, cap:200, hp:16, wander:3, prey:true, litter:[1,3], size:0.8, crowd:8, ai:1, food:'grass', fears:['fox','wolf','snake','dog','bear'], desc:'Vive na grama · tem muitos filhotes · foge de quase todos'},
   cow:    {label:'Vaca', fem:true, emoji:'🐄', speed:8, run:20, hunger:2, adult:1.5, age:[16,22], breedCd:36, cap:120, hp:90, wander:3, prey:true, litter:[1,1], crowd:8, ai:1, food:'grass', fears:['wolf','bear'], desc:'Vive na grama · grande e calma · as vilas caçam para comer'},
   dog:    {label:'Cão', emoji:'🐕', speed:13, run:30, hunger:1.6, adult:1, age:[12,16], breedCd:34, cap:80, hp:60, wander:5, litter:[1,2], crowd:5, ai:'dog', hunts:['rabbit','chicken'], dmg:12, desc:'Vive junto das vilas · come a comida da vila · defende de lobos, raposas e cobras'},
-  fox:    {label:'Raposa', fem:true, emoji:'🦊', speed:13, run:32, hunger:1.1, adult:1, age:[10,14], breedCd:32, cap:90, hp:45, wander:6, litter:[1,2], crowd:4, ai:1, hunts:['rabbit','chicken','frog'], fears:['wolf','bear','dog'], dmg:10, desc:'Vive em campos e florestas · caça coelhos, galinhas e sapos'},
+  fox:    {label:'Raposa', fem:true, emoji:'🦊', speed:13, run:32, hunger:1.1, adult:1, age:[10,14], breedCd:32, cap:90, hp:45, wander:6, litter:[1,2], crowd:4, ai:1, hunts:['rabbit','chicken','frog','cricket'], fears:['wolf','bear','dog'], dmg:10, desc:'Vive em campos e florestas · caça coelhos, galinhas e sapos'},
   bear:   {label:'Urso', emoji:'🐻', speed:10, run:26, hunger:1.1, adult:2, age:[20,28], breedCd:80, cap:18, hp:180, wander:7, litter:[1,1], crowd:1, huntAt:75, ai:1, hunts:['sheep','cow','rabbit','fox'], huntsHuman:true, food:'forest', dmg:26, solo:true, desc:'Vive nas florestas · forte e perigoso · come frutas e caça'},
   monkey: {label:'Macaco', emoji:'🐒', speed:12, run:28, hunger:1.8, adult:1, age:[14,20], breedCd:28, cap:140, hp:35, wander:4, litter:[1,1], crowd:9, ai:1, habitat:'forest', food:'forest', fears:['snake','bear'], desc:'Vive só nas árvores (floresta ou mangue) · come frutas'},
   snake:  {label:'Cobra', fem:true, emoji:'🐍', speed:8, run:20, hunger:0.7, adult:1, age:[10,15], breedCd:34, cap:90, hp:30, wander:3, litter:[1,3], crowd:4, ai:1, hunts:['frog','treefrog','rabbit','chicken'], fears:['bear'], dmg:14, desc:'Vive na grama e na floresta · caça sapos, pererecas e coelhos'},
+  cricket:{label:'Grilo', emoji:'🦗', speed:6, run:16, hunger:1.4, adult:0.3, age:[3,5], breedCd:12, cap:110, hp:6, wander:2, prey:true, litter:[2,3], size:0.6, crowd:10, ai:1, food:'grass', fears:['spider','cat','frog','chicken'], desc:'Pula na relva e canta à noite · comida de aranhas, sapos e gatos · adora a Relva'},
+  spider: {label:'Aranha', fem:true, emoji:'🕷️', speed:9, run:20, hunger:0.8, adult:0.6, age:[6,9], breedCd:20, cap:80, hp:18, wander:3, litter:[1,3], size:0.75, crowd:5, ai:1, hunts:['cricket'], fears:['chicken','cat','fox'], dmg:7, desc:'Vive na relva e nas florestas · caça grilos · adora a Relva'},
+  cat:    {label:'Gato', emoji:'🐈', speed:12, run:28, hunger:0.8, adult:0.8, age:[12,18], breedCd:30, cap:70, hp:40, wander:4, litter:[1,3], size:0.9, crowd:5, ai:1, hunts:['cricket','spider','rabbit'], fears:['wolf','dog','bear'], dmg:9, desc:'Gosta da Savana e das vilas (os moradores dão comida) · caça grilos, aranhas e coelhos'},
   frog:   {label:'Sapo', emoji:'🐸', speed:7, run:16, hunger:1.6, adult:0.5, age:[5,8], breedCd:16, cap:180, hp:10, wander:2, prey:true, litter:[1,3], size:0.75, crowd:8, ai:1, habitat:'amphib', food:'wet', fears:['snake','fox'], desc:'Vive na beira da água e no mangue · come insetos'},
   treefrog:{label:'Perereca', fem:true, emoji:'🐸', speed:7, run:16, hunger:1.6, adult:0.5, age:[5,8], breedCd:16, cap:160, hp:8, wander:2, prey:true, litter:[1,3], size:0.62, crowd:8, ai:1, habitat:'forest', food:'forest', fears:['snake'], desc:'Vive nas árvores e no mangue · bem pequena e colorida'},
   piranha:{label:'Piranhas', fem:true, emoji:'🐟', school:true, speed:12, run:26, hunger:0.9, adult:0.7, age:[5,8], breedCd:22, cap:120, hp:20, wander:4, litter:[1,2], crowd:5, ai:1, habitat:'water', hunts:['fish'], dmg:12, desc:'Vivem na água em cardumes · comem os outros peixes'},
@@ -1237,10 +1359,10 @@ const KINDS = {
 };
 Object.assign(KINDS.sheep,{desc:'Vive na grama · come grama · foge de lobos e ursos'}); Object.assign(KINDS.chicken,{desc:'Vive na grama · presa de lobos, raposas, cobras e cães'}); Object.assign(KINDS.wolf,{desc:'Caça em matilha · come ovelhas, galinhas, coelhos e vacas'});
 Object.assign(KINDS.fish,{desc:'Vivem na água · os humanos pescam'}); Object.assign(KINDS.crab,{desc:'Vive na areia da praia e na água rasa'}); Object.assign(KINDS.guaiamu,{desc:'Vive só no mangue'});
-const NAMES_BY={dog:['Totó','Rex','Pipoca','Bob','Mel','Thor','Luna','Bidu','Pingo','Faísca','Caramelo'],rabbit:['Pompom','Orelhudo','Saltitante','Algodão','Fofura','Tico'],cow:['Mimosa','Malhada','Estrela','Bonina','Flor','Leiteira','Pintada'],
+const NAMES_BY={cat:['Mingau','Frajola','Nina','Tom','Mimi','Bichano','Pantufa','Garfield','Salem','Amora'],cricket:['Cri-cri','Saltinho','Verdinho','Zumbi','Tic'],spider:['Teia','Viúva','Fiandeira','Oito','Sombra'],dog:['Totó','Rex','Pipoca','Bob','Mel','Thor','Luna','Bidu','Pingo','Faísca','Caramelo'],rabbit:['Pompom','Orelhudo','Saltitante','Algodão','Fofura','Tico'],cow:['Mimosa','Malhada','Estrela','Bonina','Flor','Leiteira','Pintada'],
   bearking:['Ursakan, o Urso-Rei','Gelobrum, o Urso-Rei','Tundrak, o Urso-Rei'],serpent:['Mboiaçu, a Serpente','Coralina, a Serpente','Nhanduba, a Serpente']};
 const GROUP={sheep:['rebanho','rebanhos'],chicken:['bando','bandos'],wolf:['matilha','matilhas'],fish:['cardume','cardumes'],crab:['grupo','grupos'],guaiamu:['grupo','grupos'],rabbit:['grupo','grupos'],frog:['grupo','grupos'],treefrog:['grupo','grupos'],dog:['matilha','matilhas'],fox:['família','famílias'],cow:['manada','manadas'],monkey:['bando','bandos'],snake:['ninho','ninhos'],piranha:['cardume','cardumes'],seal:['colônia','colônias']};
-const FOODS={grass:t=>t===GRASS, forest:t=>t===FOREST||t===MANGROVE, wet:t=>t===SHALLOW||t===MANGROVE};
+const FOODS={grass:t=>isGrassy(t), forest:t=>t===FOREST||t===MANGROVE, wet:t=>t===SHALLOW||t===MANGROVE||t===SWAMP};
 const SYL=['ba','be','bi','da','de','do','fa','fe','gu','la','le','li','lo','lu','ma','me','mi','mo','na','ne','ni','no','pa','ra','re','ri','ro','sa','se','si','ta','te','ti','to','va','vi','ca','co','ju','ze','an','el','ar','is','or','ka','ki','ny'];
 const SHEEP_N=['Algodão','Nuvem','Fofinha','Lã','Pipoca','Neve','Bolinha','Floco','Mel','Pérola','Lua','Paçoca','Branquinha','Cacau','Tufo'];
 const CHICK_N=['Pintada','Cocó','Penosa','Ruiva','Pipoca','Galega','Canela','Xuxu','Garnizé','Zazá','Pituca'];
@@ -1330,8 +1452,8 @@ function walkable(x,y){ const i=cellOf(x,y); if(i<0) return false; const t=type[
 function okCell(kind,t){
   const h=KINDS[kind].habitat;
   if (h==='water') return t<=1;
-  if (h==='beach') return t===SAND||t===SHALLOW;
-  if (h==='mangrove') return t===MANGROVE;
+  if (h==='beach') return t===SAND||t===SHALLOW||t===SWAMP;
+  if (h==='mangrove') return t===MANGROVE||t===SWAMP;
   if (h==='forest') return t===FOREST||t===MANGROVE;
   if (h==='amphib') return t>=1 && t!==LAVA;
   if (h==='coast') return t<=2;
@@ -1408,7 +1530,7 @@ function moveToward(c,tx,ty,sp,dt){
   return true; // preso: desiste do alvo
 }
 
-function hurt(c,amt,cause){ if(!c.alive) return; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
+function hurt(c,amt,cause){ if(!c.alive) return; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
 function die(c,cause){
   if (!c.alive) return;
   c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--;
@@ -1451,9 +1573,9 @@ function think(c){
     if (c.state==='comendo') return;
     if (c.hunger>45){
       const here=cellOf(c.x,c.y);
-      if (type[here]===GRASS){ c.state='comendo'; c.timer=1.6; c.meal=55; return; }
-      if (c.state==='procurando comida' && type[c.cellT]===GRASS) return;
-      const i=findCell(c,GRASS,8); if (i>=0){ goCell(c,i,'procurando comida'); return; }
+      if (isGrassy(type[here])){ c.state='comendo'; c.timer=1.6; c.meal=55; return; }
+      if (c.state==='procurando comida' && isGrassy(type[c.cellT])) return;
+      const i=findCell(c,isGrassy,8); if (i>=0){ goCell(c,i,'procurando comida'); return; }
     }
     if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
     if (canBreed(c)){ const m=nearest(c,'sheep',6*S,o=>o.sex!==c.sex&&canBreed(o)); if (m){ c.state='reproduzindo'; c.target=m; return; } }
@@ -1462,7 +1584,7 @@ function think(c){
     if (pred){ c.state='fugindo'; c.target=pred; return; }
     if (c.state==='comendo') return;
     if (c.hunger>45){
-      const foodOk = c.kind==='chicken' ? (t=>t===GRASS) : (t=>okCell(c.kind,t));
+      const foodOk = c.kind==='chicken' ? (t=>isGrassy(t)) : (t=>okCell(c.kind,t));
       const here=cellOf(c.x,c.y);
       if (foodOk(type[here])){ c.state='comendo'; c.timer=1.4; c.meal=55; return; }
       if (c.state==='procurando comida' && foodOk(type[c.cellT])) return;
@@ -1571,10 +1693,11 @@ function think(c){
         if (v.plan && builders(v)<2 && c.role!=='soldado'){ const p=v.plan; goTo(c,(p.i%W+0.5)*S,(((p.i/W)|0)+1)*S,'construir'); return; }
         if (c.prof && !c.role && profWork(c,v)) return;
         if (c.role!=='soldado'){
-          if (!c.job || rnd()<0.04) c.job=pickJob(v);
+          if (!c.job || rnd()<0.04) c.job=(v.hasOre && rnd()<0.45)?'minerio':pickJob(v);
           let i=-1;
           if (c.job==='madeira'||c.job==='frutas') i=findCell(c,t=>t===FOREST,10);
           else if (c.job==='pedra') i=findCell(c,t=>t===MOUNTAIN||t===ROCK,12);
+          else if (c.job==='minerio'){ i=nearestOre(c,24); if (i<0) c.job=null; }
           else if (c.job==='pesca') i=findShore(c,12);
           else if (c.job==='fazenda'){ const fs=v.buildings.filter(b=>b.type==='farm'); if (fs.length) i=fs[(rnd()*fs.length)|0].i; }
           if (i>=0 && rnd()<0.8){ goTo(c,(i%W+0.5)*S,(((i/W)|0)+0.7)*S,c.job); c.cellT=i; return; }
@@ -1630,11 +1753,25 @@ function attack(a,b){
   else if (b.kind==='human' && b.state!=='fugindo'){ b.state='lutando'; b.target=a; }
   else if (b.kind!=='human'){ const KB=KINDS[b.kind]; if ((KB.dmg||b.kind==='wolf') && b.hp>b.maxHp*0.3){ if (!(b.state==='caçando'&&b.target===a)){ b.state='lutando'; b.target=a; } } else { b.state='fugindo'; b.target=a; } }
 }
+const FAVOR={[MEADOW]:['wolf','fox','spider','cricket','rabbit'],[SAVANNA]:['cat','dog','sheep','cow','chicken','human'],[SWAMP]:['frog','treefrog','crab','guaiamu','snake']};
+function favored(c){ const i=cellOf(c.x,c.y); if (i<0) return false; const L=FAVOR[type[i]]; return !!(L && L.includes(c.kind)); }
+let biomeCount={};
+function biomeLife(){
+  biomeCount={}; const cells={[MEADOW]:[],[SAVANNA]:[],[SWAMP]:[]};
+  for (let k=0;k<1500;k++){ const i=(rnd()*W*H)|0, t=type[i]; if (cells[t]) cells[t].push(i); }
+  for (const t of [MEADOW,SAVANNA,SWAMP]) biomeCount[t]=cells[t].length*W*H/1500;
+  const tryS=(t,kind,need,max)=>{ if (biomeCount[t]<need || pop[kind]>=max || !cells[t].length || rnd()>0.5) return; const i=cells[t][(rnd()*cells[t].length)|0]; for (let q=0;q<(kind==='cricket'?4:2);q++) spawnCreatureAt(kind,i%W,(i/W)|0); };
+  tryS(MEADOW,'cricket',40,12); if (pop.cricket>=15) tryS(MEADOW,'spider',60,4);
+  tryS(SAVANNA,'cricket',40,12); tryS(SAVANNA,'cat',60,3);
+  // gatos que vivem nas terras de uma vila ganham comida dos moradores
+  for (const c of creatures){ if (c.kind!=='cat'||!c.alive) continue; const i=cellOf(c.x,c.y); if (i>=0 && owner[i]) c.hunger=Math.max(0,c.hunger-60); }
+  tryS(SWAMP,'frog',40,6);
+}
 function breed(c,m){
   const K=KINDS[c.kind], mom=c.sex==='F'?c:m;
   const n = K.litter ? K.litter[0]+((rnd()*(K.litter[1]-K.litter[0]+1))|0) : c.kind==='sheep' ? 1+(rnd()<0.3?1:0) : c.kind==='wolf' ? 1+(rnd()<0.5?1:0) : 1;
   for (let k=0;k<n;k++){ const kid=makeCreature(c.kind,mom.x+(rnd()-.5)*6,mom.y+(rnd()-.5)*4,0); kid.hunger=10; inheritTraits(kid,c,m); if (c.kind==='human'){ kid.village=mom.village||c.village||null; if (mom.race==='orc') setRace(kid,'orc'); } }
-  for (const p of [c,m]){ p.cd=K.breedCd*(0.8+0.4*rnd())*(p.race==='orc'?1.3:1)*(p.tr?p.tr.fert:1); p.hunger=Math.min(100,p.hunger+15); p.children+=n; p.state='vagando'; p.wanderSet=false; }
+  for (const p of [c,m]){ p.cd=K.breedCd*(0.8+0.4*rnd())*(p.race==='orc'?1.3:1)*(p.tr?p.tr.fert:1)*(favored(p)?0.6:1); p.hunger=Math.min(100,p.hunger+15); p.children+=n; p.state='vagando'; p.wanderSet=false; }
   for (let k=0;k<3;k++) spawn('heart',mom.x+(rnd()-.5)*8,mom.y-10);
 }
 
@@ -1706,7 +1843,9 @@ function updateCreature(c,dt){
       c.timer-=dt;
       if (c.timer<=0){
         if (c.state==='cortando madeira'){ c.carry='wood'; c.carryN=1; if (type[c.cellT]===FOREST && rnd()<0.3) setType(c.cellT,GRASS); }
-        else if (c.state==='minerando'){ c.carry='stone'; c.carryN=1; }
+        else if (c.state==='minerando'){ const k=c.mineOre; c.mineOre=0;
+          if (k && ore[c.cellT]===k){ c.carry=ORE[k].key; c.carryN=k===1?3:1; if (--oreAmt[c.cellT]<=0){ ore[c.cellT]=0; oreCells.delete(c.cellT); for (let q=0;q<4;q++) spawn('dust',(c.cellT%W+.5)*S,(((c.cellT/W)|0)+.6)*S); } }
+          else { c.carry='stone'; c.carryN=1; } }
         else if (c.state==='colhendo frutas'){ c.carry='food'; c.carryN=3; }
         else if (c.village) c.village.food+=4;
         c.state='vagando'; c.wanderSet=false; c.think=0.05;
@@ -1714,7 +1853,7 @@ function updateCreature(c,dt){
       break;
     case 'forjando':
       c.timer-=dt; if (rnd()<dt*3) spawn('spark',c.x+c.facing*6,c.y-7);
-      if (c.timer<=0){ const KG=kOf(c); if (KG){ KG.armsProg=(KG.armsProg||0)+1; const lv=Math.min(3,Math.floor(KG.armsProg/14)); if (lv>(KG.arms||0)){ KG.arms=lv; logEvent('⚒️ Os ferreiros do '+KG.name+' forjaram armas melhores (nível '+lv+' de 3)', KG.color); } } c.state='vagando'; c.wanderSet=false; c.think=0.05; }
+      if (c.timer<=0){ const KG=kOf(c); if (KG){ const vv=c.village; let gain=1; if (vv && vv.iron>0){ vv.iron--; gain=3; } KG.armsProg=(KG.armsProg||0)+gain; let lv=Math.min(3,Math.floor(KG.armsProg/14)); if (lv>=3 && (KG.mithril||0)>=3 && KG.armsProg>=56){ lv=4; if ((KG.arms||0)<4){ KG.mithril-=3; logEvent('💎 Os ferreiros do '+KG.name+' forjaram armas e armaduras de MITHRIL!', '#8fe6ff'); } } if (lv>(KG.arms||0)){ KG.arms=lv; if (lv<4) logEvent('⚒️ Os ferreiros do '+KG.name+' forjaram armas melhores (nível '+lv+' de 3)', KG.color); } } c.state='vagando'; c.wanderSet=false; c.think=0.05; }
       break;
     case 'curando':
       c.timer-=dt;
@@ -1830,6 +1969,7 @@ function drawCreature(c,alpha){
   ctx.drawImage(f.c,-f.fx,-f.fy,f.w,f.h);
   ctx.restore();
   if (c.kind==='human' && alpha>0.5) drawGear(c,sc);
+  if (c.role==='soldado' && alpha>0.5){ const KG=kOf(c); if (KG && KG.arms>=4){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.2*Math.sin(time*5+c.id); ctx.drawImage(FX.mithGlow,c.x+c.facing*4*sc-6,c.y-16*sc-6,12,12); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; } }
   if (hasT(c,'imortal') && alpha>0.5){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.25+0.15*Math.sin(time*3+c.id); ctx.drawImage(FX.magicGlow||FX.fireGlow,c.x-10*sc,c.y-22*sc,20*sc,20*sc); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
 }
 function drawFish(c,alpha){
@@ -2058,11 +2198,11 @@ function villageName(){ return syl(2)+['ia','or','ano','el','um','ara','ina','ur
 function canFound(c){
   if (villages.length>=14) return false;
   const i=cellOf(c.x,c.y); if (i<0||owner[i]) return false;
-  const t=type[i]; if (!(t===GRASS||t===SAND||t===FOREST)) return false;
+  const t=type[i]; if (!(isGrassy(t)||t===SAND||t===FOREST)) return false;
   const cx=i%W, cy=(i/W)|0;
   if (cx<4||cy<4||cx>W-5||cy>H-5) return false;
   for (const v of villages) if (Math.hypot(v.cx-cx,v.cy-cy)<15) return false;
-  let land=0; for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const tt=T_(cx+dx,cy+dy); if(tt===GRASS||tt===SAND||tt===FOREST||tt===BURNT) land++; }
+  let land=0; for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const tt=T_(cx+dx,cy+dy); if(isGrassy(tt)||tt===SAND||tt===FOREST||tt===BURNT) land++; }
   if (land<40) return false;
   return findCell(c,t=>t===FOREST,7)>=0;
 }
@@ -2176,7 +2316,7 @@ function findBuildSpot(v,t){
     if (x<1||y<1||x>=W-1||y>=H-1) continue;
     const i=y*W+x;
     if (owner[i]!==v.id) continue;
-    const tt=type[i]; if (!(tt===GRASS||tt===SAND||tt===FOREST||tt===BURNT||tt===ROCK)) continue;
+    const tt=type[i]; if (!(isGrassy(tt)||tt===SAND||tt===FOREST||tt===BURNT||tt===ROCK)) continue;
     if (bAt[i]) continue;
     let ok=true;
     for (let dy=-1;dy<=1&&ok;dy++) for (let dx=-1;dx<=1;dx++){ const bb=bAt[(y+dy)*W+x+dx]; if (bb && !(t==='farm'&&bb.type==='farm')){ ok=false; break; } }
@@ -2218,6 +2358,7 @@ function validTask(c){
     case 'madeira': case 'frutas': return type[c.cellT]===FOREST;
     case 'pesca': return type[c.cellT]>1 && nearWater(c.cellT,1);
     case 'pedra': return type[c.cellT]===MOUNTAIN||type[c.cellT]===ROCK;
+    case 'minerio': return ore[c.cellT]>0;
     case 'fazenda': return !!(bAt[c.cellT]&&bAt[c.cellT].type==='farm');
     case 'construir': return !!v.plan;
     case 'comer': return v.food>=1;
@@ -2237,12 +2378,13 @@ function arrive(c){
     case 'madeira': if (type[c.cellT]===FOREST){ c.state='cortando madeira'; c.timer=3; } break;
     case 'frutas': if (type[c.cellT]===FOREST){ c.state='colhendo frutas'; c.timer=3; } break;
     case 'pesca': { const x=c.cellT%W, y=(c.cellT/W)|0; if (type[c.cellT]>1 && nearWater(c.cellT,1)){ c.state='pescando'; c.timer=4; c.facing=T_(x+1,y)<=1||T_(x+1,y+1)<=1||T_(x+1,y-1)<=1?1:-1; } break; }
-    case 'pedra': if (type[c.cellT]===MOUNTAIN||type[c.cellT]===ROCK){ c.state='minerando'; c.timer=4; } break;
+    case 'pedra': if (type[c.cellT]===MOUNTAIN||type[c.cellT]===ROCK){ c.state='minerando'; c.timer=4; c.mineOre=0; } break;
+    case 'minerio': if (ore[c.cellT]){ c.state='minerando'; c.timer=ore[c.cellT]>=4?5:4; c.mineOre=ore[c.cellT]; } break;
     case 'fazenda': if (bAt[c.cellT]&&bAt[c.cellT].type==='farm'){ c.state='cultivando'; c.timer=3; } break;
     case 'construir': if (v.plan) c.state='construindo'; break;
     case 'comer': if (v.food>=1){ v.food-=1; c.hunger=Math.max(0,c.hunger-60); } break;
     case 'estudar': c.state='parado'; c.pause=3+rnd()*3; break;
-    case 'deposit': if (c.carry){ v[c.carry]+=c.carryN||1; c.carry=null; } break;
+    case 'deposit': if (c.carry){ v[c.carry]=(v[c.carry]||0)+(c.carryN||1); oreArrived(v,c.carry); c.carry=null; } break;
   }
 }
 function finishPlan(v){
@@ -2293,7 +2435,7 @@ function castRain(c,x,y){
 function profWork(c,v){
   const KG=v.kingdom;
   if (c.prof==='ferreiro'){
-    const b=v.buildings.find(b=>b.type==='forge'); if (!b || (KG.arms||0)>=3 || v.stone<1 || v.wood<1) return false;
+    const b=v.buildings.find(b=>b.type==='forge'); if (!b || (KG.arms||0)>=4 || ((KG.arms||0)>=3 && (KG.mithril||0)<3) || v.stone<1 || v.wood<1) return false;
     const bx=(b.x+0.5)*S+5, by=(b.y+1.1)*S;
     if (Math.hypot(c.x-bx,c.y-by)>1.2*S){ goTo(c,bx,by,'forja'); return true; }
     v.stone-=1; v.wood-=1; c.state='forjando'; c.timer=5; c.facing=-1; return true;
@@ -2593,7 +2735,7 @@ function findPortSpot(v){
   const R=RADIUS_BY_LEVEL[v.level]+4; let best=-1, bd=1e9;
   for (let y=Math.max(1,v.cy-R);y<=Math.min(H-2,v.cy+R);y++) for (let x=Math.max(1,v.cx-R);x<=Math.min(W-2,v.cx+R);x++){
     const i=y*W+x, tt=type[i], d=Math.hypot(x-v.cx,y-v.cy);
-    if (d>R||d>=bd||!(tt===GRASS||tt===SAND||tt===FOREST||tt===BURNT)||bAt[i]||(owner[i]&&owner[i]!==v.id)) continue;
+    if (d>R||d>=bd||!(isGrassy(tt)||tt===SAND||tt===FOREST||tt===BURNT)||bAt[i]||(owner[i]&&owner[i]!==v.id)) continue;
     let wn=-1; for (const [dx,dy] of DIRS){ const j=(y+dy)*W+x+dx; if (type[j]<=1){ wn=j; break; } }
     if (wn<0 || waterAround(wn,4)<30) continue;
     let near=false; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) if (bAt[(y+dy)*W+x+dx]) near=true; if (near) continue;
@@ -2621,7 +2763,7 @@ function goodColonySpot(L){
   if (owner[L]) return false;
   const x=L%W, y=(L/W)|0; if (x<4||y<4||x>W-5||y>H-5) return false;
   for (const o of villages) if (Math.hypot(o.cx-x,o.cy-y)<16) return false;
-  let land=0; for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const tt=T_(x+dx,y+dy); if(tt===GRASS||tt===SAND||tt===FOREST||tt===BURNT) land++; }
+  let land=0; for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const tt=T_(x+dx,y+dy); if(isGrassy(tt)||tt===SAND||tt===FOREST||tt===BURNT) land++; }
   return land>=40;
 }
 function findIsland(bt){
@@ -2746,7 +2888,7 @@ function updateCiv(dt){
   for (const v of villages) v.pop=0;
   for (const c of creatures) if (c.village){ if (c.village.alive) c.village.pop++; else c.village=null; }
   civTimer+=dt; terrTimer+=dt;
-  if (civTimer>=1.2){ civTimer=0; for (const v of [...villages]) planVillage(v); for (const v of villages) if (v.alive){ tradeTick(v); boatsTick(v); } }
+  if (civTimer>=1.2){ civTimer=0; for (const v of [...villages]) planVillage(v); for (const v of villages) if (v.alive){ tradeTick(v); boatsTick(v); v.hasOre=oreCells.size>0 && oreNearVillage(v); } }
   if (terrTimer>=4 && villages.length){ terrTimer=0; recomputeTerritory(); }
 }
 
@@ -3174,6 +3316,9 @@ const TOOLS = [
   {id:'shallow', tab:'terreno', name:'Água rasa',  paint:SHALLOW},
   {id:'sand',    tab:'terreno', name:'Areia',      paint:SAND},
   {id:'grass',   tab:'terreno', name:'Grama',      paint:GRASS},
+  {id:'meadow',  tab:'terreno', name:'Semente de Relva', paint:MEADOW},
+  {id:'savanna', tab:'terreno', name:'Semente de Savana', paint:SAVANNA},
+  {id:'swamp',   tab:'terreno', name:'Semente de Pântano', paint:SWAMP},
   {id:'forest',  tab:'terreno', name:'Árvores',    paint:FOREST},
   {id:'mangrove',tab:'terreno', name:'Mangue',     paint:MANGROVE},
   {id:'mountain',tab:'terreno', name:'Montanha',   paint:MOUNTAIN},
@@ -3192,6 +3337,9 @@ const TOOLS = [
   {id:'cow',     tab:'animais', name:'Vaca',       spawn:'cow',     held:true},
   {id:'chicken', tab:'animais', name:'Galinha',    spawn:'chicken', held:true},
   {id:'rabbit',  tab:'animais', name:'Coelho',     spawn:'rabbit',  held:true},
+  {id:'cat',     tab:'animais', name:'Gato',       spawn:'cat',     held:true},
+  {id:'cricket', tab:'animais', name:'Grilo',      spawn:'cricket', held:true},
+  {id:'spider',  tab:'animais', name:'Aranha',     spawn:'spider',  held:true},
   {id:'dog',     tab:'animais', name:'Cão',        spawn:'dog',     held:true},
   {id:'wolf',    tab:'animais', name:'Lobo',       spawn:'wolf',    held:true},
   {id:'fox',     tab:'animais', name:'Raposa',     spawn:'fox',     held:true},
@@ -3205,6 +3353,11 @@ const TOOLS = [
   {id:'seal',    tab:'animais', name:'Foca',       spawn:'seal',    held:true},
   {id:'crab',    tab:'animais', name:'Caranguejo', spawn:'crab',    held:true},
   {id:'guaiamu', tab:'animais', name:'Guaiamu',    spawn:'guaiamu', held:true},
+  {id:'ore1', tab:'recursos', name:'Pedras', ore:1, held:true},
+  {id:'ore2', tab:'recursos', name:'Ferro', ore:2, held:true},
+  {id:'ore3', tab:'recursos', name:'Prata', ore:3, held:true},
+  {id:'ore4', tab:'recursos', name:'Ouro', ore:4, held:true},
+  {id:'ore5', tab:'recursos', name:'Mithril', ore:5, held:true},
   {id:'inspect', tab:'pessoas', name:'Inspecionar',ico:'🔍'},
   {id:'human',   tab:'pessoas', name:'Humano',     spawn:'human',   held:true},
   {id:'bandit',  tab:'pessoas', name:'Bandido',    spawn:'human', role:'bandido',  held:true},
@@ -3231,6 +3384,12 @@ function forBrush(cx,cy,r,fn){
 }
 function paintCell(i,t){
   const x=i%W, y=(i/W)|0;
+  if (t===MEADOW||t===SAVANNA||t===SWAMP){
+    const c=type[i]; if (c<=1||c===LAVA||c===MOUNTAIN||c===SNOW) return;
+    type[i]=t; if (height[i]<0.44) height[i]=t===SWAMP?0.45:0.46; if (height[i]>0.73) height[i]=0.7;
+    if (t===SWAMP) wet[i]=1;
+    fire[i]=0; markDirty(x,y); if (rnd()<0.05) spawn(t===SWAMP?'steam':'dust',(x+.5)*S,(y+.5)*S); return;
+  }
   if (t===FOREST){
     const c=type[i];
     if (c===GRASS||c===SAND||c===BURNT||c===ROCK){ type[i]=FOREST; if(height[i]<0.44) height[i]=0.46; }
@@ -3269,6 +3428,7 @@ function applyHeld(dt){
     const area=(R*2+1)*S;
     for (let k=0;k<Math.ceil(dt*60*(R+1));k++) spawn('rain',c.x*S+S/2+(rnd()-.5)*area,c.y*S+S/2+(rnd()-.5)*area);
     if (rnd()<dt*14) spawn('cloud',c.x*S+S/2+(rnd()-.5)*area*0.9,c.y*S+S/2+(rnd()-.5)*area*0.7);
+  } else if (tool.ore){ oreHeld(c,r,dt,tool.ore);
   } else if (tool.id==='storm'){ stormHeld(c,r,dt);
   } else if (tool.spawn){
     spawnTimer-=dt; if (spawnTimer<=0){ spawnTimer=0.18; spawnCreatureAt(tool.spawn,c.x,c.y,tool.role,tool.race,tool.prof); }
@@ -3304,11 +3464,12 @@ cv.addEventListener('pointerdown',e=>{
   if (e.button===1||e.button===2){ e.preventDefault(); pan={x:e.clientX,y:e.clientY,cx:camX,cy:camY}; cv.style.cursor='grabbing'; return; }
   if (e.button!==0) return;
   const hit=pickDragon(e.clientX/zoom+camX,e.clientY/zoom+camY)||pickCreature(e.clientX/zoom+camX,e.clientY/zoom+camY);
-  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake'].includes(tool.id) && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); } } return; }
+  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake'].includes(tool.id) && !tool.ore && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); } } return; }
   mouse.down=true; mouse.last=mouse.cell;
   if (tool.legend && !unlocked.has(tool.legend)){ flashHint(LEGENDS.find(L=>L.id===tool.legend).needTxt); mouse.down=false; }
   else if (tool.spawn){ spawnCreatureAt(tool.spawn,mouse.cell.x,mouse.cell.y,tool.role,tool.race,tool.prof); spawnTimer=0.3; }
   else if (tool.id==='dragon') summonDragon(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),false);
+  else if (tool.ore){ spawnTimer=0; oreHeld(mouse.cell,brushR(),0,tool.ore); }
   else if (tool.id==='lightning') lightningAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
   else if (tool.id==='quake') quakeAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR()+3);
   else if (tool.id==='meteor') launchMeteor(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),2.5+brushR()*0.8);
@@ -3412,7 +3573,7 @@ function setSpeed(s){
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
 function startWorld(kind,sd,plain){
   loadingEl.style.display='flex';
-  setTimeout(()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); generate(kind,sd,plain); yearEl.textContent='Ano 1';
+  setTimeout(()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); generate(kind,sd,plain); yearEl.textContent='Ano 1';
     closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); loadingEl.style.display='none'; },30);
 }
 // ================== MENU INICIAL ==================
@@ -3480,7 +3641,7 @@ function swatch(t){
   const c=document.createElement('canvas'); c.width=68; c.height=68;
   const g=c.getContext('2d');
   const cols={[DEEP]:['#2d6a9c','#163a66'],[SHALLOW]:['#6cc0cf','#3a8fb4'],[SAND]:['#f0dcaa','#cdb27a'],[GRASS]:['#a8d070','#5e9a44'],
-    [FOREST]:['#8cc060','#3e7430'],[MANGROVE]:['#857550','#3d3424'],[MOUNTAIN]:['#b8ab98','#6f665c'],[SNOW]:['#ffffff','#c6d2e2'],[LAVA]:['#ffc060','#b83a14']}[t];
+    [FOREST]:['#8cc060','#3e7430'],[MEADOW]:['#86c866','#3a8a3a'],[SAVANNA]:['#ecd07a','#b4903c'],[SWAMP]:['#727444','#2e3626'],[MANGROVE]:['#857550','#3d3424'],[MOUNTAIN]:['#b8ab98','#6f665c'],[SNOW]:['#ffffff','#c6d2e2'],[LAVA]:['#ffc060','#b83a14']}[t];
   const gr=g.createLinearGradient(0,0,68,68); gr.addColorStop(0,cols[0]); gr.addColorStop(1,cols[1]);
   g.fillStyle=gr; g.fillRect(0,0,68,68);
   if (t===DEEP||t===SHALLOW){ g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=3; g.lineCap='round';
@@ -3488,6 +3649,9 @@ function swatch(t){
   if (t===FOREST){ g.drawImage(SPR.trees[0].c,4,4,60,68); }
   if (t===MANGROVE){ g.fillStyle='rgba(80,130,128,.85)'; ell(g,20,54,14,6); ell(g,50,60,12,5); g.drawImage(SPR.mangrove[0].c,6,0,56,64); }
   if (t===GRASS){ g.drawImage(SPR.bush[0].c,16,26,36,25); }
+  if (t===MEADOW){ g.drawImage(SPR.trees[0].c,22,4,36,48); for (const [x,y,c] of [[10,52,'#fbe878'],[20,58,'#fff'],[46,56,'#f08cc0'],[56,48,'#fbe878'],[14,40,'#f08cc0']]){ g.fillStyle=c; ell(g,x,y,2.4,2.4); } }
+  if (t===SAVANNA){ g.drawImage(SPR.acacia[0].c,2,8,64,54); }
+  if (t===SWAMP){ g.fillStyle='rgba(60,96,92,.85)'; ell(g,22,52,16,6); ell(g,52,60,12,4); g.drawImage(SPR.reeds.c,24,8,40,52); }
   if (t===MOUNTAIN||t===SNOW){
     g.fillStyle=t===SNOW?'#eef3fa':'#a39684'; g.beginPath(); g.moveTo(6,60); g.lineTo(34,12); g.lineTo(62,60); g.fill();
     g.fillStyle=t===SNOW?'#b4c3d8':'#6d6358'; g.beginPath(); g.moveTo(34,12); g.lineTo(62,60); g.lineTo(38,60); g.fill();
@@ -3504,6 +3668,7 @@ function buildTools(){
     if (t.tab!==tab) continue;
     const b=document.createElement('button'); b.className='tool'+(t===tool?' on':''); b.title=t.name;
     if (t.paint!==undefined) b.appendChild(swatch(t.paint));
+    else if (t.ore){ const cc=document.createElement('canvas'); cc.width=68; cc.height=68; const g=cc.getContext('2d'); const gr=g.createRadialGradient(34,40,4,34,40,34); gr.addColorStop(0,'#6a8a4a'); gr.addColorStop(1,'#34482a'); g.fillStyle=gr; g.fillRect(0,0,68,68); if (t.ore>=3){ g.globalCompositeOperation='lighter'; g.globalAlpha=0.5; g.drawImage(t.ore===4?FX.goldGlow:FX.mithGlow,8,6,52,52); g.globalAlpha=1; g.globalCompositeOperation='source-over'; } const sp=ORE_SPR[t.ore]; g.drawImage(sp.c,6,12,56,40); b.appendChild(cc); }
     else if (t.id==='dragon') b.appendChild(dragonIcon(0));
     else if (t.spawn) b.appendChild(creatureIcon(t.spawn,0,t.role,t.race,t.prof));
     else { const s=document.createElement('div'); s.className='ico'; s.textContent=t.ico; b.appendChild(s); }
@@ -3597,7 +3762,7 @@ document.getElementById('pAddTrait').onchange=e=>{ const t=e.target.value; if (t
 function stateText(c){
   if (!c.alive) return '💀 Morreu: '+c.cause;
   if (c.state==='nadando' && KINDS[c.kind].habitat) return 'Voltando para o seu lugar';
-  if (c.state==='indo') return {esconder:'Fugindo para o esconderijo',pesca:'Indo pescar',frutas:'Indo colher frutas',madeira:'Indo cortar madeira',pedra:'Indo buscar pedra',fazenda:'Indo para a plantação',construir:'Indo construir',comer:'Indo comer na vila',forja:'Indo para a forja',curar:'Indo cuidar de um ferido',estudar:'Indo estudar na torre',deposit:'Levando recursos para a vila'}[c.task]||'Andando';
+  if (c.state==='indo') return {esconder:'Fugindo para o esconderijo',pesca:'Indo pescar',frutas:'Indo colher frutas',madeira:'Indo cortar madeira',pedra:'Indo buscar pedra',minerio:'Indo minerar',fazenda:'Indo para a plantação',construir:'Indo construir',comer:'Indo comer na vila',forja:'Indo para a forja',curar:'Indo cuidar de um ferido',estudar:'Indo estudar na torre',deposit:'Levando recursos para a vila'}[c.task]||'Andando';
   return STATE_TXT[c.state]||c.state;
 }
 Object.assign(STATE_TXT,{forjando:'Forjando armas na forja 🔨',curando:'Cuidando de um ferido 🌿',flechando:'Caçando com arco e flecha 🏹',magia:'Lançando magia 🔮',dragao:'Lutando contra o dragão 🐉',patrulhando:'Patrulhando a vila 👮',perseguindo:'Perseguindo um bandido 🚨',assaltando:'Indo assaltar alguém 💰',preso:'Preso na cadeia ⛓️',pescando:'Pescando 🎣','colhendo frutas':'Colhendo frutas 🍒','cortando madeira':'Cortando madeira 🪓',minerando:'Quebrando pedra ⛏️',cultivando:'Cuidando da plantação 🌾',construindo:'Construindo 🔨',
@@ -3632,7 +3797,7 @@ function updateKPanel(){
     row('Fundado por',KG.founder+' (ano '+KG.founded+')')+
     row('População da vila',v.pop+' · moradia p/ '+v.cap)+
     row('Reino inteiro',mine.length+' vila(s) · '+mine.reduce((s,o)=>s+o.pop,0)+' pessoas')+
-    row('🪵 Madeira',Math.floor(v.wood))+row('🪨 Pedra',Math.floor(v.stone))+row('🌾 Comida',Math.floor(v.food))+
+    row('🪵 Madeira',Math.floor(v.wood))+row('🪨 Pedra',Math.floor(v.stone))+row('🌾 Comida',Math.floor(v.food))+((v.iron||v.riches||KG.mithril||KG.arms)?row('⛏️ Ferro guardado',v.iron||0)+row('💰 Riquezas (ouro e prata)',v.riches||0)+row('💎 Mithril do reino',KG.mithril||0)+row('⚒️ Armas',['comuns','nível 1','nível 2','nível 3','de MITHRIL'][KG.arms||0]):'')+
     row('⚔️ Soldados',sol)+row('👮 Policiais',creatures.filter(c=>c.village===v&&c.role==='policial').length)+
     row('Situação',wars.length?'<span style="color:#ff8a7a">Em guerra com '+wars.map(k=>k.name.replace('Reino de ','')).join(', ')+'</span>':'<span style="color:#9fe0a0">Em paz</span>')+
     '<div class="muted">'+(v.plan?'🔨 Construindo: '+blabel(v.plan.type,KG)+' ('+Math.round(v.plan.prog*100)+'%)':'Nada em construção agora')+'</div>'+
@@ -3684,7 +3849,7 @@ function updateCounters(){
   document.getElementById('events').style.display=open?'none':'';
   if (!open) return;
   const row=(e,l,n)=>'<div><span>'+e+' '+l+'</span><b>'+n+'</b></div>';
-  let a=''; for (const k of ['sheep','cow','chicken','rabbit','dog','wolf','fox','bear','monkey','snake','frog','treefrog','fish','piranha','seal','crab','guaiamu']) a+=row(KINDS[k].emoji,TOOLS.find(t=>t.spawn===k).name,pop[k]);
+  let a=''; for (const k of ['sheep','cow','chicken','rabbit','cat','dog','wolf','fox','bear','monkey','snake','frog','treefrog','cricket','spider','fish','piranha','seal','crab','guaiamu']) a+=row(KINDS[k].emoji,TOOLS.find(t=>t.spawn===k).name,pop[k]);
   const Hs=creatures.filter(c=>c.kind==='human');
   const p=row('🧑','Humanos',Hs.filter(c=>!c.race).length)+row('👹','Orcs',Hs.filter(c=>c.race==='orc').length)+row('⚔️','Soldados',Hs.filter(c=>c.role==='soldado').length)+row('👮','Policiais',Hs.filter(c=>c.role==='policial').length)+row('🦹','Bandidos',Hs.filter(c=>c.role==='bandido').length)+row('⛓️','Presos',Hs.filter(c=>c.state==='preso').length)+row('🔮','Magos',Hs.filter(c=>c.prof==='mago').length)+row('🔨','Ferreiros',Hs.filter(c=>c.prof==='ferreiro').length)+row('🌿','Curandeiros',Hs.filter(c=>c.prof==='curandeiro').length)+row('🏹','Caçadores',Hs.filter(c=>c.prof==='cacador').length);
   let wars=0; for (const k of kingdoms) wars+=k.wars.size; wars/=2;
@@ -3781,6 +3946,7 @@ function render(dt){
   }
   ctx.globalAlpha=1;
 
+  drawOres(x0,y0,x1,y1);
   drawCreatures(dt,x0,y0,x1,y1);
   drawParts();
   drawBoats();
