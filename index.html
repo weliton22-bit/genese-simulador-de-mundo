@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Gênese — Simulador de Mundo</title>
 <style>
 :root{--panel:rgba(30,33,42,.93);--line:#454b5e;--line2:#565d73;--text:#efe9da;--muted:#a49f90;--accent:#f2b84b}
@@ -168,6 +168,8 @@ button.mprimary:hover{filter:brightness(1.08)}
       <b>W A S D / setas</b><span>Mover a câmera</span>
       <b>Espaço</b><span>Pausar e continuar</span>
       <b>[ e ]</b><span>Diminuir e aumentar o pincel</span>
+      <b>📱 1 dedo</b><span>Pintar, usar a ferramenta ou tocar numa criatura</span>
+      <b>📱 2 dedos</b><span>Arrastar para mover · abrir e fechar (pinça) para o zoom</span>
     </div>
     <div class="mrow mfoot"><button id="aBack">← Voltar</button></div>
   </div>
@@ -3215,7 +3217,7 @@ function cellAt(sx,sy){ return {x:Math.floor((sx/zoom+camX)/S), y:Math.floor((sy
 
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
-  cv.setPointerCapture(e.pointerId);
+  try{ cv.setPointerCapture(e.pointerId); }catch(er){}
   mouse.x=e.clientX; mouse.y=e.clientY; mouse.cell=cellAt(e.clientX,e.clientY); mouse.inside=true;
   if (e.button===1||e.button===2){ e.preventDefault(); pan={x:e.clientX,y:e.clientY,cx:camX,cy:camY}; cv.style.cursor='grabbing'; return; }
   if (e.button!==0) return;
@@ -3245,6 +3247,65 @@ cv.addEventListener('wheel',e=>{
   zoom=clamp(zoom*Math.pow(1.0018,-e.deltaY),minZoom,4);
   camX=wx-e.clientX/zoom; camY=wy-e.clientY/zoom; clampCam();
 },{passive:false});
+
+// ================== TOQUE (CELULAR) ==================
+// 1 dedo = usa a ferramenta (pintar, soltar, inspecionar) · 2 dedos = mover e dar zoom (pinça)
+const touches=new Map(); let gesture=null, pendingTouch=null, pendingTimer=0;
+function replayDown(ev){
+  pendingTouch=null; clearTimeout(pendingTimer);
+  cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:ev.clientX,clientY:ev.clientY,button:0,buttons:1,pointerId:ev.pointerId,pointerType:'mouse',bubbles:true}));
+  cv.__replayed=true;
+}
+function startGesture(){
+  const [a,b]=[...touches.values()];
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+  gesture={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)), z:zoom, wx:mx/zoom+camX, wy:my/zoom+camY};
+  mouse.down=false; pan=null; follow=false;
+}
+cv.addEventListener('pointerdown',e=>{
+  if (e.pointerType!=='touch') return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  try{ cv.setPointerCapture(e.pointerId); }catch(er){}
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});
+  if (touches.size===1){
+    cv.__replayed=false;
+    pendingTouch=e; clearTimeout(pendingTimer);
+    pendingTimer=setTimeout(()=>{ if (pendingTouch && touches.size===1) replayDown(pendingTouch); },110);
+  } else if (touches.size===2){
+    pendingTouch=null; clearTimeout(pendingTimer);
+    startGesture();
+  }
+},{capture:true});
+cv.addEventListener('pointermove',e=>{
+  if (e.pointerType!=='touch') return;
+  const t=touches.get(e.pointerId); if (t){ t.x=e.clientX; t.y=e.clientY; }
+  if (gesture && touches.size>=2){
+    e.stopImmediatePropagation();
+    const [a,b]=[...touches.values()];
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, d=Math.max(20,Math.hypot(a.x-b.x,a.y-b.y));
+    zoom=clamp(gesture.z*d/gesture.d,minZoom,4);
+    camX=gesture.wx-mx/zoom; camY=gesture.wy-my/zoom; clampCam();
+    return;
+  }
+  if (pendingTouch){
+    // o dedo começou a arrastar antes do tempo: começa a pintar já
+    if (t && Math.hypot(t.x-t.x0,t.y-t.y0)>8) replayDown(pendingTouch); else { e.stopImmediatePropagation(); return; }
+  }
+  if (!cv.__replayed){ e.stopImmediatePropagation(); return; }
+  e.stopImmediatePropagation();
+  cv.dispatchEvent(new PointerEvent('pointermove',{clientX:e.clientX,clientY:e.clientY,button:0,buttons:1,pointerId:e.pointerId,pointerType:'mouse',bubbles:true}));
+},{capture:true});
+const touchEnd=e=>{
+  if (e.pointerType!=='touch') return;
+  e.stopImmediatePropagation();
+  touches.delete(e.pointerId);
+  if (pendingTouch && pendingTouch.pointerId===e.pointerId && !gesture){ replayDown(pendingTouch); }
+  if (touches.size<2 && gesture){ gesture=null; }
+  if (touches.size===0){ cv.__replayed=false; mouse.down=false; pan=null; mouse.inside=false; }
+  else if (touches.size===1 && !gesture){ /* sobrou um dedo depois da pinça: não pinta */ cv.__replayed=false; }
+};
+cv.addEventListener('pointerup',touchEnd,{capture:true});
+cv.addEventListener('pointercancel',touchEnd,{capture:true});
 
 const keys={};
 addEventListener('keydown',e=>{
