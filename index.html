@@ -128,6 +128,36 @@ button.mprimary:hover{filter:brightness(1.08)}
 #toMenu{margin-left:6px}
 @media (max-width:1000px){.wgrid{grid-template-columns:repeat(3,1fr)}.mlogo{font-size:58px}}
 @media (max-width:1100px){.hint{display:none}}
+/* ===== modo celular (toque) ===== */
+.moreBox{display:none}
+body.touchui .moreBox{display:flex}
+body.touchui .top{top:8px;left:8px;right:8px;gap:6px}
+body.touchui .top .title{font-size:17px;padding:6px 12px}
+body.touchui:not(.topOpen) .top>*:not(.title):not(.moreBox):not(.spacer){display:none!important}
+body.touchui.topOpen .top .spacer{display:none}
+body.touchui .hint{display:none}
+body.touchui #events{top:58px;width:min(260px,70vw);font-size:12px}
+body.touchui.topOpen #events{display:none}
+body.touchui .panel{top:58px;right:8px;width:min(250px,calc(100vw - 16px));max-height:calc(100vh - 190px)}
+body.touchui .bar{left:8px;right:8px;bottom:8px;transform:none;max-width:none}
+body.touchui .tabs{overflow-x:auto;padding-left:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+body.touchui .tabs::-webkit-scrollbar{display:none}
+body.touchui .tabs button{flex:0 0 auto;white-space:nowrap;padding:8px 14px}
+body.touchui:not(.toolsOpen) .tabs button{border-radius:8px;border-bottom:1px solid var(--line)}
+body.touchui:not(.toolsOpen) .tabs button.on{background:rgba(30,33,42,.9)}
+body.touchui:not(.toolsOpen) .bar>.box.row{display:none!important}
+body.touchui #acard{display:none!important}
+body.touchui .bar>.box.row{flex-direction:column;align-items:stretch;gap:6px;padding:8px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
+body.touchui .tools,body.touchui .brush{max-width:100%;min-width:0}
+body.touchui .tools{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;padding-bottom:2px}
+body.touchui .tool{width:62px;height:62px}
+body.touchui .brush{border-left:none;padding-left:0;overflow-x:auto}
+body.touchui .wgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;width:100%}
+body.touchui .wopt{width:auto;min-width:0}
+body.touchui .mcard{padding:14px 12px;gap:12px;max-height:calc(100vh - 16px);max-width:calc(100vw - 16px);justify-content:flex-start}
+body.touchui .mcard h2{font-size:21px;text-align:center}
+body.touchui .mfoot button{font-size:14px;padding:9px 12px}
+@media (max-width:600px){.mlogo{font-size:44px}}
 </style>
 </head>
 <body>
@@ -168,8 +198,9 @@ button.mprimary:hover{filter:brightness(1.08)}
       <b>W A S D / setas</b><span>Mover a câmera</span>
       <b>Espaço</b><span>Pausar e continuar</span>
       <b>[ e ]</b><span>Diminuir e aumentar o pincel</span>
-      <b>📱 1 dedo</b><span>Pintar, usar a ferramenta ou tocar numa criatura</span>
-      <b>📱 2 dedos</b><span>Arrastar para mover · abrir e fechar (pinça) para o zoom</span>
+      <b>📱 1 dedo</b><span>Com as ferramentas fechadas (ou com 🔍 Inspecionar): arrastar o mapa e tocar numa criatura. Com uma ferramenta aberta: pintar ou soltar</span>
+      <b>📱 2 dedos</b><span>Pinça para o zoom · arrastar para mover</span>
+      <b>📱 Abas</b><span>Toque numa aba para abrir as ferramentas e toque de novo para fechar</span>
     </div>
     <div class="mrow mfoot"><button id="aBack">← Voltar</button></div>
   </div>
@@ -177,6 +208,7 @@ button.mprimary:hover{filter:brightness(1.08)}
 
 <div class="top">
   <div class="box title">GÊNESE <small>simulador de mundo</small></div>
+  <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️ Opções</button></div>
   <div class="box speed" id="speed">
     <button data-s="0" title="Pausar (Espaço)">⏸ Pausa</button>
     <button data-s="1" class="on">1x</button>
@@ -3496,6 +3528,12 @@ cv.addEventListener('wheel',e=>{
 // ================== TOQUE (CELULAR) ==================
 // 1 dedo = usa a ferramenta (pintar, soltar, inspecionar) · 2 dedos = mover e dar zoom (pinça)
 const touches=new Map(); let gesture=null, pendingTouch=null, pendingTimer=0;
+function updateTouchUI(){ const on=matchMedia('(pointer:coarse)').matches || innerWidth<820; document.body.classList.toggle('touchui',on); if (!on) document.body.classList.remove('toolsOpen','topOpen'); }
+updateTouchUI(); addEventListener('resize',updateTouchUI);
+document.getElementById('topMore').onclick=()=>{ document.body.classList.toggle('topOpen'); };
+// ferramentas fechadas no celular ou "Inspecionar": um dedo move o mapa
+function toolsOpen(){ return !document.body.classList.contains('touchui') || document.body.classList.contains('toolsOpen'); }
+function moveMode(){ return !toolsOpen() || tool.id==='inspect'; }
 function replayDown(ev){
   pendingTouch=null; clearTimeout(pendingTimer);
   cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:ev.clientX,clientY:ev.clientY,button:0,buttons:1,pointerId:ev.pointerId,pointerType:'mouse',bubbles:true}));
@@ -3515,7 +3553,7 @@ cv.addEventListener('pointerdown',e=>{
   if (touches.size===1){
     cv.__replayed=false;
     pendingTouch=e; clearTimeout(pendingTimer);
-    pendingTimer=setTimeout(()=>{ if (pendingTouch && touches.size===1) replayDown(pendingTouch); },110);
+    if (!moveMode()) pendingTimer=setTimeout(()=>{ if (pendingTouch && touches.size===1) replayDown(pendingTouch); },110);
   } else if (touches.size===2){
     pendingTouch=null; clearTimeout(pendingTimer);
     startGesture();
@@ -3532,6 +3570,11 @@ cv.addEventListener('pointermove',e=>{
     camX=gesture.wx-mx/zoom; camY=gesture.wy-my/zoom; clampCam();
     return;
   }
+  if (t && touches.size===1 && !gesture && moveMode() && !cv.__replayed){
+    if (!t.pan && Math.hypot(t.x-t.x0,t.y-t.y0)>8){ t.pan={cx:camX,cy:camY}; pendingTouch=null; clearTimeout(pendingTimer); follow=false; }
+    if (t.pan){ camX=t.pan.cx-(t.x-t.x0)/zoom; camY=t.pan.cy-(t.y-t.y0)/zoom; clampCam(); }
+    e.stopImmediatePropagation(); return;
+  }
   if (pendingTouch){
     // o dedo começou a arrastar antes do tempo: começa a pintar já
     if (t && Math.hypot(t.x-t.x0,t.y-t.y0)>8) replayDown(pendingTouch); else { e.stopImmediatePropagation(); return; }
@@ -3544,7 +3587,7 @@ const touchEnd=e=>{
   if (e.pointerType!=='touch') return;
   e.stopImmediatePropagation();
   touches.delete(e.pointerId);
-  if (pendingTouch && pendingTouch.pointerId===e.pointerId && !gesture){ replayDown(pendingTouch); }
+  if (pendingTouch && pendingTouch.pointerId===e.pointerId && !gesture){ if (!moveMode() || tool.id==='inspect') replayDown(pendingTouch); else { pendingTouch=null; clearTimeout(pendingTimer); } }
   if (touches.size<2 && gesture){ gesture=null; }
   if (touches.size===0){ cv.__replayed=false; mouse.down=false; pan=null; mouse.inside=false; }
   else if (touches.size===1 && !gesture){ /* sobrou um dedo depois da pinça: não pinta */ cv.__replayed=false; }
@@ -3681,6 +3724,10 @@ function buildTools(){
   if (window.__uiReady){ cardTool=null; updateCard(); }
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  if (document.body.classList.contains('touchui')){
+    if (tab===b.dataset.tab && document.body.classList.contains('toolsOpen')){ document.body.classList.remove('toolsOpen'); return; }
+    document.body.classList.add('toolsOpen'); document.body.classList.remove('topOpen');
+  }
   tab=b.dataset.tab; document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
   if (tool.tab!==tab) tool=TOOLS.find(t=>t.tab===tab); buildTools();
 });
