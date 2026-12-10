@@ -836,6 +836,83 @@ function drawParts(){
 
 // ================== METEOROS ==================
 let meteors=[], flashes=[], shake=0;
+// ================== RAIO, TERREMOTO E TEMPESTADE ==================
+let strikes=[], skyFlash=0;
+const WOODEN=new Set(['tent','house','farm','hall','port','barracks','fire']);
+function lightningAt(cx,cy){
+  if (cx<0||cy<0||cx>=W||cy>=H) return;
+  const x=(cx+0.5)*S, y=(cy+0.6)*S, pts=[[x,y]];
+  let px=x, py=y; while (py>y-460){ py-=14+rnd()*22; px+=(rnd()-.5)*26; pts.push([px,py]); }
+  const br=[]; for (let k=2;k<pts.length-2;k+=2+((rnd()*3)|0)){ let bx=pts[k][0], by=pts[k][1]; const b=[[bx,by]]; for (let q=0;q<3;q++){ bx+=(rnd()-.5)*30; by+=10+rnd()*14; b.push([bx,by]); } br.push(b); }
+  strikes.push({pts:pts.reverse(),br,life:0,x,y}); skyFlash=Math.max(skyFlash,0.55); shake=Math.max(shake,5);
+  flashes.push({x,y,r:2.4*S,life:0}); for (let q=0;q<14;q++) spawn('spark',x+(rnd()-.5)*8,y-rnd()*6);
+  forBrush(cx,cy,1,(xx,yy,i,d)=>{
+    const t=type[i], dry=wet[i]<0.35;
+    if (t===FOREST || (d===0 && (t===GRASS||t===BURNT)) || (dry && t===GRASS && rnd()<0.7)) ignite(i);
+    const b=bAt[i]; if (b && !b.dead){ b.hp-=WOODEN.has(b.type)?60:25; if (WOODEN.has(b.type)) ignite(i); if (b.hp<=0) destroyBuilding(b,null); }
+  });
+  for (const c of creatures) if (c.alive && !c.onBoat && Math.hypot(c.x-x,c.y-y)<1.3*S) hurt(c,70,'raio');
+  for (const D of dragons) if (D.alive && Math.hypot(D.x-x,D.y-y)<1.5*S && D.alt<30) dragonHurt(D,40,null);
+}
+function quakeAt(cx,cy,R){
+  shake=Math.max(shake,20); skyFlash=Math.max(skyFlash,0.1);
+  // tremor e rebaixamento da área
+  forBrush(cx,cy,R,(x,y,i,d)=>{
+    const f=1-d/(R+1);
+    if (type[i]>1 && type[i]!==LAVA){ height[i]=clamp(height[i]-0.06*f,0,1); const nt=classify(height[i],type[i]); if (nt!==type[i]){ type[i]=nt; fire[i]=0; } markDirty(x,y); }
+    if (rnd()<0.25*f) spawn('dust',x*S+rnd()*S,y*S+rnd()*S);
+    const b=bAt[i]; if (b && !b.dead){ b.hp-=70*f+20; if (b.hp<=0) destroyBuilding(b,null); }
+  });
+  // fendas: rachaduras que a água invade
+  const n=2+((rnd()*2)|0);
+  for (let k=0;k<n;k++){
+    let a=rnd()*Math.PI*2, x=cx, y=cy; const len=R*1.4+3;
+    for (let q=0;q<len;q++){
+      a+=(rnd()-.5)*0.7; x+=Math.cos(a); y+=Math.sin(a);
+      const ix=Math.round(x), iy=Math.round(y); if (ix<1||iy<1||ix>=W-1||iy>=H-1) break;
+      const i=iy*W+ix; if (type[i]===LAVA) continue;
+      if (type[i]>1){ type[i]=SHALLOW; height[i]=Math.min(height[i],0.37); fire[i]=0; wet[i]=1; markDirty(ix,iy);
+        const b=bAt[i]; if (b && !b.dead) destroyBuilding(b,null);
+        for (let w=0;w<2;w++) spawn('dust',ix*S+rnd()*S,iy*S+rnd()*S); }
+      if (q>2 && q<len-2 && rnd()<0.5){ const j=i+(rnd()<.5?1:W); if (type[j]>1 && type[j]!==LAVA && !bAt[j]){ type[j]=SHALLOW; height[j]=0.37; markDirty(j%W,(j/W)|0); } }
+    }
+  }
+  for (const c of creatures) if (c.alive && !c.onBoat && Math.hypot(c.x/S-cx,c.y/S-cy)<R+1){ hurt(c,8+rnd()*10,'terremoto'); if (c.alive && c.state!=='preso'){ c.state='fugindo'; c.target=null; } }
+  logEvent('🌋 Um terremoto sacudiu a terra e abriu fendas no chão!', '#d9a066');
+}
+function stormHeld(c,r,dt){
+  const R=r+3;
+  forBrush(c.x,c.y,R,(x,y,i)=>{
+    wet[i]=Math.min(1,wet[i]+dt*6);
+    if (type[i]===LAVA && rnd()<dt*3) coolLava(i);
+    if (fire[i]) fire[i]=0;
+    const t=type[i];
+    if (wet[i]>0.95 && rnd()<dt*0.35){
+      if ((t===GRASS||t===SAND||t===BURNT||t===FOREST) && height[i]<0.455 && !bAt[i]){ type[i]=SHALLOW; height[i]=0.38; markDirty(x,y); }
+      else if ((t===GRASS||t===BURNT||t===FOREST) && height[i]<0.6 && (nearWater(i,1)||rnd()<0.08) && !bAt[i]) { setSoggy(i); markDirty(x,y); }
+    }
+  });
+  const area=(R*2+1)*S;
+  for (let k=0;k<Math.ceil(dt*150*(R+1));k++) spawn('rain',c.x*S+S/2+(rnd()-.5)*area,c.y*S+S/2+(rnd()-.5)*area);
+  if (rnd()<dt*20) spawn('cloud',c.x*S+S/2+(rnd()-.5)*area*0.9,c.y*S+S/2+(rnd()-.5)*area*0.7);
+  if (rnd()<dt*0.5) lightningAt(c.x+Math.round((rnd()-.5)*R*2),c.y+Math.round((rnd()-.5)*R*2));
+}
+function setSoggy(i){ type[i]=(typeof SWAMP!=='undefined')?SWAMP:MANGROVE; fire[i]=0; }
+function updateStrikes(dt){ for (let k=strikes.length-1;k>=0;k--){ strikes[k].life+=dt; if (strikes[k].life>0.45) strikes.splice(k,1); } skyFlash=Math.max(0,skyFlash-dt*2.2); }
+function drawStrikes(){
+  if (!strikes.length) return;
+  ctx.globalCompositeOperation='lighter';
+  for (const st of strikes){
+    const a=(1-st.life/0.45)*(0.75+0.25*Math.sin(st.life*70));
+    for (const [w,col] of [[7,'rgba(140,170,255,'+(0.35*a)+')'],[3.2,'rgba(200,220,255,'+(0.8*a)+')'],[1.2,'rgba(255,255,255,'+a+')']]){
+      ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.beginPath();
+      st.pts.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke();
+      if (w<4) for (const b of st.br){ ctx.beginPath(); b.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke(); }
+    }
+    ctx.globalAlpha=a; ctx.drawImage(FX.magicGlow||FX.fireGlow,st.x-22,st.y-22,44,44); ctx.globalAlpha=1;
+  }
+  ctx.globalCompositeOperation='source-over';
+}
 function launchMeteor(cx,cy,R){ meteors.push({tx:cx*S+S/2, ty:cy*S+S/2, cx, cy, R, t:0, dur:0.85, x:0, y:0}); }
 function updateMeteors(dt){
   for (let k=meteors.length-1;k>=0;k--){
@@ -847,6 +924,7 @@ function updateMeteors(dt){
   }
   for (let k=flashes.length-1;k>=0;k--){ flashes[k].life+=dt; if(flashes[k].life>0.6) flashes.splice(k,1); }
   shake=Math.max(0,shake-dt*30);
+  updateStrikes(dt);
 }
 function impact(cx,cy,R){
   const r2=Math.ceil(R*1.7);
@@ -3105,6 +3183,9 @@ const TOOLS = [
   {id:'rain',    tab:'clima',   name:'Chuva',      ico:'🌧️', held:true},
   {id:'fire',    tab:'clima',   name:'Fogo',       ico:'🔥', held:true},
   {id:'meteor',  tab:'clima',   name:'Meteoro',    ico:'☄️'},
+  {id:'storm',   tab:'clima',   name:'Tempestade', ico:'⛈️', held:true},
+  {id:'lightning',tab:'clima',  name:'Raio',       ico:'⚡'},
+  {id:'quake',   tab:'clima',   name:'Terremoto',  ico:'🌋'},
   {id:'lava',    tab:'clima',   name:'Lava',       paint:LAVA},
   {id:'inspect', tab:'animais', name:'Inspecionar',ico:'🔍'},
   {id:'sheep',   tab:'animais', name:'Ovelha',     spawn:'sheep',   held:true},
@@ -3188,6 +3269,7 @@ function applyHeld(dt){
     const area=(R*2+1)*S;
     for (let k=0;k<Math.ceil(dt*60*(R+1));k++) spawn('rain',c.x*S+S/2+(rnd()-.5)*area,c.y*S+S/2+(rnd()-.5)*area);
     if (rnd()<dt*14) spawn('cloud',c.x*S+S/2+(rnd()-.5)*area*0.9,c.y*S+S/2+(rnd()-.5)*area*0.7);
+  } else if (tool.id==='storm'){ stormHeld(c,r,dt);
   } else if (tool.spawn){
     spawnTimer-=dt; if (spawnTimer<=0){ spawnTimer=0.18; spawnCreatureAt(tool.spawn,c.x,c.y,tool.role,tool.race,tool.prof); }
   } else if (tool.id==='fire'){
@@ -3222,11 +3304,13 @@ cv.addEventListener('pointerdown',e=>{
   if (e.button===1||e.button===2){ e.preventDefault(); pan={x:e.clientX,y:e.clientY,cx:camX,cy:camY}; cv.style.cursor='grabbing'; return; }
   if (e.button!==0) return;
   const hit=pickDragon(e.clientX/zoom+camX,e.clientY/zoom+camY)||pickCreature(e.clientX/zoom+camX,e.clientY/zoom+camY);
-  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon'].includes(tool.id) && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); } } return; }
+  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake'].includes(tool.id) && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); } } return; }
   mouse.down=true; mouse.last=mouse.cell;
   if (tool.legend && !unlocked.has(tool.legend)){ flashHint(LEGENDS.find(L=>L.id===tool.legend).needTxt); mouse.down=false; }
   else if (tool.spawn){ spawnCreatureAt(tool.spawn,mouse.cell.x,mouse.cell.y,tool.role,tool.race,tool.prof); spawnTimer=0.3; }
   else if (tool.id==='dragon') summonDragon(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),false);
+  else if (tool.id==='lightning') lightningAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
+  else if (tool.id==='quake') quakeAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR()+3);
   else if (tool.id==='meteor') launchMeteor(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),2.5+brushR()*0.8);
   else paintAt(mouse.cell.x,mouse.cell.y);
 });
@@ -3704,6 +3788,7 @@ function render(dt){
   drawDragons();
   drawBolts();
   if (menuOpen) drawMenuClouds(dt);
+  if (skyFlash>0.01){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='rgba(225,235,255,'+(skyFlash*0.45)+')'; ctx.fillRect(0,0,vw,vh); ctx.restore(); }
   if (!menuOpen && (eraMix.seca>0.01 || eraMix.sombria>0.01)){
     ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
     const a=eraMix.seca, b=eraMix.sombria;
@@ -3722,6 +3807,7 @@ function render(dt){
     const e=Math.min(1,m.t/m.dur);
     ctx.fillStyle=`rgba(0,0,0,${0.15+0.3*e})`; ctx.beginPath(); ctx.ellipse(m.tx,m.ty,(3+e*m.R*3)*U,(1.5+e*m.R*1.5)*U,0,0,7); ctx.fill();
   }
+  drawStrikes();
   ctx.globalCompositeOperation='lighter';
   for (const f of flashes){
     const a=1-f.life/0.6;
