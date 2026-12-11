@@ -2,12 +2,20 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Gênese — Simulador de Mundo</title>
+<meta name="theme-color" content="#1e212a">
+<meta name="description" content="Gênese: crie e acompanhe um mundo vivo, com reinos, animais, dragões e eras.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--panel:rgba(30,33,42,.93);--line:#454b5e;--line2:#565d73;--text:#efe9da;--muted:#a49f90;--accent:#f2b84b}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#14325a;color:var(--text);font:13px/1.3 "Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#14325a;color:var(--text);font:13px/1.3 "Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .light{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 20% 10%,rgba(255,236,190,.10),transparent 55%),radial-gradient(ellipse at center,transparent 60%,rgba(0,10,30,.45) 100%)}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:7px 12px}
@@ -133,7 +141,8 @@ button.mprimary:hover{filter:brightness(1.08)}
 body.touchui .moreBox{display:flex}
 body.touchui .top{top:8px;left:8px;right:8px;gap:6px}
 body.touchui .top .title{font-size:17px;padding:6px 12px}
-body.touchui:not(.topOpen) .top>*:not(.title):not(.moreBox):not(.spacer){display:none!important}
+body.touchui:not(.topOpen) .top>*:not(.title):not(.moreBox):not(.bookBox):not(.spacer){display:none!important}
+body.touchui #hpanel{top:58px;left:8px;width:min(330px,calc(100vw - 16px));max-height:calc(100vh - 150px)}
 body.touchui.topOpen .top .spacer{display:none}
 body.touchui .hint{display:none}
 body.touchui #events{top:58px;width:min(260px,70vw);font-size:12px}
@@ -158,6 +167,60 @@ body.touchui .mcard{padding:14px 12px;gap:12px;max-height:calc(100vh - 16px);max
 body.touchui .mcard h2{font-size:21px;text-align:center}
 body.touchui .mfoot button{font-size:14px;padding:9px 12px}
 @media (max-width:600px){.mlogo{font-size:44px}}
+body.touchui .top button,body.touchui .tabs button,body.touchui .brush button,body.touchui .mcard button,body.touchui .mbtns button{min-height:44px;min-width:44px}
+body.touchui .panel button{min-height:40px}
+#hpanel{width:340px;max-height:calc(100vh - 160px)}
+.hyear{font:700 13px Georgia,serif;color:#ffd98a;margin-top:6px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.hrow{border-left:3px solid #fff;padding:3px 0 3px 8px;font-size:12px;line-height:1.35;color:#e8dfc8}
+.hempty{color:var(--muted);font-size:12px;text-align:center;padding:10px}
+.pbtns{display:flex;gap:6px}.pbtns button{flex:1}
+#pFav.on{background:#5a4a1a;border-color:#ffd24a;color:#ffe9a0}
+#favBar{position:fixed;left:10px;bottom:178px;display:flex;flex-direction:column-reverse;gap:5px;max-height:40vh;overflow:auto}
+#favBar button{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:18px;background:rgba(30,33,42,.92);border-color:#a8902e;font-size:12px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#favBar button b{color:#ffd24a;font-size:14px}
+#favBar button.on{background:#4a3d22;border-color:#ffd24a}
+body.touchui #favBar{left:8px;bottom:70px;max-height:34vh}
+body.touchui.toolsOpen #favBar{bottom:226px}
+body.inmenu #favBar{display:none}
+.slots{display:flex;flex-direction:column;gap:6px;min-width:min(420px,80vw)}
+.slot{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(20,22,30,.6)}
+.slot .si{flex:1;min-width:0}.slot .si b{display:block;color:#ffe2a6;font:700 14px Georgia,serif}.slot .si span{display:block;color:var(--muted);font-size:11px}
+.slot button{font-size:13px!important;padding:6px 10px!important}
+#spanel{width:360px;max-height:calc(100vh - 160px)}
+body.touchui #spanel{top:58px;left:8px;width:min(360px,calc(100vw - 16px))}
+#pLWRow{flex-direction:column;align-items:flex-start;gap:3px}#pLWRow b{text-align:left;font-size:12px;line-height:1.35}
+#dpanel{width:360px;max-height:calc(100vh - 160px)}
+body.touchui #dpanel{top:calc(58px + var(--sat));left:calc(8px + var(--sal));width:min(360px,calc(100vw - 16px));max-height:calc(100vh - 150px)}
+.htab{margin-left:auto;font-size:12px!important;padding:4px 9px!important}
+.chal{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(20,22,30,.55);margin-top:6px}
+.chal b{display:block;color:#ffe2a6;font:700 14px Georgia,serif}.chal span{display:block;color:var(--muted);font-size:11.5px;margin:2px 0 5px}
+.chal .cm{height:7px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}.chal .cm i{display:block;height:100%;background:linear-gradient(90deg,#c99a3a,#ffd98a)}
+.chal em{font-style:normal;font-size:11px;color:#cfc4a8}.chal.ok{border-color:#7fbf6a;background:rgba(40,70,40,.45)}.chal.ok b{color:#b6f0a0}
+#celebr{position:fixed;inset:0;z-index:9;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#celebr.hidden{display:none}
+#celebr .cbox{font:700 22px Georgia,serif;color:#ffe2a6;text-align:center;padding:18px 26px;border-radius:16px;background:rgba(25,28,38,.92);border:2px solid #ffd98a;box-shadow:0 0 40px rgba(255,210,110,.45);animation:cpop .5s ease-out;max-width:86vw}
+#celebr .cbox small{display:block;font:500 13px system-ui,sans-serif;color:#d8cfb8;margin-top:6px}
+#celebr i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:cfall linear forwards}
+@keyframes cpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes cfall{to{transform:translateY(110vh) rotate(720deg)}}
+#resumeBtn{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;font:700 17px Georgia,serif;padding:14px 22px;border-radius:14px;background:rgba(30,33,42,.95);border:2px solid #ffd98a;color:#ffe2a6;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#resumeBtn.hidden,body.inmenu #resumeBtn{display:none}
+@media (max-width:520px){ body.touchui .title small{display:none} body.touchui:not(.topOpen) .top{flex-wrap:nowrap} }
+/* ===== bordas seguras do Android/iPhone ===== */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+.top{top:calc(10px + var(--sat));left:calc(10px + var(--sal));right:calc(10px + var(--sar))}
+.bar{bottom:calc(10px + var(--sab))}
+#events,.cpanel{top:calc(122px + var(--sat));left:calc(10px + var(--sal))}
+.panel{top:calc(122px + var(--sat));right:calc(10px + var(--sar))}
+#favBar{left:calc(10px + var(--sal));bottom:calc(178px + var(--sab))}
+#menu{padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+body.touchui .top{top:calc(8px + var(--sat));left:calc(8px + var(--sal));right:calc(8px + var(--sar))}
+body.touchui .bar{bottom:calc(8px + var(--sab));left:calc(8px + var(--sal));right:calc(8px + var(--sar))}
+body.touchui #events{top:calc(58px + var(--sat));left:calc(8px + var(--sal))}
+body.touchui .panel{top:calc(58px + var(--sat));right:calc(8px + var(--sar))}
+body.touchui #hpanel,body.touchui #spanel,body.touchui .cpanel{top:calc(58px + var(--sat));left:calc(8px + var(--sal))}
+body.touchui #favBar{left:calc(8px + var(--sal));bottom:calc(70px + var(--sab))}
+body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 </style>
 </head>
 <body>
@@ -170,6 +233,7 @@ body.touchui .mfoot button{font-size:14px;padding:9px 12px}
     <div class="mlogo">GÊNESE<small>simulador de mundo</small></div>
     <div class="mbtns">
       <button class="mbig" id="mContinue">▶ Continuar</button>
+      <button class="mbig" id="mLoad">📂 Carregar jogo</button>
       <button class="mbig mprimary" id="mNew">🌍 Novo Jogo</button>
       <button id="mLaws">📜 Leis do Mundo</button>
       <button id="mAbout">❔ Sobre / Controles</button>
@@ -182,6 +246,11 @@ body.touchui .mfoot button{font-size:14px;padding:9px 12px}
       <span class="seg" id="wPlainBox"><button data-p="0" class="on">🌊 Só água</button><button data-p="1">🌱 Planície</button></span></div>
     <div class="mrow mfoot"><button id="wBack">← Voltar</button><button id="wReroll">🎲 Sortear outros mapas</button><button class="mprimary" id="wGo">Criar mundo ✨</button></div>
     <div class="muted mnote">O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.</div>
+  </div>
+  <div class="mscreen mcard hidden" id="mLoadS">
+    <h2>📂 Carregar jogo</h2>
+    <div id="slotList" class="slots"></div>
+    <div class="mrow mfoot"><button id="ldBack">← Voltar</button><button id="mFile">📁 Abrir arquivo (.json)</button><input type="file" id="mFileIn" accept=".json,application/json" style="display:none"></div>
   </div>
   <div class="mscreen mcard hidden" id="mLawsS">
     <h2>📜 Leis do Mundo</h2>
@@ -208,6 +277,7 @@ body.touchui .mfoot button{font-size:14px;padding:9px 12px}
 
 <div class="top">
   <div class="box title">GÊNESE <small>simulador de mundo</small></div>
+  <div class="box speed bookBox"><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="sndBtn" title="Ligar ou desligar o som">🔇</button></div>
   <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️ Opções</button></div>
   <div class="box speed" id="speed">
     <button data-s="0" title="Pausar (Espaço)">⏸ Pausa</button>
@@ -220,6 +290,7 @@ body.touchui .mfoot button{font-size:14px;padding:9px 12px}
   <div class="box speed"><button id="countBtn" title="Ver todos os contadores do mundo">📊 Contadores</button></div>
   <div class="box" id="info"></div>
   <div class="spacer"></div>
+  <div class="box speed"><button id="saveBtn" title="Salvar o jogo neste aparelho">💾 Salvar</button></div>
   <div class="box speed"><button id="newWorld">🌍 Novo mundo</button><button id="toMenu" title="Voltar ao menu inicial">☰ Menu</button></div>
 </div>
 
@@ -245,13 +316,14 @@ body.touchui .mfoot button{font-size:14px;padding:9px 12px}
   <div class="stat"><span>Estado</span><b id="pState"></b></div>
   <div class="stat" id="pKRow"><span>Reino</span><b id="pKing"></b></div>
   <div class="stat" id="pJobRow"><span>Função</span><b id="pJob"></b></div>
+  <div class="stat" id="pLWRow" style="display:none"><span>⚔️ Arma lendária</span><b id="pLW" style="color:#d9b8ff"></b></div>
   <div class="bar2"><span>Fome</span><div class="meter"><i id="pHunger"></i></div></div>
   <div class="bar2"><span>Vida</span><div class="meter"><i id="pHp"></i></div></div>
   <div class="stat"><span>Filhos</span><b id="pKids"></b></div>
   <div class="stat"><span>Caçadas</span><b id="pKills"></b></div>
   <div id="pTraitBox"><div class="tlabel">Traços</div><div id="pTraits"></div>
     <select id="pAddTrait" title="Dar um traço a esta criatura"><option value="">＋ Adicionar traço…</option></select></div>
-  <button id="pFollow">🎥 Seguir com a câmera</button>
+  <div class="pbtns"><button id="pFav">☆ Favoritar</button><button id="pFollow">🎥 Seguir com a câmera</button></div>
 </div>
 
 <div class="box panel hidden" id="kpanel">
@@ -259,6 +331,14 @@ body.touchui .mfoot button{font-size:14px;padding:9px 12px}
   <div id="kBody"></div>
 </div>
 <div id="events"></div>
+<div id="favBar"></div>
+<div class="box cpanel hidden" id="hpanel"><div class="ph"><b class="kname">📖 Crônicas do Mundo</b><button id="hChal" class="htab" title="Metas opcionais para o seu mundo">🏆 Desafios</button><button id="hClose" title="Fechar">✕</button></div><div id="hBody"></div></div>
+<div class="box cpanel hidden" id="dpanel"><div class="ph"><b class="kname">🏆 Desafios</b><button id="dBook" class="htab" title="Voltar para as Crônicas">📖 Crônicas</button><button id="dClose" title="Fechar">✕</button></div>
+  <div class="muted" style="font-size:11px">Metas opcionais. O mundo segue vivo do mesmo jeito; elas só dão um rumo para quem quiser.</div><div id="dBody"></div></div>
+<div id="celebr" class="hidden"></div>
+<div class="box cpanel hidden" id="spanel"><div class="ph"><b class="kname">💾 Salvar jogo</b><button id="sClose" title="Fechar">✕</button></div><div id="sBody" class="slots"></div>
+  <button id="saveFileBtn">⬇️ Baixar uma cópia em arquivo (.json)</button><div class="muted" style="font-size:11px">O jogo também se salva sozinho a cada 3 minutos e quando você sai do app.</div></div>
+<button id="resumeBtn" class="hidden">⏸ Jogo pausado · tocar para continuar ▶</button>
 <div class="box cpanel hidden" id="cpanel"><div class="ph"><b class="kname">📊 Contadores do mundo</b><button id="cClose" title="Fechar">✕</button></div><div id="cBody"></div></div>
 
 <div class="hint">Botão esquerdo: usar ferramenta<br>Botão direito ou do meio: arrastar o mapa<br>Roda do mouse: zoom<br>Espaço: pausar · [ e ]: tamanho do pincel</div>
@@ -423,8 +503,9 @@ const LAW_LIST=[
   {id:'comercio', ico:'🛒', n:'Comércio', d:'Vilas mandam caravanas com madeira, pedra e comida'},
   {id:'eras', ico:'🌗', n:'Eras climáticas', d:'O mundo alterna entre Era Normal, Era Seca e Era Sombria'},
   {id:'heranca', ico:'🧬', n:'Herança de traços', d:'Filhotes herdam traços dos pais e às vezes nascem com traços novos'},
+  {id:'meteoros', ico:'☄️', n:'Eventos raros', d:'De vez em quando cai um meteoro sozinho e deixa ouro ou mithril no chão (os reinos vizinhos vão disputar)'},
 ];
-const LAWS={eras:true,dragoes:true,guerras:true,bandidos:true,comercio:true,heranca:true};
+const LAWS={eras:true,dragoes:true,guerras:true,bandidos:true,comercio:true,heranca:true,meteoros:true};
 try{ Object.assign(LAWS, JSON.parse(localStorage.getItem('genese_leis')||'{}')); }catch(e){}
 function saveLaws(){ try{ localStorage.setItem('genese_leis',JSON.stringify(LAWS)); }catch(e){} }
 const T_ = (x,y) => type[clamp(y,0,H-1)*W+clamp(x,0,W-1)];
@@ -786,7 +867,8 @@ function coolLava(i){ setType(i,ROCK); const x=i%W, y=(i/W)|0; for(let k=0;k<3;k
 
 function tick(){
   ticks++;
-  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); updateEraBtn(); }
+  if (weapons.length) weaponsTick();
+  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
   eraTick();
   for (let k=burning.length-1;k>=0;k--){
     const i=burning[k];
@@ -912,7 +994,60 @@ let meteors=[], flashes=[], shake=0;
 // ================== RAIO, TERREMOTO E TEMPESTADE ==================
 let strikes=[], skyFlash=0;
 const WOODEN=new Set(['tent','house','farm','hall','port','barracks','fire']);
+// ================== SONS (gerados pelo código, sem arquivos) ==================
+const SND=(()=>{
+  let ac=null, master=null, noiseBuf=null, on=false, voices=0, rainNode=null, rainGain=null, rainUntil=0;
+  const last={};
+  try{ on=localStorage.getItem('genese_som')==='1'; }catch(e){}
+  function init(){
+    if (ac) return true;
+    const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return false;
+    ac=new AC(); master=ac.createGain(); master.gain.value=0.32; master.connect(ac.destination);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=noiseBuf.getChannelData(0); for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    return true;
+  }
+  function ok(name,gap){ if (!on||!ac||ac.state!=='running') return false; const t=ac.currentTime; if (last[name]&&t-last[name]<gap) return false; if (voices>=8) return false; last[name]=t; return true; }
+  function voice(dur){ voices++; setTimeout(()=>voices--, dur*1000+50); }
+  function env(g,t,a,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec); }
+  function noise(t,dur,type,freq,peak,a,q){ const n=ac.createBufferSource(); n.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; if (q) f.Q.value=q; const g=ac.createGain(); env(g,t,a||0.005,peak,dur); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+dur+0.1); return f; }
+  function tone(t,type,f0,f1,dur,peak,a,filt){ const o=ac.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if (f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=ac.createGain(); env(g,t,a||0.01,peak,dur); let node=o; if (filt){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filt; o.connect(f); node=f; } node.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.1); return o; }
+  function vib(o,t,rate,depth,dur){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=rate; lg.gain.value=depth; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.1); }
+  const A={
+    thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime; voice(2.2); noise(t,0.12,'highpass',1800,0.9,0.002); noise(t+0.03,1.9,'lowpass',260,1.1,0.05); noise(t+0.25,1.2,'lowpass',120,0.9,0.1); },
+    boom(){ if (!ok('boom',0.3)) return; const t=ac.currentTime; voice(1.6); tone(t,'sine',90,30,1.0,0.9,0.005); noise(t,1.4,'lowpass',400,1,0.005); },
+    quake(){ if (!ok('quake',0.8)) return; const t=ac.currentTime; voice(2.2); const o=tone(t,'sawtooth',42,30,2,0.5,0.2,120); vib(o,t,7,6,2); noise(t,2,'lowpass',140,1,0.2); },
+    build(){ if (!ok('build',0.3)) return; const t=ac.currentTime; voice(0.5); for (let k=0;k<2;k++){ tone(t+k*0.16,'triangle',230,120,0.12,0.5,0.002); noise(t+k*0.16,0.05,'bandpass',2200,0.35,0.001,2); } },
+    pop(){ if (!ok('pop',0.09)) return; const t=ac.currentTime; voice(0.2); tone(t,'sine',520,980,0.12,0.25,0.005); },
+    rain(){ if (!on||!ac||ac.state!=='running') return; rainUntil=ac.currentTime+0.35;
+      if (!rainNode){ rainNode=ac.createBufferSource(); rainNode.buffer=noiseBuf; rainNode.loop=true; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2600; f.Q.value=0.6; rainGain=ac.createGain(); rainGain.gain.value=0.0001; rainGain.gain.exponentialRampToValueAtTime(0.35,ac.currentTime+0.3); rainNode.connect(f); f.connect(rainGain); rainGain.connect(master); rainNode.start();
+        const chk=setInterval(()=>{ if (!ac||ac.currentTime>rainUntil){ clearInterval(chk); if (rainGain){ rainGain.gain.setTargetAtTime(0.0001,ac.currentTime,0.25); const n=rainNode; setTimeout(()=>{ try{ n.stop(); }catch(e){} },1200); } rainNode=null; rainGain=null; } },200); } },
+    // ----- animais (tocam quando você toca no bicho) -----
+    cow(){ const t=ac.currentTime; voice(1.3); const o=tone(t,'sawtooth',140,105,1.2,0.45,0.15,700); vib(o,t,5,4,1.2); tone(t,'sawtooth',280,210,1.2,0.08,0.15,900); },
+    sheep(){ const t=ac.currentTime; voice(0.9); const o=tone(t,'sawtooth',330,290,0.8,0.3,0.05,1400); vib(o,t,11,18,0.8); },
+    frog(){ const t=ac.currentTime; voice(0.7); for (let k=0;k<3;k++){ const o=tone(t+k*0.15,'square',150,110,0.1,0.25,0.005,800); vib(o,t+k*0.15,40,30,0.1); } },
+    treefrog(){ const t=ac.currentTime; voice(0.5); for (let k=0;k<4;k++) tone(t+k*0.09,'square',900,700,0.05,0.15,0.003,2600); },
+    crab(){ const t=ac.currentTime; voice(0.5); for (let k=0;k<5;k++) noise(t+k*0.07+Math.random()*0.02,0.025,'highpass',3500,0.5,0.001); },
+    chicken(){ const t=ac.currentTime; voice(0.8); for (let k=0;k<3;k++) tone(t+k*0.13,'square',620+k*40,880,0.08,0.18,0.004,2000); tone(t+0.42,'square',700,1100,0.22,0.18,0.01,2200); },
+    dog(){ const t=ac.currentTime; voice(0.6); for (let k=0;k<2;k++){ tone(t+k*0.22,'sawtooth',380,170,0.13,0.4,0.004,1300); noise(t+k*0.22,0.08,'bandpass',900,0.3,0.002,1.5); } },
+    cat(){ const t=ac.currentTime; voice(0.8); const o=ac.createOscillator(); o.type='triangle'; o.frequency.setValueAtTime(480,t); o.frequency.linearRampToValueAtTime(820,t+0.25); o.frequency.linearRampToValueAtTime(540,t+0.65); const g=ac.createGain(); env(g,t,0.06,0.3,0.6); o.connect(g); g.connect(master); o.start(t); o.stop(t+0.8); },
+    cricket(){ const t=ac.currentTime; voice(0.6); for (let k=0;k<6;k++) tone(t+k*0.07,'sine',4600,4500,0.035,0.12,0.002); },
+    wolf(){ const t=ac.currentTime; voice(1.8); const o=ac.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(330,t); o.frequency.linearRampToValueAtTime(620,t+0.5); o.frequency.linearRampToValueAtTime(420,t+1.6); const g=ac.createGain(); env(g,t,0.25,0.3,1.4); vib(o,t,5,6,1.7); o.connect(g); g.connect(master); o.start(t); o.stop(t+1.8); },
+    rabbit(){ const t=ac.currentTime; voice(0.3); tone(t,'sine',900,1300,0.06,0.12,0.003); tone(t+0.1,'sine',950,1350,0.06,0.1,0.003); },
+  };
+  A.win=()=>{ if (!ok('win',1)) return; const t=ac.currentTime; voice(1.4); [523,659,784,1047].forEach((f,k)=>tone(t+k*0.11,'triangle',f,f,0.5,0.28,0.01)); };
+  A.guaiamu=A.crab; A.fox=A.dog;
+  return {
+    get on(){ return on; },
+    toggle(){ if (!init()) return false; on=!on; if (on) ac.resume(); try{ localStorage.setItem('genese_som',on?'1':'0'); }catch(e){} if (on){ last.pop=0; setTimeout(()=>A.pop(),60); } return on; },
+    wake(){ if (on && init() && ac.state!=='running') ac.resume(); },
+    play(name){ if (!A[name]) return; if (['cow','sheep','frog','treefrog','crab','chicken','dog','cat','cricket','wolf','rabbit','guaiamu','fox'].includes(name)){ if (!ok('animal',0.4)) return; } A[name](); },
+    has(name){ return !!A[name]; },
+  };
+})();
+function onScreen(px,py){ return px>camX-20 && px<camX+vw/zoom+20 && py>camY-20 && py<camY+vh/zoom+20; }
+function updateSndBtn(){ document.getElementById('sndBtn').textContent=SND.on?'🔊':'🔇'; document.getElementById('sndBtn').classList.toggle('on',SND.on); }
 function lightningAt(cx,cy){
+  if (onScreen((cx+0.5)*S,(cy+0.5)*S)) SND.play('thunder');
   if (cx<0||cy<0||cx>=W||cy>=H) return;
   const x=(cx+0.5)*S, y=(cy+0.6)*S, pts=[[x,y]];
   let px=x, py=y; while (py>y-460){ py-=14+rnd()*22; px+=(rnd()-.5)*26; pts.push([px,py]); }
@@ -928,6 +1063,7 @@ function lightningAt(cx,cy){
   for (const D of dragons) if (D.alive && Math.hypot(D.x-x,D.y-y)<1.5*S && D.alt<30) dragonHurt(D,40,null);
 }
 function quakeAt(cx,cy,R){
+  SND.play('quake');
   shake=Math.max(shake,20); skyFlash=Math.max(skyFlash,0.1);
   // tremor e rebaixamento da área
   forBrush(cx,cy,R,(x,y,i,d)=>{
@@ -1023,6 +1159,8 @@ function drawOres(x0,y0,x1,y1){
       if (k===5 && rnd()<0.02) mfx.push({x:px+(rnd()-.5)*6,y:py-6,vx:0,vy:-8,life:0.8,col:'#bff4ff',r:0.6}); }
   }
 }
+let oreGone=[];
+function regrowOre(){ for (let q=oreGone.length-1;q>=0;q--){ const [i,k,y]=oreGone[q]; if (year<y) continue; oreGone.splice(q,1); const t=type[i]; if (t>1 && t!==LAVA && !bAt[i] && !ore[i]) placeOre(i,k); } }
 function nearestOre(c,R){
   // sorteia entre as minas próximas; as mais raras têm mais chance de ser escolhidas
   const cx=c.x/S, cy=c.y/S, L=[]; let tot=0;
@@ -1044,13 +1182,163 @@ function updateMeteors(dt){
     const e=Math.min(1,m.t/m.dur), q=e*e;
     m.x=m.tx+220*U*(1-q); m.y=m.ty-320*U*(1-q);
     for(let j=0;j<3;j++){ spawn('trail',m.x,m.y); spawn('spark',m.x,m.y); }
-    if (e>=1){ impact(m.cx,m.cy,m.R); meteors.splice(k,1); }
+    if (e>=1){ if (onScreen(m.tx,m.ty)) SND.play('boom'); impact(m.cx,m.cy,m.R); if (m.treasure) meteorTreasure(m); meteors.splice(k,1); }
   }
   for (let k=flashes.length-1;k>=0;k--){ flashes[k].life+=dt; if(flashes[k].life>0.6) flashes.splice(k,1); }
   shake=Math.max(0,shake-dt*30);
   updateStrikes(dt);
 }
+let lastMetYear=-1, lastRareYear=0;
+// ===== RUÍNAS de vilas destruídas =====
+let ruins=[], ruinSites=[], ruinAt=new Map(), nextSite=1;
+// ===== ARMAS LENDÁRIAS =====
+let weapons=[], nextW=1;
+// ===== DESAFIOS =====
+let chal={done:{},st:{},f:{}};
+function chalFlag(k){ chal.f[k]=year||1; }
+function chalPower(){ chal.st.pow=year; }
+const LW_KIND={Espada:['Lâmina','Espada'],Machado:['Machado','Fenda'],Lança:['Lança','Ponta'],Martelo:['Martelo','Malho'],Arco:['Arco','Corda']};
+const LW_OF=['do Crepúsculo','da Aurora','das Marés','do Trovão','da Última Chama','do Inverno Eterno','dos Reis Antigos','da Lua Pálida','do Céu Partido','das Cinzas','da Montanha Funda','do Vento Norte'];
+function weaponById(id){ return id?weapons.find(w=>w.id===id):null; }
+function lwHolder(w){ return w&&w.hid?creatures.find(c=>c.id===w.hid&&c.alive):null; }
+function newWeapon(c,kind,name,origin){
+  const w={id:nextW++,kind,name,origin,year,owners:[],kills:0,hid:0,g:null,hue:(nextW*67)%360};
+  weapons.push(w); giveWeapon(w,c,null); return w;
+}
+function giveWeapon(w,c,how){
+  if (c.lw) return false;
+  c.lw=w.id; w.hid=c.id; w.g=null; w.owners.push(c.name);
+  const n=w.owners.length;
+  if (how==='saque') logEvent('🗡️ '+c.name+' tomou a lendária '+w.name+' de quem derrotou ('+n+'º portador)','#c9a3ff');
+  else if (how==='heranca') logEvent('📿 '+c.name+' herdou a lendária '+w.name+' ('+n+'º portador)','#c9a3ff');
+  else if (how==='achou') logEvent('✨ '+c.name+' encontrou a lendária '+w.name+' caída no chão ('+n+'º portador)','#c9a3ff');
+  return true;
+}
+function canForgeLW(KG){ return (KG.mithril||0)>=2 && weapons.length<5 && (KG.lwNext||0)<=year; }
+function forgeLW(smith,KG){
+  KG.mithril-=2; KG.lwNext=year+18;
+  const v=smith.village; let best=null;
+  for (const c of creatures) if (c.alive && c.kind==='human' && !c.lw && kOf(c)===KG && c.age>=KINDS.human.adult && c.role!=='bandido'){ const sc=(c.heroT?100:0)+(v&&v.leader===c?60:0)+(c.role==='soldado'?20:0)+(c.wins||0)*2; if (!best || sc>best.sc) best={c,sc}; }
+  const who=best?best.c:smith, ks=Object.keys(LW_KIND).filter(k=>KG.race==='orc'?(k==='Machado'||k==='Martelo'):true), kind=ks[(rnd()*ks.length)|0];
+  const L=LW_KIND[kind], name=L[(rnd()*L.length)|0]+' '+LW_OF[(rnd()*LW_OF.length)|0];
+  const w=newWeapon(who,kind,name,'forjada em mithril por '+smith.name);
+  logEvent('⚔️ O ferreiro '+smith.name+' forjou a lendária '+w.name+' ('+kind.toLowerCase()+' de mithril) e entregou a '+who.name+'!','#c9a3ff');
+  for (let k=0;k<14;k++) spawn('spark',smith.x+(rnd()-.5)*10,smith.y-8);
+}
+function dropWeapon(c,cause){
+  const w=weaponById(c.lw); c.lw=0; if (!w) return; w.hid=0;
+  if (/velhice/.test(cause||'')){   // morreu de velhice: passa para alguém da família/vila
+    let heir=null;
+    if (c.village && c.village.alive && c.village.leader && c.village.leader.alive && !c.village.leader.lw) heir=c.village.leader;
+    if (!heir) for (const o of creatures) if (o.alive && o!==c && o.kind==='human' && !o.lw && o.age>=KINDS.human.adult && ((c.village&&o.village===c.village)||(c.role==='bandido'&&o.role==='bandido'&&o.hide===c.hide))){ if (!heir || (o.wins||0)>(heir.wins||0)) heir=o; }
+    if (heir){ giveWeapon(w,heir,'heranca'); return; }
+  }
+  w.g={x:c.x,y:c.y,t:150,k:c._hitBy||0};
+}
+function weaponsTick(){
+  for (const w of [...weapons]){
+    if (!w.g){ if (w.hid && !lwHolder(w)){ w.hid=0; w.g={x:0,y:0,t:0,k:0}; } else continue; }
+    const g=w.g; g.t--;
+    if (g.t>0){
+      const near=(o,r)=>Math.hypot(o.x-g.x,o.y-g.y)<r*S;
+      if (g.k && g.t<135){ const k=creatures.find(o=>o.id===g.k); if (k && k.alive && k.kind==='human' && !k.lw && near(k,6)){ giveWeapon(w,k,'saque'); continue; } }
+      if (g.t<70) for (const o of creatures) if (o.alive && o.kind==='human' && !o.lw && o.state!=='preso' && o.age>=KINDS.human.adult && near(o,3)){ giveWeapon(w,o,'achou'); break; }
+      continue;
+    }
+    weapons.splice(weapons.indexOf(w),1);
+    logEvent('🌫️ A lendária '+w.name+' se perdeu no mundo depois de '+w.owners.length+' portador(es)','#9a8fb0');
+  }
+}
+function lwText(c){ const w=weaponById(c.lw); if (!w) return ''; return w.name+' ('+w.kind.toLowerCase()+') · '+w.owners.length+'º portador · '+w.kills+' vitória(s) · '+w.origin+' no ano '+w.year; }
+const CHAL=[
+  {id:'heroi',t:'Nasce uma lenda',d:'Uma pessoa vira Herói (6 vitórias em luta ou derrotar um dragão).',p:()=>[chal.f.heroi?1:0,1]},
+  {id:'ruinas',t:'Arqueólogos',d:'Um reino cresce sobre ruínas antigas e aprende com elas.',p:()=>[chal.f.ruinas?1:0,1]},
+  {id:'dinastia',t:'Dinastia',d:'Um mesmo reino tem 5 governantes seguidos (o primeiro e mais quatro sucessores).',p:()=>[Math.max(0,...kingdoms.map(k=>k.reigns||0)),5]},
+  {id:'heranca',t:'Herança de sangue',d:'Uma arma lendária passa pelas mãos de 3 portadores.',p:()=>[Math.max(chal.st.maxOwn||0,...weapons.map(w=>w.owners.length)),3]},
+  {id:'orcs',t:'Resistir à invasão orc',d:'Um reino humano aguenta 5 anos seguidos em guerra contra os orcs.',p:()=>[chal.st.orcBest||0,5]},
+  {id:'equilibrio',t:'Equilíbrio da natureza',d:'Predadores (lobos, raposas, ursos) e presas (ovelhas, vacas, coelhos) vivem juntos por 50 anos sem sumir.',p:()=>[chal.st.balStart?year-chal.st.balStart:0,50]},
+  {id:'dragao',t:'Caçadores de dragão',d:'O povo derrota um dragão sem você usar poderes de ataque (raio, meteoro, fogo, lava, tempestade, terremoto) nos 3 anos antes.',p:()=>[chal.f.dragao?1:0,1]},
+  {id:'paz',t:'Paz duradoura',d:'Com 2 ou mais reinos no mundo, 30 anos seguidos sem nenhuma guerra.',p:()=>[chal.st.peaceStart?year-chal.st.peaceStart:0,30]},
+  {id:'imperio',t:'Grande império',d:'Um único reino com 10 vilas.',p:()=>[Math.max(0,...kingdoms.map(k=>villages.filter(v=>v.kingdom===k).length)),10]},
+  {id:'populoso',t:'Mundo cheio',d:'200 pessoas vivendo ao mesmo tempo.',p:()=>[pop.human||0,200]},
+  {id:'futuro',t:'Rumo ao futuro',d:'Um reino chega à Era Futurista.',p:()=>[Math.max(0,...kingdoms.map(k=>k.tech||0)),4]},
+  {id:'antigo',t:'Mundo antigo',d:'Chegue ao ano 200.',p:()=>[year,200]},
+];
+function chalTick(){
+  if (!gameStarted || menuOpen) return;
+  const st=chal.st;
+  // guerra contra orcs
+  let best=0; st.ow=st.ow||{};
+  for (const K of kingdoms){ if (K.race==='orc') continue; const atOrc=[...K.wars].some(id=>{ const o=kingdoms.find(q=>q.id===id); return o&&o.race==='orc'; });
+    if (atOrc){ if (st.ow[K.id]===undefined) st.ow[K.id]=year; best=Math.max(best,year-st.ow[K.id]); } else delete st.ow[K.id]; }
+  st.orcBest=Math.max(st.orcBest||0,best);
+  // equilíbrio
+  const pred=(pop.wolf||0)+(pop.fox||0)+(pop.bear||0), prey=(pop.sheep||0)+(pop.cow||0)+(pop.rabbit||0);
+  if (pred>=4 && prey>=10){ if (!st.balStart) st.balStart=year; } else st.balStart=0;
+  // paz
+  if (kingdoms.length>=2 && kingdoms.every(k=>!k.wars.size)){ if (!st.peaceStart) st.peaceStart=year; } else st.peaceStart=0;
+  st.maxOwn=Math.max(st.maxOwn||0,...weapons.map(w=>w.owners.length));
+  for (const C of CHAL){ if (chal.done[C.id]) continue; const [a,b]=C.p(); if (a>=b){ chal.done[C.id]=year; celebrate(C); } }
+  if (!dpanelEl.classList.contains('hidden')) renderChal();
+}
+function celebrate(C){
+  logEvent('🏆 Desafio concluído: '+C.t+'!','#ffd98a'); SND.play('win');
+  const el=document.getElementById('celebr'); el.innerHTML='<div class="cbox">🏆 Desafio concluído!<br>'+C.t+'<small>'+C.d+'</small></div>';
+  const cols=['#ffd24a','#ff7a7a','#7fd0ff','#a6f08a','#d9a6ff','#fff'];
+  for (let k=0;k<46;k++){ const i=document.createElement('i'); i.style.left=(Math.random()*100)+'vw'; i.style.background=cols[k%cols.length]; i.style.animationDuration=(1.6+Math.random()*1.8)+'s'; i.style.animationDelay=(Math.random()*0.6)+'s'; el.appendChild(i); }
+  el.classList.remove('hidden'); clearTimeout(celebrate.t); celebrate.t=setTimeout(()=>{ el.classList.add('hidden'); el.innerHTML=''; },3800);
+}
+function renderChal(){
+  const box=document.getElementById('dBody'); let h='', n=0;
+  for (const C of CHAL){ const [a,b]=C.p(), ok=!!chal.done[C.id]; if (ok) n++; const pc=ok?100:Math.max(0,Math.min(100,Math.round(a/b*100)));
+    h+='<div class="chal'+(ok?' ok':'')+'"><b>'+(ok?'✅ ':'')+C.t+'</b><span>'+C.d+'</span><div class="cm"><i style="width:'+pc+'%"></i></div><em>'+(ok?'Concluído no ano '+chal.done[C.id]:Math.min(a,b)+' / '+b)+'</em></div>'; }
+  box.innerHTML='<div style="margin:6px 0 2px;color:#ffd98a;font-weight:700">'+n+' de '+CHAL.length+' concluídos</div>'+h;
+}
+function drawBlade(x,y,ang,len,hue,a){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
+  ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=a*0.55; ctx.drawImage(FX.fireGlow,-len*0.6,-len*0.6-len*0.4,len*1.2,len*1.2); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+  ctx.fillStyle='#5a3a22'; ctx.fillRect(-0.6,0,1.2,len*0.28);
+  ctx.fillStyle='#d8c070'; ctx.fillRect(-1.6,-0.3,3.2,0.8);
+  const gr=ctx.createLinearGradient(0,0,0,-len); gr.addColorStop(0,'hsl('+hue+',70%,85%)'); gr.addColorStop(1,'hsl('+hue+',90%,70%)');
+  ctx.fillStyle=gr; ctx.beginPath(); ctx.moveTo(-0.8,0); ctx.lineTo(-0.7,-len*0.8); ctx.lineTo(0,-len); ctx.lineTo(0.7,-len*0.8); ctx.lineTo(0.8,0); ctx.fill();
+  ctx.restore();
+}
+function drawWeapons(){
+  for (const c of creatures){ if (!c.alive || !c.lw || !onScreen(c.x,c.y)) continue; const w=weaponById(c.lw); if (!w) continue; const sz=c.tr?c.tr.sz:1;
+    drawBlade(c.x+(c.facing||1)*4.2*sz,c.y-5.5*sz,(c.facing||1)*0.5+Math.sin(time*3+c.id)*0.08,7.5*sz,w.hue,0.7+0.3*Math.sin(time*4+c.id));
+    if (rnd()<0.04) spawn('spark',c.x+(c.facing||1)*5*sz,c.y-11*sz); }
+  for (const w of weapons){ const g=w.g; if (!g || g.t<=0 || !onScreen(g.x,g.y)) continue; const a=0.6+0.4*Math.sin(time*6);
+    drawBlade(g.x,g.y-1,1.45,9,w.hue,a); if (rnd()<0.08) spawn('spark',g.x+(rnd()-.5)*6,g.y-3); }
+}
+// evento raro: meteoro natural com tesouro
+function rareMeteorYear(){
+  if (!LAWS.meteoros || !gameStarted || year<12 || year-lastRareYear<20 || rnd()>1/45) return;
+  for (let k=0;k<400;k++){
+    const x=6+((rnd()*(W-12))|0), y=6+((rnd()*(H-12))|0), i=y*W+x, t=type[i];
+    if (t<=1||t===LAVA||t===SNOW||owner[i]) continue;
+    if (villages.some(v=>Math.hypot(v.cx-x,v.cy-y)<12)) continue;
+    let land=0; for (let dy=-3;dy<=3;dy++) for (let dx=-3;dx<=3;dx++){ const tt=T_(x+dx,y+dy); if (tt>1&&tt!==LAVA) land++; } if (land<40) continue;
+    lastRareYear=year; lastMetYear=year;
+    const k2=rnd()<0.3?5:4;
+    meteors.push({tx:x*S+S/2, ty:y*S+S/2, cx:x, cy:y, R:2, t:0, dur:1.1, x:0, y:0, treasure:k2});
+    return;
+  }
+}
+function meteorTreasure(m){
+  const k=m.treasure; let n=0;
+  for (let dy=-4;dy<=4;dy++) for (let dx=-4;dx<=4;dx++){ const d=Math.hypot(dx,dy); if (d<1.2||d>3.6) continue; const x=m.cx+dx, y=m.cy+dy; if (x<0||y<0||x>=W||y>=H) continue;
+    const i=y*W+x, t=type[i]; if (t<=1||t===LAVA||bAt[i]||rnd()<0.45) continue; placeOre(i,k); n++; }
+  if (!n){ const i=m.cy*W+m.cx; if (type[i]===LAVA){ type[i]=ROCK; markDirty(m.cx,m.cy); } placeOre(i,k); }
+  const near=[]; for (const v of villages){ const d=Math.hypot(v.cx-m.cx,v.cy-m.cy); if (d<38 && !near.includes(v.kingdom)) near.push(v.kingdom); }
+  let close=null, cd=1e9; for (const v of villages){ const d=Math.hypot(v.cx-m.cx,v.cy-m.cy); if (d<cd){ cd=d; close=v; } }
+  logEvent('☄️ Um meteoro caiu'+(close&&cd<40?' perto de '+close.name:' numa terra distante')+' e deixou um depósito de '+(k===5?'MITHRIL':'OURO')+' no chão!', k===5?'#8fe6ff':'#ffd24a');
+  if (near.length>=2){
+    for (let a=0;a<near.length;a++) for (let b=a+1;b<near.length;b++){ const A=near[a], B=near[b]; A.rel[B.id]=(A.rel[B.id]??30)-30; B.rel[A.id]=A.rel[B.id]; }
+    logEvent('⚔️ O '+near[0].name+' e o '+near[1].name+' começaram a disputar o tesouro do meteoro', '#ff8a5a');
+  }
+}
 function impact(cx,cy,R){
+  if (year!==lastMetYear && gameStarted){ lastMetYear=year; let near=null, nd=1e9; for (const v of villages){ const d=Math.hypot(v.cx-cx,v.cy-cy); if (d<nd){ nd=d; near=v; } } addHistory('☄️ Um meteoro caiu do céu'+(near&&nd<25?' perto de '+near.name:''), '#ffb36b'); }
   const r2=Math.ceil(R*1.7);
   for (let dy=-r2;dy<=r2;dy++) for (let dx=-r2;dx<=r2;dx++){
     const x=cx+dx, y=cy+dy; if(x<0||y<0||x>=W||y>=H) continue;
@@ -1325,7 +1613,7 @@ CSPR.monkey=[[0,1,2,3].map(f=>monkeyFrame(f,'#7a4e2c','#e8c09a')),[0,1,2,3].map(
 CSPR.seal=[[0,1,2,3].map(f=>sealFrame(f,'#9aa4ac','#5a646c')),[0,1,2,3].map(f=>sealFrame(f,'#7a6a5a','#4a3e34'))];
 const ORC_SYL=['gr','ug','ok','rak','zug','mor','gash','dur','bol','krag','nar','thok','ur','grim','skar','ruk'];
 function orcName(){ const a=()=>ORC_SYL[(rnd()*ORC_SYL.length)|0]; const n=a()+a()+(rnd()<0.4?a():''); return n[0].toUpperCase()+n.slice(1)+' '+(['Quebra-Osso','Presa-Negra','Punho-Duro','Cinzento','Rasga-Couro','Olho-Rubro','Mão-Pesada'][(rnd()*7)|0]); }
-const baseHp=c=>c.race==='orc'?140:100;
+const baseHp=c=>(c.race==='orc'?140:100)*(c.heroT?1.4:1);
 function setRace(c,race){ if (race!=='orc') return; c.race='orc'; c.maxHp=c.hp=140; c.name=orcName(); }
 CSPR.orc=[['#6a4a2e','#3a2716','#7aa04e','#1a1a14'],['#5a3a30','#2e1c16','#8aa656','#2a2018']].map(l=>[humanFrame(0,l),humanFrame(1,l),humanFrame(2,l)]);
 function humanSet(c){ if (c.race==='orc') return CSPR.orc[c.look&1]; return c.role==='bandido'?CSPR.bandit[c.look&1]:c.role==='policial'?CSPR.police[c.look&1]:framesFor(c.kind,c.look); }
@@ -1367,7 +1655,7 @@ const SEC_PER_YEAR = TICKS_PER_YEAR / TICKS_PER_SEC;    // 20 segundos = 1 ano (
 const KINDS = {
   sheep:{label:'Ovelha', emoji:'🐑', speed:11, run:27, hunger:2.4, adult:1,   age:[10,14], breedCd:30, cap:160, hp:40,  wander:3},
   wolf: {label:'Lobo',   emoji:'🐺', speed:13, run:31, hunger:1.6, adult:1.5, age:[12,16], breedCd:40, cap:110, hp:70,  wander:6},
-  human:{label:'Humano', emoji:'🧑', speed:12, run:25, hunger:1.5, adult:14,  age:[50,75], breedCd:30, cap:250, hp:100, wander:4},
+  human:{label:'Humano', emoji:'🧑', speed:12, run:25, hunger:1.5, adult:14,  age:[50,75], breedCd:30, cap:400, hp:100, wander:4},
   chicken:{label:'Galinha', emoji:'🐔', speed:9,  run:23, hunger:2.6, adult:0.6, age:[6,9],  breedCd:16, cap:220, hp:18, wander:2.5, prey:true, litter:[1,3], size:0.8, crowd:9},
   fish:   {label:'Cardume de peixes', emoji:'🐟', speed:10, run:22, hunger:1.6, adult:0.7, age:[5,8], breedCd:18, cap:200, hp:16, wander:4, prey:true, litter:[1,2], habitat:'water', crowd:6},
   crab:   {label:'Caranguejo', emoji:'🦀', speed:6, run:14, hunger:1.4, adult:0.8, age:[6,9],  breedCd:22, cap:160, hp:16, wander:2, prey:true, litter:[1,2], habitat:'beach', size:0.62, crowd:6},
@@ -1437,6 +1725,7 @@ const TRAITS={
   ganancioso:{n:'Ganancioso',ico:'💰',d:'Vira bandido com facilidade quando passa um pouco de fome',human:true},
   sabio:{n:'Sábio',ico:'📜',d:'Magia 30% mais forte e cura melhor; vira mago com mais facilidade',human:true},
   veterano:{n:'Veterano',ico:'🎖️',d:'Ganho depois de vencer 5 lutas: bate mais forte e aguenta mais',dmg:1.2,def:0.85,earned:true},
+  heroi:{n:'Herói',ico:'🦸',d:'Venceu 6 batalhas ou derrotou um dragão: 40% mais vida, bate bem mais forte e recebe menos dano',dmg:1.5,def:0.7,earned:true},
 };
 const hasT=(c,t)=>!!(c.traits&&c.traits.includes(t));
 function calcTraits(c){
@@ -1545,18 +1834,20 @@ function preyOk(c,K){ const L=c.kind==='wolf'?WOLF_PREY:K.hunts; if (!L||K.food|
 function canBreed(c){ const K=KINDS[c.kind]; return c.alive && (c.kind==='human'||preyOk(c,K)) && c.role!=='bandido' && c.state!=='preso' && c.age>=K.adult && c.cd<=0 && c.hunger<45 && pop[c.kind]<K.cap && c.hp>c.maxHp*0.5 && (c.kind==='human' || !crowded(c,4*S,K.crowd||8)); }
 function goCell(c,i,state){ c.state=state; c.tx=(i%W+0.2+0.6*rnd())*S; c.ty=(((i/W)|0)+0.2+0.6*rnd())*S; c.cellT=i; }
 
+const ARRIVE=4; // margem de chegada (pixels)
 function moveToward(c,tx,ty,sp,dt){
   if (c.tr) sp*=c.tr.spd;
   const dx=tx-c.x, dy=ty-c.y, d=Math.hypot(dx,dy);
-  if (d<1) return true;
+  if (d<ARRIVE) return true;
   const step=Math.min(d,sp*dt), ang=Math.atan2(dy,dx), here=canWalk(c,c.x,c.y);
   for (const off of [0,0.6,-0.6,1.3,-1.3,2.1,-2.1]){
     const a=ang+off, nx=c.x+Math.cos(a)*step, ny=c.y+Math.sin(a)*step;
     if (nx<0||ny<0||nx>=PW||ny>=PH) continue;
     if (!here || canWalk(c,nx,ny)){
       c.x=nx; c.y=ny; c.moving=true;
-      if (Math.abs(Math.cos(a))>0.2) c.facing=Math.cos(a)>0?1:-1;
-      return off===0 && d-step<1;
+      // vira para o outro lado só se andar bem para lá e com um intervalo (sem tremer)
+      const f=Math.cos(a)>0?1:-1; if (f!==c.facing && Math.abs(Math.cos(a))>0.35 && !(c.faceCd>0)){ c.facing=f; c.faceCd=0.3; }
+      return off===0 && d-step<ARRIVE;
     }
   }
   return true; // preso: desiste do alvo
@@ -1565,7 +1856,7 @@ function moveToward(c,tx,ty,sp,dt){
 function hurt(c,amt,cause){ if(!c.alive) return; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
 function die(c,cause){
   if (!c.alive) return;
-  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--;
+  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.lw) dropWeapon(c,cause);
   for (let k=0;k<6;k++) spawn('trail',c.x+(rnd()-.5)*8,c.y-4,{k:'dust',max:.6});
 }
 
@@ -1720,7 +2011,7 @@ function think(c){
       // ---- trabalho na vila ----
       if (c.carry){ goTo(c,(v.cx+0.5)*S+(rnd()-.5)*S,(v.cy+1.1)*S,'deposit'); return; }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
-      if (canBreed(c) && v.pop<v.cap && c.role!=='soldado' && rnd()<0.6){ const m=nearest(c,'human',14*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v&&o.role!=='soldado'); if (m){ c.state='reproduzindo'; c.target=m; m.state='reproduzindo'; m.target=c; return; } }
+      if (canBreed(c) && roomOrFood(v) && c.role!=='soldado' && rnd()<0.6){ const m=nearest(c,'human',14*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v&&o.role!=='soldado'); if (m){ c.state='reproduzindo'; c.target=m; m.state='reproduzindo'; m.target=c; return; } }
       if (c.age>=12){
         if (v.plan && builders(v)<2 && c.role!=='soldado'){ const p=v.plan; goTo(c,(p.i%W+0.5)*S,(((p.i/W)|0)+1)*S,'construir'); return; }
         if (c.prof && !c.role && profWork(c,v)) return;
@@ -1736,7 +2027,7 @@ function think(c){
         }
       }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
-      if (canBreed(c) && v.pop<v.cap){ const m=nearest(c,'human',10*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v); if (m){ c.state='reproduzindo'; c.target=m; return; } }
+      if (canBreed(c) && roomOrFood(v)){ const m=nearest(c,'human',10*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v); if (m){ c.state='reproduzindo'; c.target=m; return; } }
     } else {
       // ---- bandido sem nada para fazer: fica perto do esconderijo ----
       if (c.role==='bandido'){
@@ -1777,9 +2068,10 @@ function attack(a,b){
   }
   const KA=KINDS[a.kind];
   const dmg = KA.dmg ? KA.dmg : a.kind==='wolf'?16 : a.race==='orc'?(a.role==='soldado'?22:15) : a.role==='soldado'?(a.maxHp>100?24:17) : a.role==='policial'?14 : 10;
-  const KGa=a.kind==='human'?kOf(a):null, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1);
+  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(a.lw?1.35:1); b._hitBy=a.id;
+  if (tla>=2 && (a.role==='soldado'||a.role==='policial') && dist(a,b)>8*U) shots.push({x1:a.x+a.facing*4,y1:a.y-8,x2:b.x,y2:b.y-6,t:time,k:tla});
   hurt(b, dmg2, a.kind!=='human'?'atacado '+(KA.fem?'pela ':'pelo ')+KA.label.toLowerCase()+' '+a.name:(a.role==='soldado'?'morto em batalha por ':'morto por ')+a.name);
-  if (!b.alive){ a.kills++; if (a.kills>=5 && !hasT(a,'veterano')){ addTrait(a,'veterano'); if (a.kind==='human') logEvent('🎖️ '+a.name+' venceu 5 lutas e virou veterano!', '#e8c66a'); }
+  if (!b.alive){ a.kills++; winFight(a); if (a.kills>=5 && !hasT(a,'veterano')){ addTrait(a,'veterano'); if (a.kind==='human') logEvent('🎖️ '+a.name+' venceu 5 lutas e virou veterano!', '#e8c66a'); }
     if (a.kind!=='human'){ a.state='comendo'; a.timer=1.6; a.meal=65; } else { a.state='vagando'; a.think=0.05; } }
   else if (b.kind==='human' && a.kind==='human'){ if (b.role==='soldado'){ b.state='combatendo'; b.target=a; } else if (b.state!=='fugindo'){ b.state='fugindo'; b.target=a; } }
   else if (b.kind==='human' && b.state!=='fugindo'){ b.state='lutando'; b.target=a; }
@@ -1815,7 +2107,8 @@ function updateCreature(c,dt){
       if (moveToward(c,tx,ty,14,dt) || Math.hypot(tx-c.x,ty-c.y)<S*1.2){ c.boardBoat=null; c.onBoat=bt; bt.pass.push(c); c.x=bt.x; c.y=bt.y; }
       return; } }
   const K=KINDS[c.kind];
-  c.age+=dt/SEC_PER_YEAR; c.hunger=Math.min(100,c.hunger+K.hunger*dt*(c.tr?c.tr.hun:1)); c.cd-=dt; c.atk-=dt; c.anim+=dt; if (c.mana>0) c.mana-=dt;
+  if (c.carry && c.carry!=='loot' && c.village && c.village.alive && c.role!=='bandido'){ const v0=c.village; v0[c.carry]=(v0[c.carry]||0)+(c.carryN||1); oreArrived(v0,c.carry); c.carry=null; if (c.state==='indo'&&c.task==='deposit'){ c.state='vagando'; c.wanderSet=false; } }
+  c.age+=dt/SEC_PER_YEAR; c.hunger=Math.min(100,c.hunger+K.hunger*dt*(c.tr?c.tr.hun:1)); c.cd-=dt; c.atk-=dt; c.anim+=dt; if (c.faceCd>0) c.faceCd-=dt; if (c.mana>0) c.mana-=dt;
   if (c.hunger>=100) hurt(c,6*dt,'fome');
   const i=cellOf(c.x,c.y);
   if (i>=0){ const t=type[i], hb=K.habitat;
@@ -1841,7 +2134,7 @@ function updateCreature(c,dt){
         }
         if (!c.wanderSet){ c.pause=1; break; }
       }
-      if (moveToward(c,c.tx,c.ty,K.speed*0.6,dt)){ c.wanderSet=false; c.pause=0.5+rnd()*2.5; }
+      if (moveToward(c,c.tx,c.ty,K.speed*0.6,dt)){ c.wanderSet=false; c.pause=2+rnd()*2; } // espera 2-4 s antes de sortear outro destino
       break;
     case 'procurando comida': case 'nadando':
       if (moveToward(c,c.tx,c.ty,c.state==='nadando'?K.speed*0.7:K.speed,dt)){ c.think=0; if(c.state==='nadando') c.state='vagando'; }
@@ -1876,7 +2169,7 @@ function updateCreature(c,dt){
       if (c.timer<=0){
         if (c.state==='cortando madeira'){ c.carry='wood'; c.carryN=1; if (type[c.cellT]===FOREST && rnd()<0.3) setType(c.cellT,GRASS); }
         else if (c.state==='minerando'){ const k=c.mineOre; c.mineOre=0;
-          if (k && ore[c.cellT]===k){ c.carry=ORE[k].key; c.carryN=k===1?3:1; if (--oreAmt[c.cellT]<=0){ ore[c.cellT]=0; oreCells.delete(c.cellT); for (let q=0;q<4;q++) spawn('dust',(c.cellT%W+.5)*S,(((c.cellT/W)|0)+.6)*S); } }
+          if (k && ore[c.cellT]===k){ c.carry=ORE[k].key; c.carryN=k===1?3:1; if (--oreAmt[c.cellT]<=0){ oreGone.push([c.cellT,k,year+15+((rnd()*20)|0)]); ore[c.cellT]=0; oreCells.delete(c.cellT); for (let q=0;q<4;q++) spawn('dust',(c.cellT%W+.5)*S,(((c.cellT/W)|0)+.6)*S); } }
           else { c.carry='stone'; c.carryN=1; } }
         else if (c.state==='colhendo frutas'){ c.carry='food'; c.carryN=3; }
         else if (c.village) c.village.food+=4;
@@ -1885,7 +2178,7 @@ function updateCreature(c,dt){
       break;
     case 'forjando':
       c.timer-=dt; if (rnd()<dt*3) spawn('spark',c.x+c.facing*6,c.y-7);
-      if (c.timer<=0){ const KG=kOf(c); if (KG){ const vv=c.village; let gain=1; if (vv && vv.iron>0){ vv.iron--; gain=3; } KG.armsProg=(KG.armsProg||0)+gain; let lv=Math.min(3,Math.floor(KG.armsProg/14)); if (lv>=3 && (KG.mithril||0)>=3 && KG.armsProg>=56){ lv=4; if ((KG.arms||0)<4){ KG.mithril-=3; logEvent('💎 Os ferreiros do '+KG.name+' forjaram armas e armaduras de MITHRIL!', '#8fe6ff'); } } if (lv>(KG.arms||0)){ KG.arms=lv; if (lv<4) logEvent('⚒️ Os ferreiros do '+KG.name+' forjaram armas melhores (nível '+lv+' de 3)', KG.color); } } c.state='vagando'; c.wanderSet=false; c.think=0.05; }
+      if (c.timer<=0){ const KG=kOf(c); if (KG && (KG.arms||0)>=4 && canForgeLW(KG)) forgeLW(c,KG); else if (KG){ const vv=c.village; let gain=1; if (vv && vv.iron>0){ vv.iron--; gain=3; } KG.armsProg=(KG.armsProg||0)+gain; let lv=Math.min(3,Math.floor(KG.armsProg/14)); if (lv>=3 && (KG.mithril||0)>=3 && KG.armsProg>=56){ lv=4; if ((KG.arms||0)<4){ KG.mithril-=3; logEvent('💎 Os ferreiros do '+KG.name+' forjaram armas e armaduras de MITHRIL!', '#8fe6ff'); } } if (lv>(KG.arms||0)){ KG.arms=lv; if (lv<4) logEvent('⚒️ Os ferreiros do '+KG.name+' forjaram armas melhores (nível '+lv+' de 3)', KG.color); } } c.state='vagando'; c.wanderSet=false; c.think=0.05; }
       break;
     case 'curando':
       c.timer-=dt;
@@ -1938,16 +2231,17 @@ function updateCreature(c,dt){
     case 'marchando': case 'guardando':
       if (moveToward(c,c.tx,c.ty,c.state==='marchando'?K.run*0.6:K.speed*0.6,dt)) c.think=Math.min(c.think,0.15);
       break;
-    case 'combatendo':
+    case 'combatendo': {
       if (!t||!t.alive){ c.state='vagando'; c.wanderSet=false; c.think=0.05; break; }
-      moveToward(c,t.x,t.y,K.run*0.8,dt);
-      if (dist(c,t)<7*U) attack(c,t);
-      break;
+      const KGc=c.kind==='human'?kOf(c):null, rng=KGc&&(KGc.tech||0)>=2?36*U:7*U, dd=dist(c,t);
+      if (dd>rng*0.75) moveToward(c,t.x,t.y,K.run*0.8,dt); else if (Math.abs(t.x-c.x)>1) c.facing=t.x>c.x?1:-1;
+      if (dd<rng) attack(c,t);
+      break; }
     case 'atacando': {
       const b=c.tb; if (!b||b.dead){ c.state='vagando'; c.think=0.05; break; }
       const bx=(b.x+0.5)*S, by=(b.y+1.05)*S;
       if (Math.hypot(c.x-bx,c.y-by)>8*U) moveToward(c,bx,by,K.speed,dt);
-      else if (c.atk<=0){ c.atk=0.9; b.hp-=c.race==='orc'?26:c.maxHp>100?22:15; if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
+      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
       break; }
     case 'reproduzindo':
       if (!t||!canBreed(t)||!canBreed(c)){ c.state='vagando'; c.wanderSet=false; break; }
@@ -2024,6 +2318,7 @@ function drawCreatures(dt,x0,y0,x1,y1){
   const list=creatures.filter(c=>!c.onBoat&&c.x>vx0&&c.x<vx1&&c.y>vy0&&c.y<vy1).map(c=>[c.y,c]);
   for (const b of buildings) if (b.type!=='farm' && (b.x+0.5)*S>vx0 && (b.x+0.5)*S<vx1 && (b.y+1)*S>vy0 && b.y*S<vy1) list.push([(b.y+0.92)*S,b]);
   for (const v of villages) if (v.plan) list.push([(((v.plan.i/W)|0)+0.92)*S,{site:v}]);
+  for (const r of ruins) if ((r.x+0.5)*S>vx0-S && (r.x+0.5)*S<vx1+S && (r.y+1)*S>vy0 && r.y*S<vy1+S) list.push([(r.y+0.92)*S-0.01,{ruin:r}]);
   list.sort((a,b)=>a[0]-b[0]);
   if (selectedVillage && selectedVillage.alive){ const v=selectedVillage; ctx.strokeStyle='rgba(255,215,110,0.9)'; ctx.lineWidth=1.5/zoom+0.6; ctx.beginPath(); ctx.ellipse((v.cx+0.5)*S,(v.cy+0.92)*S,13,5,0,0,7); ctx.stroke(); }
   for (const c of corpses){ ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(Math.PI/2*(c.facing||1)*(1-c.fade)*0.9); ctx.translate(-c.x,-c.y); drawCreature(c,c.fade*0.9); ctx.restore(); }
@@ -2031,7 +2326,7 @@ function drawCreatures(dt,x0,y0,x1,y1){
     ctx.strokeStyle='rgba(255,215,110,0.95)'; ctx.lineWidth=1.4/zoom+0.6;
     ctx.beginPath(); ctx.ellipse(selected.x,selected.y,9*U*0.6+2,3.5*U*0.6+1,0,0,7); ctx.stroke();
   }
-  for (const [,o] of list){ if (o.site) drawSite(o.site); else if (o.kind) drawCreature(o,1); else drawBuilding(o); }
+  for (const [,o] of list){ if (o.site) drawSite(o.site); else if (o.ruin) drawRuin(o.ruin); else if (o.kind) drawCreature(o,1); else drawBuilding(o); }
   ctx.globalAlpha=1;
   if (selected && selected.alive && selected.kind!=='dragon'){
     const fs=Math.max(5,11/zoom);
@@ -2185,6 +2480,79 @@ BSPR.port=mk4(20,15,10,14,g=>{
   g.fillStyle='#7a5230'; ell(g,17.6,12.4,1.9,2.2); g.fillStyle='#5a3a20'; g.fillRect(15.8,11.2,3.6,0.5); g.fillRect(15.8,13.2,3.6,0.5);
   g.strokeStyle='rgba(230,220,190,.75)'; g.lineWidth=0.25; for (let k=0;k<4;k++){ g.beginPath(); g.moveTo(3.4+k*1.2,6.8); g.lineTo(3.4+k*1.2,11.4); g.stroke(); } for (let k=0;k<4;k++){ g.beginPath(); g.moveTo(3.2,7.6+k*1.2); g.lineTo(7.4,7.6+k*1.2); g.stroke(); }
 });
+// ruínas (pedra quebrada com musgo)
+const RUIN_SPR=(()=>{
+  const st=(g,x,y,w,h,c1,c2)=>{ g.fillStyle=lg(g,x,y,x,y+h,c1,c2); g.fillRect(x,y,w,h); g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(x,y,w,0.5); };
+  const moss=(g,pts)=>{ g.fillStyle='rgba(92,140,60,.85)'; for (const [x,y,r] of pts) ell(g,x,y,r,r*0.55); g.fillStyle='rgba(130,180,80,.7)'; for (const [x,y,r] of pts) ell(g,x-0.3,y-0.3,r*0.5,r*0.3); };
+  const rubble=(g,cx,cy,n)=>{ for (let k=0;k<n;k++){ const a=k*2.4, d=1.5+(k%3)*1.4; g.fillStyle=k%2?'#8d867c':'#a39b8f'; ell(g,cx+Math.cos(a)*d*1.6,cy+Math.sin(a)*d*0.5,0.9+(k%3)*0.35,0.6+(k%2)*0.25); } };
+  const A=mk4(20,18,10,17,g=>{ // parede quebrada
+    g.fillStyle='rgba(0,0,0,.22)'; ell(g,10,16.4,8,1.6);
+    st(g,4,8,3.2,8.4,'#b3aa9c','#7d766c'); st(g,7.2,10.5,3,5.9,'#aaa194','#78716a'); st(g,10.2,12.6,3.2,3.8,'#a59c8f','#746d65');
+    g.fillStyle='#4a453f'; g.fillRect(5,10.5,1.4,2.2);
+    rubble(g,13.5,15.6,6); moss(g,[[5.6,8.3,1.3],[8.4,10.8,1],[4.6,15.6,1.4],[12,13,0.9]]);
+  });
+  const B=mk4(20,18,10,17,g=>{ // colunas caídas
+    g.fillStyle='rgba(0,0,0,.22)'; ell(g,10,16.4,8.5,1.6);
+    st(g,5,5,2.6,11.4,'#d0c8b8','#8f887c'); g.fillStyle='#e2dacb'; g.fillRect(4.3,4.4,4,1.2);
+    g.save(); g.translate(12,15); g.rotate(-0.12); st(g,-1,-2.2,8,2.4,'#c6bead','#8a8377'); g.restore();
+    st(g,9.5,10.5,2.4,5.6,'#c8c0b0','#8c857a');
+    rubble(g,8,16,5); moss(g,[[6.2,6,1],[10.6,10.8,0.9],[15,13.4,1.1],[4,16,1.2]]);
+  });
+  const C=mk4(20,18,10,17,g=>{ // monte de pedras e viga queimada
+    g.fillStyle='rgba(0,0,0,.22)'; ell(g,10,16.2,8,1.5);
+    g.save(); g.translate(10,13); g.rotate(-0.5); g.fillStyle='#3a2a1e'; g.fillRect(-5,-0.8,10,1.6); g.restore();
+    rubble(g,10,14.6,11); st(g,6,11.5,2.6,3.6,'#aaa194','#78716a');
+    moss(g,[[7,11.8,1],[12.5,15,1.3],[4.6,15.4,1]]);
+  });
+  const T=mk4(26,28,13,27,g=>{ // torre central em ruínas
+    g.fillStyle='rgba(0,0,0,.25)'; ell(g,13,26.2,11,2.2);
+    st(g,6,9,14,17.4,'#b8af9f','#7a7368');
+    g.fillStyle='#000'; g.globalCompositeOperation='destination-out'; g.beginPath(); g.moveTo(12,9); g.lineTo(15,13.5); g.lineTo(17,10.5); g.lineTo(20,15); g.lineTo(20,8); g.lineTo(12,8); g.fill(); g.globalCompositeOperation='source-over';
+    g.fillStyle='#d6cebf'; g.fillRect(5.4,8.4,6.8,1.3);
+    for (const [x,y] of [[8,12],[14,17],[9,20]]){ g.fillStyle='#3e3a35'; g.beginPath(); g.moveTo(x,y+3); g.lineTo(x,y+1); g.arc(x+1,y+1,1,Math.PI,0); g.lineTo(x+2,y+3); g.fill(); }
+    g.strokeStyle='rgba(50,45,40,.6)'; g.lineWidth=0.35; g.beginPath(); g.moveTo(15,13.5); g.lineTo(13.2,18); g.lineTo(14.6,22); g.stroke();
+    rubble(g,19,25.4,8); rubble(g,6,25.6,5);
+    moss(g,[[7,9.4,1.4],[11,25,1.8],[18,22,1.2],[20.5,15.6,1]]);
+  });
+  return [A,B,C,T];
+})();
+// casa de tijolos (Era Industrial)
+BSPR.brick=mk4(20,22,10,21,g=>{
+  g.fillStyle=lg(g,3,10,17,21,'#c0583a','#7a2e1e'); g.fillRect(3,11,14,10);
+  for (let r=0;r<4;r++){ const y=12.6+r*2.2; lines(g,'rgba(240,210,190,.35)',0.25,[[3,y,17,y]]); for(let x=4+(r%2)*1.5;x<17;x+=3) lines(g,'rgba(240,210,190,.28)',0.25,[[x,y-2.2,x,y]]); }
+  g.fillStyle='rgba(0,0,0,.2)'; g.fillRect(12.5,11,4.5,10);
+  g.fillStyle=lg(g,3,4,17,12,'#5a5e68','#33363e'); poly(g,[1.6,11.6,10,4.4,18.4,11.6]);
+  g.fillStyle='#6a3a2a'; g.fillRect(13.6,2,2.4,6); g.fillStyle='#3a2a22'; g.fillRect(13.3,1.4,3,1);
+  g.fillStyle='#3a2418'; g.fillRect(8.4,15.4,3.2,5.6);
+  g.fillStyle='#ffe2a0'; g.fillRect(4.6,13.4,2.6,2.4); g.fillRect(13,13.4,2.6,2.4);
+});
+// prédio urbano (Era Moderna)
+BSPR.apart=mk4(18,30,9,29,g=>{
+  g.fillStyle=lg(g,3,0,15,0,'#e2e4e8','#9aa0aa'); g.fillRect(3,4,12,25);
+  g.fillStyle='rgba(0,0,0,.16)'; g.fillRect(11,4,4,25);
+  g.fillStyle='#6a707a'; g.fillRect(2.4,3,13.2,1.6);
+  for (let r=0;r<6;r++) for (let k=0;k<3;k++){ const lit=((r*7+k*3)%5)<2; g.fillStyle=lit?'#ffe9a8':'#5a7a9a'; g.fillRect(4.2+k*3.6,6+r*3.6,2.2,2.2); }
+  g.fillStyle='#2a3038'; g.fillRect(7.4,25,3.2,4);
+  g.strokeStyle='#8a9098'; g.lineWidth=0.4; g.beginPath(); g.moveTo(12,3); g.lineTo(12,0.4); g.stroke();
+});
+// arranha-céu tecnológico (Era Futurista)
+BSPR.sky=mk4(20,46,10,45,g=>{
+  g.fillStyle=lg(g,3,0,17,0,'#2a3a5a','#101828'); poly(g,[4,45,5,6,10,0.6,15,6,16,45]);
+  g.fillStyle='rgba(120,200,255,.18)'; poly(g,[5,45,6,7,10,2,10,45]);
+  for (let y=9;y<44;y+=3.2){ g.fillStyle=(y|0)%2?'rgba(80,240,255,.75)':'rgba(255,80,220,.55)'; g.fillRect(5.6,y,8.8,0.6); }
+  g.fillStyle='#4ff0ff'; g.fillRect(9.6,0,0.8,3); ell(g,10,0.4,0.9,0.9);
+  g.fillStyle='#1a2030'; g.fillRect(8,40.5,4,4.5); g.fillStyle='rgba(80,240,255,.8)'; g.fillRect(8,40.5,4,0.6);
+});
+// fábrica com chaminés (Era Industrial)
+BSPR.factory=mk4(28,26,14,25,g=>{
+  g.fillStyle='#7a3a28'; g.fillRect(19,1,3,14); g.fillRect(23.4,4,2.6,11); g.fillStyle='#4a2a20'; g.fillRect(18.6,0.6,3.8,1.2); g.fillRect(23,3.6,3.4,1.1);
+  g.fillStyle=lg(g,2,12,26,25,'#b8543a','#6a2a1c'); g.fillRect(2,13,24,12);
+  g.fillStyle='#4a4e58'; for (let k=0;k<4;k++) poly(g,[2+k*6,13,2+k*6,8.4,8+k*6,13]);
+  g.fillStyle='rgba(180,220,255,.5)'; for (let k=0;k<4;k++) poly(g,[2.6+k*6,12.4,2.6+k*6,9.6,6.2+k*6,12.4]);
+  g.fillStyle='rgba(0,0,0,.2)'; g.fillRect(20,13,6,12);
+  g.fillStyle='#ffd27a'; for (let k=0;k<5;k++) g.fillRect(3.6+k*4.4,16,2.4,2.4);
+  g.fillStyle='#2e2420'; g.fillRect(11,19.6,5,5.4);
+});
 BSPR.tower=mk4(18,36,9,35,g=>{
   g.fillStyle=lg(g,3,0,15,0,'#d6cfe0','#7a7088'); g.fillRect(3.5,12,11,23);
   for (let y=14;y<35;y+=2.3) lines(g,'rgba(60,50,70,.35)',0.3,[[3.5,y,14.5,y]]);
@@ -2211,10 +2579,26 @@ const BDEF={
   fire:{hp:80,cap:0,label:'Fogueira'}, hall:{hp:220,cap:4,label:'Casa grande'}, keep:{hp:420,cap:6,label:'Fortaleza'},
   tent:{hp:30,cap:2,label:'Tenda'}, house:{hp:70,cap:4,label:'Casa de madeira'}, stonehouse:{hp:140,cap:6,label:'Casa de pedra'},
   farm:{hp:25,cap:0,label:'Plantação de trigo'}, barracks:{hp:180,cap:2,label:'Quartel'},
-  forge:{hp:150,cap:0,label:'Forja'}, tower:{hp:260,cap:1,label:'Torre do Mago'}, port:{hp:130,cap:0,label:'Porto'},
+  forge:{hp:150,cap:0,label:'Forja'}, factory:{hp:260,cap:0,label:'Fábrica'}, tower:{hp:260,cap:1,label:'Torre do Mago'}, port:{hp:130,cap:0,label:'Porto'},
 };
 const CENTER_BY_LEVEL=[null,'fire','hall','keep'];
+// eras de tecnologia de cada reino (pontos de conhecimento)
+const TECH=[{n:'Tribal',ico:'🔥',need:0},{n:'Medieval',ico:'🏰',need:150},{n:'Industrial',ico:'🏭',need:1200},{n:'Moderna',ico:'💡',need:3500},{n:'Futurista',ico:'🛸',need:7000}];
+const TECH_MSG=['','entrou na Era Medieval: casas de pedra, muralhas e forjas','entrou na Era Industrial: tijolos, fábricas, estradas de pedra, barcos a motor e armas de fogo','entrou na Era Moderna: prédios, postes de luz e armas modernas','entrou na Era Futurista: arranha-céus de neon, escudos de energia, lasers e drones'];
+function techTick(){
+  for (const KG of kingdoms){ if (!KG.alive) continue;
+    const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (!vs.length) continue;
+    let g=0, city=false; for (const v of vs){ g+=v.pop*0.02+v.level*0.04; if (v.level>=3) city=true; for (const b of v.buildings){ if (b.type==='forge') g+=0.08; else if (b.type==='tower') g+=0.12; else if (b.type==='factory') g+=0.15; } }
+    KG.know=(KG.know||0)+g*(KG.race==='orc'?0.7:1)*(LAWS.tecnologia===false?0:1);
+    let t=KG.tech||0;
+    while (t<4 && KG.know>=TECH[t+1].need && (t+1<2 || city)) t++;
+    if (t===0 && city) t=1;
+    if (t>(KG.tech||0)){ KG.tech=t; logEvent(TECH[t].ico+' O '+KG.name+' '+TECH_MSG[t]+'!', KG.color); for (const v of vs) rebuildRoads(v); }
+  }
+}
 const RADIUS_BY_LEVEL=[0,5,7,9];
+// raio do território: nível + população + idade da vila
+function vRad(v){ return RADIUS_BY_LEVEL[Math.min(3,v.level)]+Math.min(6,Math.floor(v.pop/10))+Math.min(3,Math.floor((year-(v.born||year))/25)); }
 const LEVEL_TXT=['','Nível 1 · acampamento','Nível 2 · vila','Nível 3 · cidade'];
 let kingdoms=[], villages=[], buildings=[], nextKid=1, nextVid=1, selectedVillage=null;
 const vById=new Map();
@@ -2238,15 +2622,28 @@ function canFound(c){
   if (land<40) return false;
   return findCell(c,t=>t===FOREST,7)>=0;
 }
+function roomOrFood(v){ return v.pop<v.cap || (v.food>=v.pop*1.5 && v.pop<v.cap+12); }
 function foundVillage(c){
   const i=cellOf(c.x,c.y), cx=i%W, cy=(i/W)|0;
+  const home=c.homeK && c.homeK.alive ? c.homeK : null; c.homeK=null;
+  if (home){
+    let vn; for (let k=0;k<20;k++){ vn=c.race==='orc'?orcName().split(' ')[0]:villageName(); if (!villages.some(o=>o.name===vn)) break; }
+    const v={id:nextVid++, born:year, name:vn, kingdom:home, cx, cy, level:1, wood:6, stone:0, food:10, buildings:[], plan:null, pop:0, cap:0, alive:true, army:null, roads:[], colony:true};
+    villages.push(v); vById.set(v.id,v); recomputeTerritory();
+    v.center=addBuilding(v,'fire',i); const s2=findBuildSpot(v,'tent'); if (s2>=0) addBuilding(v,'tent',s2);
+    c.village=v; c.job=null;
+    for (const o of creatures) if (o.kind==='human'&&o.alive&&!o.village&&o.homeK===home&&dist(o,c)<12*S){ o.village=v; o.homeK=null; o.settler=0; }
+    for (const o of creatures) if (o.policeAgain && o.village===v){ o.policeAgain=false; setRole(o,'policial'); }
+    logEvent('🏘️ Colonos do '+home.name+' fundaram a nova vila de '+vn, home.color);
+    return;
+  }
   const color=KCOLORS.find(col=>!kingdoms.some(k=>k.color===col)) || KCOLORS[(rnd()*KCOLORS.length)|0];
   let vname; for (let k=0;k<20;k++){ vname=c.race==='orc'?orcName().split(' ')[0]:villageName(); if (!villages.some(o=>o.name===vname)&&!kingdoms.some(o=>o.name.endsWith(' '+vname))) break; }
   const isOrc=c.race==='orc';
   const KG={id:nextKid++, race:c.race, name:(isOrc?'Clã ':'Reino de ')+vname, color, rgb:hexRgb(color), rel:{}, wars:new Set(), warYears:{}, aggr:0.5+rnd(), alive:true, founded:year, founder:c.name};
   for (const o of kingdoms){ KG.rel[o.id]=o.race!==KG.race?-60:25+rnd()*20; o.rel[KG.id]=KG.rel[o.id]; }
   kingdoms.push(KG);
-  const v={id:nextVid++, name:vname, kingdom:KG, cx, cy, level:1, wood:4, stone:0, food:8, buildings:[], plan:null, pop:0, cap:0, alive:true, army:null, roads:[]};
+  const v={id:nextVid++, born:year, name:vname, kingdom:KG, cx, cy, level:1, wood:4, stone:0, food:8, buildings:[], plan:null, pop:0, cap:0, alive:true, army:null, roads:[]};
   villages.push(v); vById.set(v.id,v);
   recomputeTerritory();
   v.center=addBuilding(v,'fire',i);
@@ -2258,6 +2655,7 @@ function foundVillage(c){
 }
 function addBuilding(v,t,i){
   const b={type:t,i,x:i%W,y:(i/W)|0,v,hp:BDEF[t].hp,maxHp:BDEF[t].hp,dead:false};
+  const ru=ruinAt.get(i); if (ru){ removeRuin(ru); v.stone+=3; }
   if (type[i]===FOREST) setType(i,GRASS);
   buildings.push(b); v.buildings.push(b); bAt[i]=b;
   if (v.level>=3) rebuildRoads(v);
@@ -2277,7 +2675,7 @@ function destroyBuilding(b,byK){
     if (byK && byK!==v.kingdom && byK.race!==v.kingdom.race){
       const lootV=villages.find(o=>o.kingdom===byK); if (lootV){ lootV.food+=Math.floor(v.food); lootV.wood+=Math.floor(v.wood); lootV.stone+=Math.floor(v.stone); }
       logEvent(byK.race==='orc'?`🔥 Os orcs do ${byK.name} saquearam e destruíram ${v.name}!`:`🔥 O ${byK.name} destruiu o acampamento orc ${v.name}`, byK.color);
-      for (const o of [...v.buildings]) if (o!==b && rnd()<0.7){ o.dead=true; if (bAt[o.i]===o) bAt[o.i]=null; const k2=buildings.indexOf(o); if (k2>=0) buildings.splice(k2,1); if (fire && rnd()<0.6) ignite(o.i); }
+      for (const o of [...v.buildings]) if (o!==b && rnd()<0.7){ if (o.type!=='farm' && o.type!=='fire'){ v._site=v._site||makeSite(v); toRuin(o.i,v._site,false); } o.dead=true; if (bAt[o.i]===o) bAt[o.i]=null; const k2=buildings.indexOf(o); if (k2>=0) buildings.splice(k2,1); if (fire && rnd()<0.6) ignite(o.i); }
       fallVillage(v);
     }
     else if (byK && byK!==v.kingdom) conquer(v,byK); else fallVillage(v);
@@ -2292,9 +2690,41 @@ function conquer(v,KG){
   logEvent(`🏰 O ${KG.name} conquistou ${v.name}!`, KG.color);
   recomputeTerritory(); checkKingdom(old);
 }
+function makeSite(v){
+  const st={id:nextSite++, name:v.name, year, kname:v.kingdom.name, n:0, tech:v.kingdom.tech||0, lvl:v.level||1, found:false};
+  ruinSites.push(st); return st;
+}
+function toRuin(i,site,big){
+  if (i<0||i>=W*H||ruinAt.has(i)||type[i]<=1||type[i]===LAVA) return;
+  const r={i,x:i%W,y:(i/W)|0,k:big?3:((i*7+site.id)%3),site:site.id,age:0,life:90+((i*13)%70)};
+  ruins.push(r); ruinAt.set(i,r); site.n++;
+}
+function removeRuin(r){ ruinAt.delete(r.i); const k=ruins.indexOf(r); if (k>=0) ruins.splice(k,1); }
+function ruinsYear(){
+  for (const r of [...ruins]){ r.age++; const t=type[r.i]; if (r.age>=r.life || t<=1 || t===LAVA) removeRuin(r); }
+  // um reino que cresce sobre ruínas antigas aprende com elas
+  for (const st of ruinSites){
+    if (st.found || year-st.year<4) continue;
+    let who=null; for (const r of ruins) if (r.site===st.id && owner[r.i]){ who=vById.get(owner[r.i]); if (who && (who.kingdom.name!==st.kname || year-st.year>=20)) break; who=null; }
+    if (!who) continue;
+    st.found=true; chalFlag('ruinas'); const KG=who.kingdom, bonus=Math.round(40+15*st.n*(1+st.tech));
+    KG.know=(KG.know||0)+bonus;
+    logEvent('📜 O '+KG.name+' encontrou as ruínas da antiga vila '+st.name+' (caiu no ano '+st.year+') e aprendeu com elas: +'+bonus+' de conhecimento','#e8d49a');
+    spawn('trail',(who.cx+0.5)*S,(who.cy+0.5)*S,{k:'dust',max:.7});
+  }
+  ruinSites=ruinSites.filter(st=>ruins.some(r=>r.site===st.id));
+}
+function drawRuin(r){
+  const sp=RUIN_SPR[r.k], x=(r.x+0.5)*S, y=(r.y+0.92)*S, left=r.life-r.age;
+  ctx.globalAlpha=left<10?Math.max(0.15,left/10):1;
+  ctx.drawImage(sp.c,x-sp.fx,y-sp.fy,sp.w,sp.h); ctx.globalAlpha=1;
+}
+function ruinInfo(i){ const r=ruinAt.get(i); if (!r) return null; const st=ruinSites.find(q=>q.id===r.site); return st?'🏚️ Ruínas da antiga vila '+st.name+' ('+st.kname+') · caiu no ano '+st.year+(st.found?' · já estudadas':' · um reino que crescer até aqui vai aprender com elas'):'🏚️ Ruínas antigas'; }
 function fallVillage(v){
   if (!v.alive) return;
   v.alive=false;
+  const site=v._site||makeSite(v); delete v._site; toRuin(v.cy*W+v.cx,site,true);
+  for (const b of v.buildings) if (b.type!=='farm' && b.type!=='fire') toRuin(b.i,site,false);
   for (const b of [...v.buildings]){ b.dead=true; if (bAt[b.i]===b) bAt[b.i]=null; const k=buildings.indexOf(b); if(k>=0) buildings.splice(k,1); }
   v.buildings=[];
   villages.splice(villages.indexOf(v),1); vById.delete(v.id);
@@ -2313,7 +2743,7 @@ function checkKingdom(KG){
 function recomputeTerritory(){
   owner.fill(0);
   for (const v of villages){
-    const R=RADIUS_BY_LEVEL[v.level];
+    const R=vRad(v);
     for (let dy=-R;dy<=R;dy++) for (let dx=-R;dx<=R;dx++){
       if (dx*dx+dy*dy>R*R+R*0.6) continue;
       const x=v.cx+dx, y=v.cy+dy; if (x<0||y<0||x>=W||y>=H) continue;
@@ -2342,7 +2772,7 @@ function drawTerritory(){
 }
 function findBuildSpot(v,t){
   if (t==='port') return v._ps!==undefined&&v._ps>=0&&!bAt[v._ps]?v._ps:findPortSpot(v);
-  const R=RADIUS_BY_LEVEL[v.level];
+  const R=vRad(v);
   for (let k=0;k<70;k++){
     const a=rnd()*Math.PI*2, d=1.6+rnd()*(R-2.2), x=Math.round(v.cx+Math.cos(a)*d), y=Math.round(v.cy+Math.sin(a)*d);
     if (x<1||y<1||x>=W-1||y>=H-1) continue;
@@ -2421,6 +2851,7 @@ function arrive(c){
 }
 function finishPlan(v){
   const p=v.plan; v.plan=null;
+  if (onScreen((p.i%W+0.5)*S,((p.i/W)|0)*S)) SND.play('build');
   if (p.up && !p.up.dead){ p.up.type=p.type; p.up.hp=p.up.maxHp=BDEF[p.type].hp; if (v.level>=3) rebuildRoads(v); }
   else if (!bAt[p.i] && type[p.i]>1 && type[p.i]!==LAVA) addBuilding(v,p.type,p.i);
   for (let q=0;q<8;q++) spawn('trail',(p.i%W+0.5)*S+(rnd()-.5)*S,(((p.i/W)|0)+0.8)*S,{k:'dust',max:.7});
@@ -2467,7 +2898,7 @@ function castRain(c,x,y){
 function profWork(c,v){
   const KG=v.kingdom;
   if (c.prof==='ferreiro'){
-    const b=v.buildings.find(b=>b.type==='forge'); if (!b || (KG.arms||0)>=4 || ((KG.arms||0)>=3 && (KG.mithril||0)<3) || v.stone<1 || v.wood<1) return false;
+    const b=v.buildings.find(b=>b.type==='forge'); if (!b || ((KG.arms||0)>=4 && !canForgeLW(KG)) || ((KG.arms||0)>=3 && (KG.mithril||0)<3) || v.stone<1 || v.wood<1) return false;
     const bx=(b.x+0.5)*S+5, by=(b.y+1.1)*S;
     if (Math.hypot(c.x-bx,c.y-by)>1.2*S){ goTo(c,bx,by,'forja'); return true; }
     v.stone-=1; v.wood-=1; c.state='forjando'; c.timer=5; c.facing=-1; return true;
@@ -2516,6 +2947,7 @@ function boltHit(b){
   if (t.kind==='dragon'){ dragonHurt(t,b.dmg,by); return; }
   const isH=t.kind==='human';
   hurt(t,b.dmg,b.kind==='fogo'?(by.race==='orc'?'atingido pela magia do xamã ':'atingido pela magia de ')+by.name:'flechado por '+by.name);
+  if (!t.alive && isH && by.alive) winFight(by);
   if (!t.alive){ by.kills++; if (by.prof==='cacador' && !isH && by.alive){ by.carry='food'; by.carryN=(t.kind==='sheep'||t.kind==='cow')?6:3; by.state='vagando'; by.wanderSet=false; by.think=0.05; } return; }
   if (!isH){ const KB=KINDS[t.kind]; if ((KB.dmg||t.kind==='wolf') && t.hp>t.maxHp*0.3){ t.state='lutando'; t.target=by; } else { t.state='fugindo'; t.target=by; } }
   else if (t.role==='soldado'){ t.state='combatendo'; t.target=by; }
@@ -2561,6 +2993,8 @@ function planVillage(v){
     if (fire[b.i]){ b.hp-=30; if (b.hp<=0){ destroyBuilding(b,null); if (!v.alive) return; } }
     else if (b.hp<b.maxHp) b.hp=Math.min(b.maxHp,b.hp+3);
   }
+  { const nf=v.buildings.reduce((n,b)=>n+(b.type==='farm'),0); if (nf && v.food<v.pop*20+20) v.food+=nf*0.08*(1+(v.kingdom.tech||0)*0.15); }
+  if (v.buildings.some(b=>b.type==='factory')){ v.wood+=0.12; v.stone+=0.12; }
   if (v.level===1 && v.pop>=5 && v.wood>=12){ v.wood-=12; levelUp(v); }
   else if (v.level===2 && v.pop>=8 && v.wood>=15 && v.stone>=15){ v.wood-=15; v.stone-=15; levelUp(v); }
   const KG=v.kingdom, atWar=KG.wars.size>0;
@@ -2592,13 +3026,13 @@ function planVillage(v){
         if (tc>=0 && tc!==hc && !sol.some(c=>c.onBoat||c.boardBoat)){ const ct=findCoastNear(tb,v.army); if (ct){ ct.tv=v.army; boardBoat(tb,sol.filter(c=>c.state!=='preso').slice(0,6),'tropas',ct); } } } }
   } else v.army=null;
   if (v.pop===0){ v.empty=(v.empty||0)+1; if (v.empty>=8){ fallVillage(v); return; } } else v.empty=0;
-  if (v.pop>=(v.level>=3?26:18) && villages.length<14 && rnd()<0.12){
+  if (v.pop>=(v.level>=3?22:20) && villages.length<18 && rnd()<0.14){
     const go=creatures.filter(c=>c.village===v&&c.alive&&c.age>=16&&c.role!=='soldado').slice(0,5);
     const tb=go.length>=4 && freeTransport(v); let isl=null;
     if (tb && rnd()<0.7) isl=findIsland(tb);
     if (isl){ const esc=creatures.find(c=>c.village===v&&c.alive&&c.role==='policial'); const crew=go.slice(); if (esc && creatures.filter(c=>c.village===v&&c.role==='policial').length>=2) crew.push(esc);
       boardBoat(tb,crew,'colonos',isl); logEvent('⛵ Colonos de '+v.name+' vão até o porto para navegar até outra ilha', v.kingdom.color); }
-    else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.village=null; c.job=null; c.carry=null; c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
+    else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.homeK=v.kingdom; c.village=null; c.job=null; c.carry=null; c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
       logEvent(`🧭 Um grupo saiu de ${v.name} para fundar uma nova vila`, v.kingdom.color); }
   }
   assignProfs(v,adults);
@@ -2616,11 +3050,13 @@ function planVillage(v){
     else if (v.level===1){ if (need && v.wood>=3) p=['tent',3,0]; }
     else if (tents.length && v.wood>=5) p=['house',5,0,tents[0]];
     else if (v.level===3 && houses.length && v.stone>=5 && v.wood>=2) p=['stonehouse',2,5,houses[0]];
+    else if (v.level===3 && !need && (KG.tech||0)>=2 && !v.buildings.some(b=>b.type==='factory') && v.wood>=10 && v.stone>=20) p=['factory',10,20];
     else if (v.level===3 && !hasBarracks && v.stone>=10 && v.wood>=6) p=['barracks',6,10];
     else if (need && v.level===2 && v.wood>=6) p=['house',6,0];
     else if (need && v.level===3 && v.stone>=6 && v.wood>=2) p=['stonehouse',2,6];
     else if (farms.length<Math.min(12,Math.ceil(v.pop/3)) && v.food<v.pop*5 && v.wood>=2) p=['farm',2,0];
     if (p && saving && !need && p[0]!=='house') p=null;
+    if (!p && v.pop>v.cap && v.level>=2 && v.wood>=6) p=v.level===3&&v.stone>=6?['stonehouse',2,6]:['house',6,0];
     if (p && saving && v.level===2 && v.wood-p[1]<15 && v.cap>=v.pop) p=null;
     if (p){ const i=p[3]?p[3].i:findBuildSpot(v,p[0]); if (i>=0){ v.wood-=p[1]; v.stone-=p[2]; v.plan={type:p[0],i,prog:0,up:p[3]||null}; } }
   }
@@ -2828,7 +3264,7 @@ function landPassengers(bt){
   const lead=bt.pass.find(c=>c.alive&&bt.mission==='colonos');
   for (const c of bt.pass){ if (!c.alive) continue;
     c.onBoat=null; c.x=lx+(rnd()-.5)*S*0.8; c.y=ly+(rnd()-.5)*S*0.8; c.tx=c.x; c.ty=c.y; c.state='vagando'; c.wanderSet=false; c.think=0.05;
-    if (bt.mission==='colonos'){ if (c.role==='policial'){ setRole(c,null); c.policeAgain=true; } c.village=null; c.settler=40; c.nomad=2; c.leader=c===lead?null:lead; }
+    if (bt.mission==='colonos'){ if (c.role==='policial'){ setRole(c,null); c.policeAgain=true; } c.homeK=bt.v.kingdom; c.village=null; c.settler=40; c.nomad=2; c.leader=c===lead?null:lead; }
     for (let q=0;q<2;q++) spawn('steam',c.x,c.y-4);
   }
   if (bt.mission==='colonos') logEvent('⛵ Os colonos de '+bt.v.name+' desembarcaram numa nova ilha!', bt.v.kingdom.color);
@@ -2836,6 +3272,7 @@ function landPassengers(bt){
   bt.pass=[];
 }
 function boatStep(bt,dt,sp){
+  if ((bt.v.kingdom.tech||0)>=2){ sp*=1.6; if (rnd()<0.08) spawn('smoke',bt.x-bt.facing*6,bt.y-5,{s:1.5*U}); }
   if (!bt.path || bt.pi>=bt.path.length) return true;
   const c=bt.path[bt.pi], tx=(c%W+0.5)*S, ty=(((c/W)|0)+0.5)*S, dx=tx-bt.x, dy=ty-bt.y, d=Math.hypot(dx,dy);
   if (Math.abs(dx)>0.5) bt.facing=dx>0?1:-1;
@@ -2886,6 +3323,34 @@ function updateBoats(dt){
     }
   }
 }
+let shots=[];
+function drawTechFx(){
+  const sombra=eraMix?eraMix.sombria:0;
+  for (const v of villages){ const tl=v.kingdom.tech||0; if (tl<3 || !v.alive) continue;
+    // postes de luz nas estradas
+    for (const r of v.roads){ const x=r[2]+3, y=r[3]-1;
+      ctx.fillStyle='#3a3e46'; ctx.fillRect(x-0.4,y-9,0.8,9); ctx.fillRect(x-0.4,y-9,2.4,0.7);
+      ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35+0.45*sombra; ctx.drawImage(tl>=4?FX.magicGlow:FX.fireGlow,x-5,y-14,14,12); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle=tl>=4?'#bff8ff':'#fff0b0'; ell(ctx,x+1.8,y-8.4,0.8,0.6); }
+    if (tl<4 || v.level<2) continue;
+    // escudo de energia
+    const cx=(v.cx+0.5)*S, cy=(v.cy+0.5)*S, R=vRad(v)*S*0.85, a=0.10+0.05*Math.sin(time*2+v.id);
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    const gr=ctx.createRadialGradient(cx,cy-R*0.25,R*0.2,cx,cy,R); gr.addColorStop(0,'rgba(80,220,255,0)'); gr.addColorStop(0.85,'rgba(80,220,255,'+a+')'); gr.addColorStop(1,'rgba(160,240,255,'+(a*2.4)+')');
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.ellipse(cx,cy,R,R*0.78,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+    // drones
+    for (let k=0;k<3;k++){ const ang=time*(0.7+k*0.2)+k*2.1+v.id, dx=cx+Math.cos(ang)*R*0.6, dy=cy-18+Math.sin(ang)*R*0.35;
+      ctx.globalAlpha=0.3; ctx.fillStyle='#000'; ell(ctx,dx,dy+20,2.4,0.8); ctx.globalAlpha=1;
+      ctx.fillStyle='#2a3242'; ctx.fillRect(dx-2.4,dy-0.8,4.8,1.6); ctx.fillStyle='#8a98b0'; ctx.fillRect(dx-3.4,dy-1.6,1.6,0.4); ctx.fillRect(dx+1.8,dy-1.6,1.6,0.4);
+      ctx.fillStyle=(time*3+k)%1<0.5?'#ff4a6a':'#4ff0ff'; ell(ctx,dx,dy+0.9,0.5,0.5); }
+  }
+  // tiros e lasers
+  for (let k=shots.length-1;k>=0;k--){ const s2=shots[k], age=time-s2.t; if (age>0.18){ shots.splice(k,1); continue; }
+    ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=1-age/0.18;
+    ctx.strokeStyle=s2.k>=4?(s2.x1%2<1?'#ff5ae0':'#4ff0ff'):s2.k>=3?'#fff4c8':'#ffd27a'; ctx.lineWidth=s2.k>=4?1.6:0.7;
+    ctx.beginPath(); ctx.moveTo(s2.x1,s2.y1); ctx.lineTo(s2.x2,s2.y2); ctx.stroke();
+    ctx.fillStyle='#fff6d0'; ell(ctx,s2.x1,s2.y1,1.2,1.2); ctx.restore(); }
+}
 function drawBoats(){
   for (const b of buildings){ if (b.type!=='port') continue; const d=dockOf(b); if (d<0) continue;
     const x0=(b.x+0.5)*S, y0=(b.y+0.7)*S, x1=(d%W+0.5)*S, y1=(((d/W)|0)+0.6)*S;
@@ -2920,7 +3385,7 @@ function updateCiv(dt){
   for (const v of villages) v.pop=0;
   for (const c of creatures) if (c.village){ if (c.village.alive) c.village.pop++; else c.village=null; }
   civTimer+=dt; terrTimer+=dt;
-  if (civTimer>=1.2){ civTimer=0; for (const v of [...villages]) planVillage(v); for (const v of villages) if (v.alive){ tradeTick(v); boatsTick(v); v.hasOre=oreCells.size>0 && oreNearVillage(v); } }
+  if (civTimer>=1.2){ civTimer=0; techTick(); leadersTick(); for (const v of [...villages]) planVillage(v); for (const v of villages) if (v.alive){ tradeTick(v); boatsTick(v); v.hasOre=oreCells.size>0 && oreNearVillage(v); } }
   if (terrTimer>=4 && villages.length){ terrTimer=0; recomputeTerritory(); }
 }
 
@@ -2956,7 +3421,7 @@ function rob(c,t){
   else if (t.village && t.village.food>=1){ t.village.food=Math.max(0,t.village.food-4); got=true; }
   hurt(t,9,'morto pelo bandido '+c.name);
   spawn('trail',t.x,t.y-6,{k:'dust',max:.5});
-  if (!t.alive) c.kills++;
+  if (!t.alive){ c.kills++; winFight(c); }
   else { t.state='fugindo'; t.target=c; }
   c.carry='loot'; c.loots=(c.loots||0)+1;
   if (performance.now()-lastRobLog>9000){ lastRobLog=performance.now(); logEvent(`💰 O bandido ${c.name} assaltou ${t.name}${t.village?' em '+t.village.name:''}`, '#e0b84a'); }
@@ -3099,9 +3564,69 @@ function dragonHurt(d,amt,by){
   if (by && d.state==='caçando' && rnd()<0.25) d.target=by;
   if (d.hp<=0) killDragon(d,by);
 }
+// ===== LÍDERES, REIS E HERÓIS =====
+let leadCnt=0;
+function winFight(a){ a.wins=(a.wins||0)+1; if (a.lw){ const w=weaponById(a.lw); if (w) w.kills++; } if (a.kind==='human' && a.wins>=6) makeHero(a,'venceu 6 batalhas'); }
+function makeHero(c,why){
+  if (!c.alive || c.heroT) return; c.heroT=true; addTrait(c,'heroi'); chalFlag('heroi');
+  c.maxHp=Math.round(c.maxHp*1.4); c.hp=c.maxHp;
+  const KG=kOf(c); logEvent('🦸 '+c.name+(KG?' ('+KG.name+')':c.role==='bandido'?' (bandido)':'')+' '+why+' e virou HERÓI!','#ffd36b');
+  for (let k=0;k<10;k++) spawn('trail',c.x+(rnd()-.5)*10,c.y-6,{k:'dust',max:.6});
+}
+function leadScore(c){ return (c.heroT?100:0)+(c.wins||0)*3+Math.min(c.age,60)*0.4+(hasT(c,'sabio')?8:0)+(hasT(c,'veterano')?10:0)+(c.role==='soldado'?5:0); }
+function leadTitle(c){
+  const v=c.lead; if (!v || !v.alive) return '';
+  const KG=v.kingdom, cap=KG && KG.cap===v, orc=c.race==='orc', F=c.sex==='F';
+  return cap?(orc?'Chefe Supremo do '+KG.name:(F?'Rainha':'Rei')+' do '+KG.name):(orc?'Chefe do acampamento '+v.name:'Líder de '+v.name);
+}
+function titleOf(c){ const t=[]; if (c.lead&&c.lead.alive&&c.lead.leader===c) t.push('👑 '+leadTitle(c)); else if (c.chief) t.push('🏴 Chefe do bando'); if (c.heroT) t.push('🦸 Herói'); return t.join(' · '); }
+function leadersTick(){
+  if ((leadCnt++)%4) return;
+  for (const KG of kingdoms){ if (KG.cap && KG.cap.alive && KG.cap.kingdom===KG) continue; let best=null; for (const v of villages) if (v.kingdom===KG && (!best || v.level>best.level || (v.level===best.level && v.id<best.id))) best=v; KG.cap=best; }
+  const cand=new Map();
+  for (const c of creatures) if (c.alive && c.kind==='human' && c.village && c.role!=='bandido' && c.state!=='preso' && c.age>=KINDS.human.adult){ let L=cand.get(c.village); if (!L) cand.set(c.village,L=[]); L.push(c); }
+  for (const v of villages){
+    const L=v.leader;
+    if (L && (!L.alive || L.village!==v || L.role==='bandido' || L.state==='preso')){
+      const cap=v.kingdom && v.kingdom.cap===v, t=cap?(L.race==='orc'?'O Chefe Supremo':L.sex==='F'?'A rainha':'O rei'):'';
+      if (L.lead===v) L.lead=null; v.leader=null; v.leadWait=year+1;
+      if (cap && !L.alive) logEvent('⚱️ '+t+' '+L.name+' morreu ('+(L.cause||'')+'). O '+v.kingdom.name+' espera um sucessor','#c9b07a');
+    }
+    if (v.leader || (v.leadWait||0)>year) continue;
+    const C=cand.get(v); if (!C || !C.length) continue;
+    let best=C[0]; for (const c of C) if (leadScore(c)>leadScore(best)) best=c;
+    if (best.lead && best.lead!==v && best.lead.leader===best) best.lead.leader=null;
+    v.leader=best; best.lead=v; if (v.kingdom && v.kingdom.cap===v) v.kingdom.reigns=(v.kingdom.reigns||0)+1;
+    if (v.kingdom && v.kingdom.cap===v && year>1) logEvent('👑 '+best.name+(best.race==='orc'?' é o novo Chefe Supremo do ':best.sex==='F'?' é a nova rainha do ':' é o novo rei do ')+v.kingdom.name+'!',v.kingdom.color);
+  }
+  const gangs=new Map();
+  for (const c of creatures){ if (!c.alive || c.role!=='bandido' || c.state==='preso'){ if (c.chief) c.chief=false; continue; } if (c.hide>=0){ let g=gangs.get(c.hide); if (!g) gangs.set(c.hide,g=[]); g.push(c); } else if (c.chief) c.chief=false; }
+  for (const g of gangs.values()){ const ch=g.filter(c=>c.chief); if (g.length<3){ for (const c of ch) c.chief=false; continue; } if (ch.length===1) continue; for (const c of ch) c.chief=false;
+    let best=g[0]; for (const c of g) if (((c.loots||0)*2+leadScore(c))>((best.loots||0)*2+leadScore(best))) best=c; best.chief=true; }
+}
+function drawCrown(x,y,k){   // k: 0 rei · 1 líder · 2 orc · 3 bandido
+  const w=k===0?4.2:3.2, h=k===0?3.2:2.4;
+  const col=k===2?'#e8dcc0':k===3?'#3a3438':'#ffd24a', dark=k===2?'#7a6a50':k===3?'#111':'#8a6410', gem=k===3?'#d63a3a':k===2?'#7fbf4a':'#e04a6a';
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=k===3?0.15:0.4; ctx.drawImage(FX.fireGlow,x-6,y-6,12,12); ctx.restore();
+  ctx.fillStyle=col; ctx.strokeStyle=dark; ctx.lineWidth=0.45; ctx.beginPath();
+  ctx.moveTo(x-w,y+h*0.5); ctx.lineTo(x-w,y-h*0.5); ctx.lineTo(x-w*0.5,y); ctx.lineTo(x,y-h*0.75); ctx.lineTo(x+w*0.5,y); ctx.lineTo(x+w,y-h*0.5); ctx.lineTo(x+w,y+h*0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=gem; ell(ctx,x,y+h*0.15,0.65,0.55); if (k===0){ ell(ctx,x-w*0.6,y+h*0.2,0.45,0.4); ell(ctx,x+w*0.6,y+h*0.2,0.45,0.4); }
+}
+function drawLeaders(){
+  for (const c of creatures){
+    if (!c.alive || !(c.lead||c.chief||c.heroT) || !onScreen(c.x,c.y)) continue;
+    const sz=c.tr?c.tr.sz:1;
+    if (c.heroT){ const p=0.5+0.25*Math.sin(time*4+(c.id||0)); ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=p*0.5; ctx.strokeStyle='#ffd36b'; ctx.lineWidth=0.9; ctx.beginPath(); ctx.ellipse(c.x,c.y,6.5*sz,2.4*sz,0,0,7); ctx.stroke(); ctx.globalAlpha=p*0.35; ctx.drawImage(FX.fireGlow,c.x-6*sz,c.y-14*sz,12*sz,14*sz); ctx.restore(); }
+    const lead=c.lead&&c.lead.alive&&c.lead.leader===c;
+    if (lead||c.chief){ const y=c.y-16.5*sz+Math.sin(time*2+(c.id||0))*0.5; drawCrown(c.x,y,lead?(c.race==='orc'?2:(c.lead.kingdom&&c.lead.kingdom.cap===c.lead?0:1)):3); }
+  }
+}
 function killDragon(d,by){
-  d.alive=false; d.hp=0; d.state='morto'; d.fade=1.5; lastDragonYear=year;
+  d.alive=false; d.hp=0; d.state='morto'; d.fade=1.5; lastDragonYear=year; if (d.fav) favDied(d,'derrotado');
   if (by && by.kind==='human' && !by.hero){ by.hero=true; by.name+=' Matadragões'; }
+  if (by && by.kind==='human') makeHero(by,'derrotou o dragão '+d.name);
+  if (by && by.kind==='human' && (chal.st.pow===undefined || year-chal.st.pow>=3)) chalFlag('dragao');
+  if (by && by.kind==='human' && !by.lw && weapons.length<6){ const kind=by.race==='orc'?'Machado':'Espada'; const w=newWeapon(by,kind,(kind==='Espada'?'Presa de ':'Garra de ')+d.name,'feita do dente do dragão '+d.name); logEvent('⚔️ '+by.name+' arrancou um dente do dragão e fez a lendária '+w.name+'!','#c9a3ff'); }
   const v=by&&by.village&&by.village.alive?by.village:null;
   logEvent(`⚔️ O dragão ${d.name} foi derrotado${by?' por '+by.name+(v?' de '+v.name:''):''}! Uma lenda chegou ao fim`, '#ffd36b');
   if (v){ v.food+=150; v.wood+=80; v.stone+=80; }
@@ -3255,7 +3780,10 @@ function drawBuilding(b){
     if (b.v.kingdom.race==='orc'){ ctx.fillStyle='#5a3c22'; ctx.fillRect(x+6.4,y-16,1.6,16); skull(ctx,x+7.2,y-17,1.6); bone(ctx,x+5,y-13,x+9.4,y-11,0.5); }
     flag(x+7,y,13,col,b.x);
   } else {
-    const orc=b.v.kingdom.race==='orc', sp=(orc&&BSPR_ORC[b.type])||BSPR[b.type];
+    const orc=b.v.kingdom.race==='orc', tl=b.v.kingdom.tech||0; let sp=(orc&&BSPR_ORC[b.type])||BSPR[b.type];
+    if (!orc && (b.type==='house'||b.type==='stonehouse')){ if (tl>=4 && (b.type==='stonehouse'||b.i%3===0)) sp=BSPR.sky; else if (tl>=3) sp=BSPR.apart; else if (tl>=2) sp=BSPR.brick; }
+    if ((sp===BSPR.brick && rnd()<0.025) ) spawn('smoke',x+4.6,y-sp.fy+1,{s:1.6*U});
+    if (b.type==='factory' && rnd()<0.12) spawn('smoke',x+(rnd()<0.5?6.5:10.7),y-sp.fy+1,{s:2.6*U});
     ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-sp.w*0.5+2,y-3,sp.w,6); ctx.globalAlpha=1;
     ctx.drawImage(sp.c,x-sp.fx,y-sp.fy,sp.w,sp.h);
     if (b.type==='tower'){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.25*Math.sin(time*3+b.x); ctx.drawImage(orc?FX.greenGlow:FX.magicGlow,x-11,y-sp.fy-11,22,22); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; if (rnd()<0.04) mfx.push({x:x+(rnd()-.5)*8,y:y-sp.fy,vx:0,vy:-12,life:0.9,col:orc?'#9aff6a':'#c9a7ff',r:0.8}); }
@@ -3322,7 +3850,8 @@ function drawGear(c,sc){
 function drawRoadsFarms(x0,y0,x1,y1){
   ctx.lineCap='round'; ctx.lineJoin='round';
   for (const v of villages){ if (!v.roads.length) continue;
-    for (const [w,col] of [[5.5,'rgba(110,84,52,.8)'],[3.6,'rgba(178,146,100,.9)']]){
+    const tl=v.kingdom.tech||0;
+    for (const [w,col] of tl>=2?[[5.5,'rgba(52,54,60,.9)'],[3.8,tl>=4?'rgba(70,80,100,.95)':'rgba(112,114,122,.95)']]:[[5.5,'rgba(110,84,52,.8)'],[3.6,'rgba(178,146,100,.9)']]){
       ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath();
       for (const r of v.roads){ ctx.moveTo(r[0],r[1]); ctx.lineTo(r[2],r[3]); ctx.lineTo(r[4],r[5]); }
       ctx.stroke();
@@ -3334,7 +3863,10 @@ function drawRoadsFarms(x0,y0,x1,y1){
 }
 const eventsEl=document.getElementById('events');
 let events=[];
-function logEvent(txt,color){ events.unshift({txt,color:color||'#fff',t:performance.now()}); if (events.length>5) events.pop(); renderEvents(); }
+let chron=[];
+const HIST_RE=/Desafio concluído|lendária|encontrou as ruínas|é o novo rei|é a nova rainha|novo Chefe Supremo|virou HERÓI|espera um sucessor|fundou o|fundaram a nova|declarou guerra|fizeram as pazes|conquistou|destruiu|destruída|saquearam|chegou ao fim|entrou na Era|Começou a Era|dragão chamado|dragão .* chegou|dragão .* acordou|foi derrotado|meteoro|MITHRIL|encontrou mithril|apareceu no mundo|lendário desbloqueado|virou cidade|virou uma fortaleza|terremoto|desembarcaram numa nova ilha|se uniram contra o dragão|primeir[oa] mag|primeiro xamã/;
+function addHistory(txt,color){ chron.push({y:year,txt,color:color||'#fff'}); if (chron.length>600) chron.splice(0,chron.length-600); if (!hpanelEl.classList.contains('hidden')) renderHistory(); }
+function logEvent(txt,color){ if (HIST_RE.test(txt)) addHistory(txt,color); events.unshift({txt,color:color||'#fff',t:performance.now()}); if (events.length>5) events.pop(); renderEvents(); }
 function renderEvents(){
   const now=performance.now();
   events=events.filter(e=>now-e.t<16000);
@@ -3441,6 +3973,8 @@ function paintLine(a,b){
 }
 function applyHeld(dt){
   const c=mouse.cell; if(!c) return;
+  if (tool.id==='rain'||tool.id==='storm') SND.play('rain');
+  if (['fire','lava','lightning','storm','quake','meteor'].includes(tool.id)) chalPower();
   const r=brushR();
   if (tool.id==='raise'||tool.id==='lower'){
     const sgn=tool.id==='raise'?1:-1;
@@ -3463,7 +3997,7 @@ function applyHeld(dt){
   } else if (tool.ore){ oreHeld(c,r,dt,tool.ore);
   } else if (tool.id==='storm'){ stormHeld(c,r,dt);
   } else if (tool.spawn){
-    spawnTimer-=dt; if (spawnTimer<=0){ spawnTimer=0.18; spawnCreatureAt(tool.spawn,c.x,c.y,tool.role,tool.race,tool.prof); }
+    spawnTimer-=dt; if (spawnTimer<=0){ spawnTimer=0.18; if (spawnCreatureAt(tool.spawn,c.x,c.y,tool.role,tool.race,tool.prof)!==false) SND.play('pop'); }
   } else if (tool.id==='fire'){
     forBrush(c.x,c.y,r,(x,y,i)=>{ if (rnd()<dt*10){ if(!ignite(i)) spawn('spark',x*S+rnd()*S,y*S+rnd()*S); } });
   }
@@ -3473,7 +4007,8 @@ function applyHeld(dt){
 const cv=document.getElementById('c'), ctx=cv.getContext('2d');
 let dpr=1, vw=0, vh=0, zoom=1, camX=0, camY=0, minZoom=0.3;
 function resize(){
-  dpr=window.devicePixelRatio||1; vw=innerWidth; vh=innerHeight;
+  // nitidez equilibrada: no máximo 2x (celulares com tela 3x ficam leves sem perder qualidade)
+  dpr=Math.min(2,window.devicePixelRatio||1); vw=innerWidth; vh=innerHeight;
   cv.width=Math.round(vw*dpr); cv.height=Math.round(vh*dpr);
   minZoom=Math.min(vw/PW,vh/PH)*0.8;
 }
@@ -3496,10 +4031,11 @@ cv.addEventListener('pointerdown',e=>{
   if (e.button===1||e.button===2){ e.preventDefault(); pan={x:e.clientX,y:e.clientY,cx:camX,cy:camY}; cv.style.cursor='grabbing'; return; }
   if (e.button!==0) return;
   const hit=pickDragon(e.clientX/zoom+camX,e.clientY/zoom+camY)||pickCreature(e.clientX/zoom+camX,e.clientY/zoom+camY);
-  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake'].includes(tool.id) && !tool.ore && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); } } return; }
+  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake'].includes(tool.id) && !tool.ore && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); const ri=mouse.cell&&ruinInfo(mouse.cell.y*W+mouse.cell.x); if (ri) flashHint(ri); } } return; }
   mouse.down=true; mouse.last=mouse.cell;
+  if (['fire','lava','lightning','storm','quake','meteor'].includes(tool.id)) chalPower();
   if (tool.legend && !unlocked.has(tool.legend)){ flashHint(LEGENDS.find(L=>L.id===tool.legend).needTxt); mouse.down=false; }
-  else if (tool.spawn){ spawnCreatureAt(tool.spawn,mouse.cell.x,mouse.cell.y,tool.role,tool.race,tool.prof); spawnTimer=0.3; }
+  else if (tool.spawn){ if (spawnCreatureAt(tool.spawn,mouse.cell.x,mouse.cell.y,tool.role,tool.race,tool.prof)!==false) SND.play('pop'); spawnTimer=0.3; }
   else if (tool.id==='dragon') summonDragon(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),false);
   else if (tool.ore){ spawnTimer=0; oreHeld(mouse.cell,brushR(),0,tool.ore); }
   else if (tool.id==='lightning') lightningAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
@@ -3610,13 +4146,13 @@ addEventListener('resize',()=>{ resize(); clampCam(); });
 const yearEl=document.getElementById('year'), infoEl=document.getElementById('info'), loadingEl=document.getElementById('loading');
 let lastSpeed=1;
 function setSpeed(s){
-  if (s>0) lastSpeed=s; speed=s;
+  if (s>0){ lastSpeed=s; if (pausedByHide){ pausedByHide=false; document.getElementById('resumeBtn').classList.add('hidden'); } } speed=s;
   document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));
 }
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
 function startWorld(kind,sd,plain){
   loadingEl.style.display='flex';
-  setTimeout(()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); generate(kind,sd,plain); yearEl.textContent='Ano 1';
+  setTimeout(()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); generate(kind,sd,plain); yearEl.textContent='Ano 1';
     closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); loadingEl.style.display='none'; },30);
 }
 // ================== MENU INICIAL ==================
@@ -3632,6 +4168,130 @@ function openMenu(screen){
   if (screen==='mWorld') buildWorldScreen();
 }
 function closeMenu(){ menuOpen=false; document.body.classList.remove('inmenu'); menuEl.classList.add('hidden'); }
+// ================== SALVAR E CARREGAR ==================
+const SAVE_KEY='genese_save';
+function b64(arr){ const u=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength); let r=''; for (let i=0;i<u.length;i+=8192) r+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(r); }
+function unb64(str,Ctor){ const bin=atob(str), u=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new Ctor(u.buffer); }
+function serializeWorld(){
+  const cI=new Map(creatures.map((c,i)=>[c,i])), bI=new Map(buildings.map((b,i)=>[b,i])), kS=new Set(kingdoms), vS=new Set(villages);
+  const enc=(val,depth)=>{
+    if (typeof val==='function') return undefined;
+    if (val===null||typeof val!=='object') return (typeof val==='number'&&!isFinite(val))?0:val;
+    if (val instanceof Set) return {__set:[...val].map(x=>enc(x,depth+1))};
+    if (vS.has(val)) return {__v:val.id};
+    if (kS.has(val)) return {__k:val.id};
+    if (cI.has(val)) return {__c:cI.get(val)};
+    if (bI.has(val)) return {__b:bI.get(val)};
+    if (depth>5) return null;
+    if (Array.isArray(val)) return val.map(x=>{ const e=enc(x,depth+1); return e===undefined?null:e; });
+    if (Object.getPrototypeOf(val)!==Object.prototype) return null;   // barcos, desenhos etc. não são salvos
+    const o={}; for (const k in val){ const e=enc(val[k],depth+1); if (e!==undefined) o[k]=e; } return o;
+  };
+  const flat=obj=>{ const o={}; for (const k in obj){ const e=enc(obj[k],1); if (e!==undefined) o[k]=e; } return o; };
+  return {app:'genese', v:1, tam:MAP_TAM, seed, year, ticks, era, eraLeft, eraMix, laws:{...LAWS},
+    type:b64(type), height:b64(height), wet:b64(wet), ore:b64(ore), oreAmt:b64(oreAmt), oreGone,
+    kingdoms:kingdoms.map(flat), villages:villages.map(flat), buildings:buildings.map(flat), creatures:creatures.map(flat), dragons:dragons.map(flat),
+    nextId, nextKid, nextVid, nextDragon, lastDragonYear, chron, ruins, ruinSites, nextSite, weapons, nextW, chal, unlocked:[...unlocked], cam:{x:camX,y:camY,z:zoom}, saved:Date.now()};
+}
+// guarda os jogos no IndexedDB do aparelho (sem o limite de 5 MB); se não houver, usa o localStorage
+const DB={ db:null,
+  open(){ if (this.db) return Promise.resolve(this.db); return new Promise((res,rej)=>{ try{ const r=indexedDB.open('genese',1); r.onupgradeneeded=()=>r.result.createObjectStore('saves'); r.onsuccess=()=>{ this.db=r.result; res(this.db); }; r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); },
+  async op(mode,fn){ const db=await this.open(); return new Promise((res,rej)=>{ const tx=db.transaction('saves',mode), st=tx.objectStore('saves'); let out; const rq=fn(st); if (rq) rq.onsuccess=()=>{ out=rq.result; }; tx.oncomplete=()=>res(out); tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error); }); },
+  async put(k,v){ try{ return await this.op('readwrite',st=>st.put(v,k)); }catch(e){ localStorage.setItem('genese_'+k,JSON.stringify(v)); } },
+  async get(k){ try{ return await this.op('readonly',st=>st.get(k)); }catch(e){ const t=localStorage.getItem('genese_'+k); return t?JSON.parse(t):undefined; } },
+  async del(k){ try{ return await this.op('readwrite',st=>st.delete(k)); }catch(e){ localStorage.removeItem('genese_'+k); } },
+};
+const SLOTS=['auto','slot1','slot2','slot3'], SLOT_NAME={auto:'🔄 Salvamento automático',slot1:'Espaço 1',slot2:'Espaço 2',slot3:'Espaço 3'};
+function saveMeta(){ const K=kingdoms.filter(k=>k.alive).sort((a,b)=>villages.filter(v=>v.kingdom===b).length-villages.filter(v=>v.kingdom===a).length)[0];
+  return {year, vil:villages.length, cr:creatures.length, hum:pop.human||0, tam:MAP_TAM, at:Date.now(), king:K?K.name:''}; }
+async function saveTo(slot,quiet){
+  if (!gameStarted) return false;
+  try{ const data=serializeWorld(); await DB.put(slot,data); await DB.put('meta:'+slot,saveMeta());
+    if (!quiet) logEvent('💾 Jogo salvo no '+SLOT_NAME[slot]+' (ano '+year+')','#9fe0a0'); return true; }
+  catch(e){ if (!quiet) logEvent('⚠️ Não deu para salvar neste aparelho. Use ⬇️ Baixar uma cópia em arquivo.','#ff8a6a'); return false; }
+}
+function metaTxt(m){ if (!m) return 'Vazio'; const d=new Date(m.at), TM={p:'Pequeno',m:'Médio',g:'Grande'};
+  return 'Ano '+m.year+' · '+m.vil+(m.vil===1?' vila':' vilas')+' · '+m.hum+' pessoas · mapa '+(TM[m.tam]||m.tam)+(m.king?' · '+m.king:'')+' · salvo em '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+async function renderSaveSlots(){
+  const box=document.getElementById('sBody'); box.innerHTML='';
+  for (const k of ['slot1','slot2','slot3']){ const m=await DB.get('meta:'+k), row=document.createElement('div'); row.className='slot';
+    row.innerHTML='<div class="si"><b>'+SLOT_NAME[k]+'</b><span>'+metaTxt(m)+'</span></div>'; const b=document.createElement('button'); b.textContent=m?'Salvar por cima':'Salvar aqui';
+    b.onclick=async()=>{ if (m && !confirm('Salvar por cima do '+SLOT_NAME[k]+'? O jogo que está lá (ano '+m.year+') será substituído.')) return; b.disabled=true; await saveTo(k); renderSaveSlots(); };
+    row.appendChild(b); box.appendChild(row); }
+}
+async function renderLoadSlots(){
+  const box=document.getElementById('slotList'); box.innerHTML=''; let any=false;
+  for (const k of SLOTS){ const m=await DB.get('meta:'+k); if (!m) continue; any=true; const row=document.createElement('div'); row.className='slot';
+    row.innerHTML='<div class="si"><b>'+SLOT_NAME[k]+'</b><span>'+metaTxt(m)+'</span></div>';
+    const b=document.createElement('button'); b.textContent='▶ Abrir'; b.className='mprimary'; b.onclick=()=>loadSlot(k); row.appendChild(b);
+    const del=document.createElement('button'); del.textContent='🗑'; del.title='Apagar este jogo salvo'; del.onclick=async()=>{ if (!confirm('Apagar o '+SLOT_NAME[k]+' (ano '+m.year+')? Isso não pode ser desfeito.')) return; await DB.del(k); await DB.del('meta:'+k); renderLoadSlots(); }; row.appendChild(del);
+    box.appendChild(row); }
+  if (!any) box.innerHTML='<div class="muted" style="text-align:center;padding:12px">Nenhum jogo salvo ainda. Durante o jogo, use 💾 Salvar (o jogo também se salva sozinho).</div>';
+}
+async function loadSlot(k){ loadingEl.style.display='flex'; try{ const d=await DB.get(k); if (!d){ loadingEl.style.display='none'; return; } setTimeout(()=>{ try{ loadWorld(d); }catch(e){ loadingEl.style.display='none'; alert('Este jogo salvo está com problema e não pôde ser aberto.'); } },30); }catch(e){ loadingEl.style.display='none'; } }
+function downloadSave(){
+  if (!gameStarted) return;
+  const blob=new Blob([JSON.stringify(serializeWorld())],{type:'application/json'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='genese-ano-'+year+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  logEvent('⬇️ Cópia do jogo baixada (ano '+year+')','#9fe0a0');
+}
+// jogos salvos na versão antiga (localStorage) passam para o Espaço 1
+(async()=>{ try{ const t=localStorage.getItem('genese_save'); if (!t) return; if (!(await DB.get('slot1'))){ const d=JSON.parse(t); await DB.put('slot1',d); await DB.put('meta:slot1',{year:d.year,vil:d.villages.length,cr:d.creatures.length,hum:d.creatures.filter(c=>c.kind==='human').length,tam:d.tam,at:d.saved||Date.now(),king:''}); } localStorage.removeItem('genese_save'); }catch(e){} })();
+function loadWorld(d){
+  if (!d || d.app!=='genese'){ alert('Este arquivo não é um jogo salvo do Gênese.'); return; }
+  if (d.tam!==MAP_TAM){   // o mapa tem outro tamanho: recarrega a página no tamanho certo
+    DB.put('pending',d).then(()=>{ try{ sessionStorage.setItem('genese_pending','1'); }catch(e){} location.hash='tam='+d.tam; location.reload(); }).catch(()=>alert('Não deu para abrir este jogo neste aparelho.'));
+    return;
+  }
+  const K=d.kingdoms.map(o=>({...o})), V=d.villages.map(o=>({...o})), B=d.buildings.map(o=>({...o})), C=d.creatures.map(o=>({...o})), D=(d.dragons||[]).map(o=>({...o}));
+  const kMap=new Map(K.map(k=>[k.id,k])), vMap=new Map(V.map(v=>[v.id,v]));
+  const dec=val=>{ if (val===null||typeof val!=='object') return val;
+    if (Array.isArray(val)) return val.map(dec);
+    if ('__set' in val) return new Set(val.__set.map(dec));
+    if ('__v' in val) return vMap.get(val.__v)||null;
+    if ('__k' in val) return kMap.get(val.__k)||null;
+    if ('__c' in val) return C[val.__c]||null;
+    if ('__b' in val) return B[val.__b]||null;
+    const o={}; for (const k in val) o[k]=dec(val[k]); return o; };
+  for (const arr of [K,V,B,C,D]) for (const o of arr) for (const k in o) o[k]=dec(o[k]);
+  parts=[]; meteors=[]; corpses=[]; bolts=[]; mfx=[]; caravans=[]; boats=[]; shots=[]; select(null); resetCiv();
+  seed=d.seed; buildTables();
+  type.set(unb64(d.type,Uint8Array)); height.set(unb64(d.height,Float32Array)); wet.set(unb64(d.wet,Float32Array)); fire.fill(0); burning=[];
+  ore.set(unb64(d.ore,Uint8Array)); oreAmt.set(unb64(d.oreAmt,Uint8Array)); oreCells.clear(); for (let i=0;i<W*H;i++) if (ore[i]) oreCells.add(i); oreGone=d.oreGone||[];
+  kingdoms=K; villages=V; buildings=B; creatures=C; dragons=D;
+  for (const v of V) vById.set(v.id,v);
+  for (const b of B) bAt[b.i]=b;
+  for (const c of C){ c.onBoat=null; c.boardBoat=null; if (c.state==='morto') c.state='vagando'; }
+  for (const k in pop) pop[k]=0; for (const c of C) if (c.alive) pop[c.kind]=(pop[c.kind]||0)+1;
+  nextId=d.nextId; nextKid=d.nextKid; nextVid=d.nextVid; nextDragon=d.nextDragon||1; lastDragonYear=d.lastDragonYear;
+  unlocked.clear(); for (const u of d.unlocked||[]) unlocked.add(u);
+  chron=d.chron||[]; renderHistory();
+  weapons=d.weapons||[]; nextW=d.nextW||1; chal=d.chal||{done:{},st:{},f:{}}; chal.done=chal.done||{}; chal.st=chal.st||{}; chal.f=chal.f||{};
+  ruins=d.ruins||[]; ruinSites=d.ruinSites||[]; nextSite=d.nextSite||1; ruinAt=new Map(ruins.map(r=>[r.i,r])); setTimeout(()=>updateFavBar(true),0);
+  Object.assign(LAWS,d.laws||{});
+  year=d.year; ticks=d.ticks; era=d.era||'normal'; eraLeft=d.eraLeft||30; eraMix=d.eraMix||{seca:0,sombria:0};
+  recomputeTerritory(); buildTools(); updateEraBtn(); redrawAll();
+  yearEl.textContent='Ano '+year;
+  closeMenu(); fit(); if (d.cam){ camX=d.cam.x; camY=d.cam.y; zoom=d.cam.z; } clampCam();
+  gameStarted=true; setSpeed(1); loadingEl.style.display='none';
+  logEvent('📂 Jogo carregado: ano '+year+' · '+V.length+(V.length===1?' vila':' vilas')+' · '+C.length+' criaturas','#9fe0a0');
+}
+const spanelEl=document.getElementById('spanel');
+document.getElementById('saveBtn').onclick=()=>{ const open=spanelEl.classList.toggle('hidden')===false; document.getElementById('saveBtn').classList.toggle('on',open); if (open){ document.body.classList.remove('topOpen'); renderSaveSlots(); } };
+document.getElementById('sClose').onclick=()=>{ spanelEl.classList.add('hidden'); document.getElementById('saveBtn').classList.remove('on'); };
+document.getElementById('saveFileBtn').onclick=()=>downloadSave();
+document.getElementById('mLoad').onclick=()=>{ mShow('mLoadS'); renderLoadSlots(); };
+document.getElementById('ldBack').onclick=()=>mShow('mMain');
+// ===== salvamento automático e pausa ao sair do app =====
+var pausedByHide=false, lastAuto=0;
+function autoSave(){ if (!gameStarted || menuOpen) return; lastAuto=performance.now(); saveTo('auto',true); }
+function onHide(){ if (!gameStarted || menuOpen) return; if (speed>0){ setSpeed(0); pausedByHide=true; document.getElementById('resumeBtn').classList.remove('hidden'); } autoSave(); }
+document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='hidden') onHide(); });
+addEventListener('pagehide',onHide);
+document.getElementById('resumeBtn').onclick=()=>{ pausedByHide=false; document.getElementById('resumeBtn').classList.add('hidden'); setSpeed(lastSpeed||1); };
+setInterval(()=>{ if (gameStarted && !menuOpen && speed>0 && performance.now()-lastAuto>180000) autoSave(); },10000);
+document.getElementById('mFile').onclick=()=>document.getElementById('mFileIn').click();
+document.getElementById('mFileIn').onchange=e=>{ const f=e.target.files[0]; if (!f) return; const r=new FileReader(); r.onload=()=>{ try{ loadWorld(JSON.parse(r.result)); }catch(er){ alert('Não deu para ler este arquivo.'); } }; r.readAsText(f); e.target.value=''; };
 document.getElementById('mContinue').onclick=()=>{ closeMenu(); if (menuCam){ camX=menuCam.x; camY=menuCam.y; zoom=menuCam.z; clampCam(); } setSpeed(menuSpeed||1); };
 document.getElementById('mNew').onclick=()=>openMenu('mWorld');
 document.getElementById('mLaws').onclick=()=>{ buildLaws(); mShow('mLawsS'); };
@@ -3753,13 +4413,37 @@ const panelEl=document.getElementById('panel'), popEl=document.getElementById('p
 function select(c){
   selected=c||null; follow=false; if (c) selectVillage(null);
   document.getElementById('pFollow').textContent='🎥 Seguir com a câmera';
-  panelEl.classList.toggle('hidden',!selected);
+  panelEl.classList.toggle('hidden',!selected); setFavBtn();
+  if (selected && selected.kind!=='human') SND.play(selected.kind);
   if (selected){ const ic=selected.kind==='dragon'?dragonIcon(selected.look):creatureIcon(selected.kind,selected.look,selected.role,selected.race,selected.prof), pc=document.getElementById('pIcon').getContext('2d'); pc.clearRect(0,0,92,92); pc.drawImage(ic,0,0,92,92); updatePanel(); }
 }
 document.getElementById('pClose').onclick=()=>select(null);
+// ===== favoritos =====
+function favList(){ return [...creatures.filter(c=>c.fav&&c.alive), ...dragons.filter(d=>d.fav&&d.alive)]; }
+let favKey='';
+function updateFavBar(force){
+  const L=favList(), key=L.map(c=>c.id+(c.name||'')+(selected===c?'*':'')).join('|');
+  if (key===favKey && !force) return; favKey=key;
+  const bar=document.getElementById('favBar'); bar.innerHTML='';
+  for (const c of L){ const b=document.createElement('button'), em=c.kind==='dragon'?'🐉':(c.role==='bandido'?'🦹':c.role==='policial'?'👮':c.role==='soldado'?'⚔️':KINDS[c.kind].emoji);
+    b.innerHTML='<b>★</b>'+em+' '+c.name; b.title='Ir até '+c.name+' e seguir com a câmera'; b.classList.toggle('on',selected===c);
+    b.onclick=()=>{ select(c); follow=true; document.getElementById('pFollow').textContent='⏹ Parar de seguir'; updateFavBar(true); };
+    bar.appendChild(b); }
+}
+function setFavBtn(){ const c=selected, b=document.getElementById('pFav'); if (!c) return; b.textContent=c.fav?'★ Favorito':'☆ Favoritar'; b.classList.toggle('on',!!c.fav); }
+document.getElementById('pFav').onclick=()=>{ const c=selected; if (!c) return; c.fav=!c.fav; setFavBtn(); updateFavBar(true); };
+function favDied(c,cause){ if (!c.fav) return; c.fav=false; logEvent('⭐ Seu favorito '+c.name+' morreu'+(cause?' ('+cause+')':''),'#ffd24a'); setTimeout(()=>updateFavBar(true),0); }
+function drawFavs(){
+  for (const c of favList()){ const fly=c.kind==='dragon'?(c.alt||0):0, x=c.x, y=c.y-(c.kind==='dragon'?44:22)-fly+Math.sin(time*3+(c.id||0))*1.5;
+    ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.55; ctx.drawImage(FX.fireGlow,x-7,y-7,14,14); ctx.restore();
+    ctx.fillStyle='#ffd24a'; ctx.strokeStyle='#7a5a10'; ctx.lineWidth=0.5; ctx.beginPath();
+    for (let k=0;k<10;k++){ const r=k%2?1.5:3.6, a=-Math.PI/2+k*Math.PI/5; ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+}
+setInterval(()=>updateFavBar(false),1000);
 document.getElementById('pFollow').onclick=()=>{ follow=!follow; document.getElementById('pFollow').textContent=follow?'⏹ Parar de seguir':'🎥 Seguir com a câmera'; };
 function updatePanel(){
   const c=selected; if (!c) return;
+  { const t=c.kind==='human'?lwText(c):''; document.getElementById('pLWRow').style.display=t?'':'none'; document.getElementById('pLW').textContent=t; }
   if (c.kind==='dragon'){
     const $=id=>document.getElementById(id);
     $('pName').textContent=c.name; $('pKind').textContent='🐉 Dragão lendário';
@@ -3775,6 +4459,7 @@ function updatePanel(){
   document.getElementById('pName').textContent=c.name;
   document.getElementById('pKind').textContent=K.emoji+' '+K.label+(c.kind==='fish'?'':(c.sex==='F'?' · fêmea':' · macho'))+(c.age<K.adult?' · filhote':'');
   if (c.kind==='human') document.getElementById('pKind').textContent=c.race==='orc'?'👹 Orc · '+(c.sex==='F'?'fêmea':'macho')+(c.age<K.adult?' · filhote':''):K.emoji+' '+(c.sex==='F'?'Mulher':'Homem')+(c.age<K.adult?' · criança':'');
+  if (c.kind==='human'){ const tt=titleOf(c); if (tt) document.getElementById('pKind').textContent+=' · '+tt; }
   const yrs=Math.floor(c.age);
   document.getElementById('pAge').textContent=yrs<1?'menos de 1 ano':yrs+(yrs===1?' ano':' anos');
   document.getElementById('pState').textContent=stateText(c);
@@ -3842,6 +4527,7 @@ function updateKPanel(){
   const row=(a,b)=>'<div class="stat"><span>'+a+'</span><b>'+b+'</b></div>';
   document.getElementById('kBody').innerHTML=
     row('Fundado por',KG.founder+' (ano '+KG.founded+')')+
+    row('Era da tecnologia',TECH[KG.tech||0].ico+' '+TECH[KG.tech||0].n+((KG.tech||0)<4?' · '+Math.floor(KG.know||0)+'/'+TECH[(KG.tech||0)+1].need+' conhecimento':''))+
     row('População da vila',v.pop+' · moradia p/ '+v.cap)+
     row('Reino inteiro',mine.length+' vila(s) · '+mine.reduce((s,o)=>s+o.pop,0)+' pessoas')+
     row('🪵 Madeira',Math.floor(v.wood))+row('🪨 Pedra',Math.floor(v.stone))+row('🌾 Comida',Math.floor(v.food))+((v.iron||v.riches||KG.mithril||KG.arms)?row('⛏️ Ferro guardado',v.iron||0)+row('💰 Riquezas (ouro e prata)',v.riches||0)+row('💎 Mithril do reino',KG.mithril||0)+row('⚒️ Armas',['comuns','nível 1','nível 2','nível 3','de MITHRIL'][KG.arms||0]):'')+
@@ -3887,6 +4573,24 @@ function updateCard(){
     else { const g=countGroups(list,6*S), G=GROUP[t.spawn]||['grupo','grupos']; txt='No mundo agora: <b>'+n+'</b> · em <b>'+g+'</b> '+(g===1?G[0]:G[1]); } }
   document.getElementById('aCount').innerHTML=txt;
 }
+const hpanelEl=document.getElementById('hpanel');
+document.getElementById('sndBtn').onclick=()=>{ SND.toggle(); updateSndBtn(); };
+addEventListener('pointerdown',()=>SND.wake(),{capture:true});
+updateSndBtn();
+function renderHistory(){
+  const b=document.getElementById('hBody');
+  if (!chron.length){ b.innerHTML='<div class="hempty">Ainda não aconteceu nada de importante. A história do seu mundo vai aparecer aqui.</div>'; return; }
+  let h='', last=null;
+  for (let k=chron.length-1;k>=0;k--){ const e=chron[k]; if (e.y!==last){ h+='<div class="hyear">Ano '+e.y+'</div>'; last=e.y; } h+='<div class="hrow" style="border-left-color:'+e.color+'">'+e.txt+'</div>'; }
+  b.innerHTML=h;
+}
+document.getElementById('bookBtn').onclick=()=>{ if (!dpanelEl.classList.contains('hidden')){ dpanelEl.classList.add('hidden'); document.getElementById('bookBtn').classList.remove('on'); return; } const open=hpanelEl.classList.toggle('hidden')===false; document.getElementById('bookBtn').classList.toggle('on',open); if (open){ cpanelEl.classList.add('hidden'); document.getElementById('countBtn').classList.remove('on'); document.body.classList.remove('topOpen'); renderHistory(); } };
+const dpanelEl=document.getElementById('dpanel');
+document.getElementById('hChal').onclick=()=>{ hpanelEl.classList.add('hidden'); dpanelEl.classList.remove('hidden'); renderChal(); };
+document.getElementById('dBook').onclick=()=>{ dpanelEl.classList.add('hidden'); hpanelEl.classList.remove('hidden'); renderHistory(); };
+document.getElementById('dClose').onclick=()=>{ dpanelEl.classList.add('hidden'); document.getElementById('bookBtn').classList.remove('on'); };
+setInterval(chalTick,1000);
+document.getElementById('hClose').onclick=()=>{ hpanelEl.classList.add('hidden'); document.getElementById('bookBtn').classList.remove('on'); };
 const cpanelEl=document.getElementById('cpanel');
 document.getElementById('countBtn').onclick=()=>{ cpanelEl.classList.toggle('hidden'); document.getElementById('countBtn').classList.toggle('on',!cpanelEl.classList.contains('hidden')); updateCounters(); };
 document.getElementById('cClose').onclick=()=>{ cpanelEl.classList.add('hidden'); document.getElementById('countBtn').classList.remove('on'); updateCounters(); };
@@ -3997,8 +4701,10 @@ function render(dt){
   drawCreatures(dt,x0,y0,x1,y1);
   drawParts();
   drawBoats();
+  drawTechFx();
   drawCaravans();
   drawDragons();
+  drawWeapons(); drawLeaders(); drawFavs();
   drawBolts();
   if (menuOpen) drawMenuClouds(dt);
   if (skyFlash>0.01){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='rgba(225,235,255,'+(skyFlash*0.45)+')'; ctx.fillRect(0,0,vw,vh); ctx.restore(); }
@@ -4087,6 +4793,8 @@ setTimeout(()=>{
   loadingEl.style.display='none';
   lastT=performance.now();
   requestAnimationFrame(frame);
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  try{ if (sessionStorage.getItem('genese_pending')){ sessionStorage.removeItem('genese_pending'); setTimeout(async()=>{ const d=await DB.get('pending'); await DB.del('pending'); if (d) loadWorld(d); },400); } }catch(e){}
 },30);
 </script>
 </body>
