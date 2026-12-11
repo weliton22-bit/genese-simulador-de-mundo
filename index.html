@@ -45,7 +45,21 @@ button.on{border-color:var(--accent);background:#4a3d22;color:#ffe2a6}
 .brush span{color:var(--muted);margin-right:2px}
 .brush button{padding:5px 8px}
 .hint{position:fixed;left:10px;bottom:10px;color:#cfd6e4;font-size:11px;max-width:230px;pointer-events:none;text-shadow:0 1px 2px #000;opacity:.8}
-#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:20px Georgia,serif;color:#f2e6c8;background:#14325a;z-index:10;letter-spacing:1px}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#0e1836;z-index:10;color:#f2e6c8;font-family:Georgia,serif;transition:opacity .4s;overflow:hidden}
+#loading.out{opacity:0}
+#ldCv{position:absolute;inset:0;width:100%;height:100%}
+#loading .ldBox{position:relative;margin-top:max(7vh,28px);text-align:center}
+#loading .ldTitle{font-size:clamp(34px,9vw,58px);letter-spacing:.18em;color:#f6d77a;text-shadow:0 0 18px rgba(246,215,122,.55),0 2px 0 #6b4a12;animation:ldGlow 2.4s ease-in-out infinite}
+#loading .ldSub{font-size:13px;letter-spacing:.35em;text-transform:uppercase;color:#cfd9ee;opacity:.75;margin-top:4px}
+#loading .ldFoot{position:relative;width:min(86vw,460px);margin-bottom:max(9vh,40px);text-align:center}
+#loading .ldMsg{min-height:2.6em;font-size:16px;font-style:italic;color:#f2e6c8;opacity:0}
+#loading .ldMsg.in{animation:ldIn .5s ease forwards}
+#loading .ldBar{height:12px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(246,215,122,.45);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+#loading .ldBar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#3d8fd0,#5fbf6a,#f6d77a);background-size:200% 100%;animation:ldFlow 2s linear infinite;box-shadow:0 0 10px rgba(246,215,122,.6)}
+#loading .ldPct{margin-top:6px;font-size:12px;color:#cfd9ee;opacity:.8;letter-spacing:.1em}
+@keyframes ldGlow{50%{text-shadow:0 0 30px rgba(246,215,122,.9),0 2px 0 #6b4a12}}
+@keyframes ldIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ldFlow{to{background-position:-200% 0}}
 .panel{position:fixed;right:10px;top:122px;width:250px;display:flex;flex-direction:column;gap:8px;padding:12px}
 .panel.hidden{display:none}
 .ph{display:flex;align-items:center;gap:10px}
@@ -232,7 +246,7 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 <body>
 <canvas id="c"></canvas>
 <div class="light"></div>
-<div id="loading">Criando o mundo…</div>
+<div id="loading"><div class="ldTitle">GÊNESE</div></div>
 
 <div id="menu" class="hidden">
   <div class="mscreen" id="mMain">
@@ -353,6 +367,98 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 <div class="hint">Botão esquerdo: usar ferramenta<br>Botão direito ou do meio: arrastar o mapa<br>Roda do mouse: zoom<br>Espaço: pausar · [ e ]: tamanho do pincel</div>
 
 <script>
+// ================== TELA DE ABERTURA (planeta se formando, frases e barra de progresso) ==================
+let building=false; // enquanto o mundo é criado, o laço do jogo não simula nem desenha
+const LD=(()=>{
+  const el=document.getElementById('loading');
+  el.innerHTML='<canvas id="ldCv"></canvas><div class="ldBox"><div class="ldTitle">GÊNESE</div><div class="ldSub">simulador de mundo</div></div>'+
+    '<div class="ldFoot"><div class="ldMsg" id="ldMsg">Separando as águas dos céus…</div><div class="ldBar"><i id="ldFill"></i></div><div class="ldPct" id="ldPct">0%</div></div>';
+  const cv=document.getElementById('ldCv'), g=cv.getContext('2d'), msgEl=document.getElementById('ldMsg'), fill=document.getElementById('ldFill'), pctEl=document.getElementById('ldPct');
+  // cada etapa da criação tem duas frases; uma é sorteada
+  const FR=[
+    ['Separando as águas dos céus…','Enchendo os oceanos (sem derramar)…'],
+    ['Erguendo montanhas com cuidado para não derrubar…','Empilhando pedras até virar montanha…'],
+    ['Espalhando areia nas praias…','Desenhando o contorno das ilhas à mão…'],
+    ['Plantando as primeiras árvores…','Regando as florestas pela primeira vez…'],
+    ['Escondendo ouro nas montanhas para alguém achar…','Enterrando tesouros para os curiosos…'],
+    ['Ensinando as ovelhas a andar em bando…','Explicando aos lobos que ovelha não é brinquedo…'],
+    ['Colocando os dragões para dormir…','Convencendo os orcs a esperar a vez deles…'],
+    ['Dando os últimos retoques no mundo…','Soprando vida no mundo…']];
+  let pick=FR.map(f=>f[(Math.random()*2)|0]);
+  // estrelas e continentes do planeta (sorteados uma vez)
+  const stars=[]; for (let i=0;i<160;i++) stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.3+0.3,p:Math.random()*6.28,s:0.6+Math.random()*1.6});
+  const lands=[]; for (let i=0;i<12;i++){ const c={lon:i/12*6.28+Math.random()*0.4,lat:(Math.random()-0.5)*1.7,r:0.2+Math.random()*0.16,th:0.06+i/12*0.5,sub:[]};
+    for (let k=0;k<9;k++) c.sub.push({dl:(Math.random()-0.5)*c.r*2.2,dt:(Math.random()-0.5)*c.r*1.7,r:c.r*(0.32+Math.random()*0.4)}); lands.push(c); }
+  const clouds=[]; for (let i=0;i<18;i++) clouds.push({lon:Math.random()*6.28,lat:(Math.random()-0.5)*2,r:0.06+Math.random()*0.08});
+  const sparks=[];
+  let on=false, target=0, shown=0, t0=0, raf=0, last=0, hiding=null, msgI=-1, cw=0, ch=0;
+  const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+  function size(){ const d=Math.min(2,devicePixelRatio||1); cw=innerWidth; ch=innerHeight; cv.width=cw*d; cv.height=ch*d; g.setTransform(d,0,0,d,0,0); }
+  function blob(px,py,R,lon,lat,r,rot,col,wide){ // um pedaço de terra na esfera, achatado perto da borda
+    const a=lon-rot, cz=Math.cos(lat)*Math.cos(a); if (cz<-0.15) return;
+    const x=px+R*Math.cos(lat)*Math.sin(a), y=py-R*Math.sin(lat)*0.98;
+    const sx=Math.max(0.15,cz); g.fillStyle=col; g.beginPath(); g.ellipse(x,y,R*r*sx*(wide||1),R*r*Math.max(0.3,Math.cos(lat)),0,0,6.283); g.fill();
+  }
+  // desenha uma camada de todos os continentes de uma vez, para os pedaços se emendarem
+  function layer(px,py,R,rot,col,grow,min,f){ for (const c of lands){ const k=ease((shown-c.th-min)/0.2); if (k<=0) continue;
+    for (const s of c.sub) blob(px,py,R,c.lon+s.dl,c.lat+s.dt,s.r*k*grow*f(s),rot,col); } }
+  function draw(now){
+    if (!on) return; raf=requestAnimationFrame(draw);
+    const dt=Math.min(0.05,(now-last)/1000||0); last=now; const t=(now-t0)/1000;
+    shown+=(target-shown)*Math.min(1,dt*5); if (target-shown<0.002) shown=target;
+    // fundo: céu de noite com estrelas piscando
+    const bg=g.createRadialGradient(cw/2,ch*0.42,0,cw/2,ch*0.42,Math.max(cw,ch)*0.8);
+    bg.addColorStop(0,'#1b2f5c'); bg.addColorStop(0.55,'#0e1836'); bg.addColorStop(1,'#060a18'); g.fillStyle=bg; g.fillRect(0,0,cw,ch);
+    for (const s of stars){ g.globalAlpha=0.35+0.65*Math.abs(Math.sin(t*s.s+s.p)); g.fillStyle='#fff'; g.fillRect(s.x*cw,s.y*ch,s.r,s.r); }
+    g.globalAlpha=1;
+    const R=Math.min(cw*0.36,ch*0.22), px=cw/2, py=ch*0.46, rot=t*0.35;
+    // brilho da atmosfera
+    const gl=g.createRadialGradient(px,py,R*0.9,px,py,R*1.45); gl.addColorStop(0,'rgba(110,190,255,0.45)'); gl.addColorStop(1,'rgba(110,190,255,0)');
+    g.fillStyle=gl; g.beginPath(); g.arc(px,py,R*1.45,0,6.283); g.fill();
+    g.save(); g.beginPath(); g.arc(px,py,R,0,6.283); g.clip();
+    const oc=g.createRadialGradient(px-R*0.35,py-R*0.4,R*0.1,px,py,R); oc.addColorStop(0,'#3d8fd0'); oc.addColorStop(1,'#123e78'); g.fillStyle=oc; g.fillRect(px-R,py-R,R*2,R*2);
+    // continentes nascem conforme a barra anda: areia, depois grama, depois montanhas e neve
+    g.globalAlpha=0.35; layer(px,py,R,rot,'#7cc6e0',1.35,0,()=>1); g.globalAlpha=1;   // água rasa
+    layer(px,py,R,rot,'#d9c48a',1.1,0,()=>1);                                       // praia
+    layer(px,py,R,rot,'#6aa84f',1,0.04,()=>1);                                      // grama
+    layer(px,py,R,rot,'#3f7f3a',0.55,0.18,s=>s.r>0.08?1:0);                          // florestas
+    layer(px,py,R,rot,'#958a7c',0.3,0.3,(s)=>s.dl>0?1:0);                            // montanhas
+    layer(px,py,R,rot,'#f2f5fa',0.13,0.42,(s)=>s.dl>0?1:0);                          // neve no alto
+    if (shown>0.55){ g.globalAlpha=0.8*ease((shown-0.55)/0.3); g.fillStyle='#eef4fb';  // gelo nos polos
+      g.beginPath(); g.ellipse(px,py-R*0.98,R*0.55,R*0.14,0,0,6.283); g.fill(); g.beginPath(); g.ellipse(px,py+R*0.98,R*0.6,R*0.16,0,0,6.283); g.fill(); g.globalAlpha=1; }
+    // nuvens giram um pouco mais rápido
+    if (shown>0.3){ g.globalAlpha=0.32*ease((shown-0.3)/0.3);
+      for (const c of clouds){ blob(px,py,R,c.lon,c.lat,c.r,rot*1.3,'#ffffff',3); blob(px,py,R,c.lon+c.r*1.2,c.lat+0.03,c.r*0.7,rot*1.3,'#ffffff',2.4); }
+      g.globalAlpha=1; }
+    // lado da sombra
+    const sh=g.createRadialGradient(px-R*0.45,py-R*0.45,R*0.2,px-R*0.1,py-R*0.1,R*1.35); sh.addColorStop(0,'rgba(0,0,0,0)'); sh.addColorStop(0.6,'rgba(0,0,20,0.15)'); sh.addColorStop(1,'rgba(0,0,25,0.75)');
+    g.fillStyle=sh; g.fillRect(px-R,py-R,R*2,R*2); g.restore();
+    // faíscas de criação subindo em volta do planeta
+    if (Math.random()<dt*14){ const a=Math.random()*6.283, d=R*(1.02+Math.random()*0.3); sparks.push({x:px+Math.cos(a)*d,y:py+Math.sin(a)*d,vy:-12-Math.random()*22,l:1}); }
+    for (let i=sparks.length-1;i>=0;i--){ const s=sparks[i]; s.y+=s.vy*dt; s.l-=dt*0.7; if (s.l<=0){ sparks.splice(i,1); continue; }
+      g.globalAlpha=s.l; g.fillStyle='#ffe9a8'; g.beginPath(); g.arc(s.x,s.y,1.6,0,6.283); g.fill(); }
+    g.globalAlpha=1;
+    // barra, porcentagem e frase da etapa
+    fill.style.width=(shown*100).toFixed(1)+'%'; pctEl.textContent=Math.round(shown*100)+'%';
+    const mi=Math.min(FR.length-1,Math.floor(shown*FR.length));
+    if (mi!==msgI){ msgI=mi; msgEl.classList.remove('in'); void msgEl.offsetWidth; msgEl.textContent=pick[mi]; msgEl.classList.add('in'); }
+    if (hiding && shown>=0.999 && now-t0>=hiding.min){ const cb=hiding.cb; hiding=null; el.classList.add('out');
+      setTimeout(()=>{ on=false; cancelAnimationFrame(raf); el.style.display='none'; el.classList.remove('out'); if (cb) cb(); },420); }
+  }
+  function show(){ if (on && !hiding) return; hiding=null; el.classList.remove('out'); el.style.display='flex';
+    if (!on){ on=true; size(); target=0; shown=0; msgI=-1; sparks.length=0; pick=FR.map(f=>f[(Math.random()*2)|0]); t0=last=performance.now(); raf=requestAnimationFrame(draw); } }
+  function set(p){ target=Math.max(target,Math.min(1,p)); }
+  // termina: completa a barra e some com suavidade (fica no mínimo ~1,4 s para dar tempo de ver)
+  function hide(now,cb){ if (!on){ el.style.display='none'; if (cb) cb(); return; }
+    if (now){ on=false; hiding=null; cancelAnimationFrame(raf); el.style.display='none'; return; }
+    set(1); hiding={min:1400,cb}; }
+  addEventListener('resize',()=>{ if (on) size(); });
+  // primeira abertura do jogo: a tela já aparece antes de tudo carregar
+  show();
+  return {show,set,hide,get on(){return on;}};
+})();
+// espera um instante para a tela poder ser desenhada entre as etapas
+const ldYield=()=>new Promise(r=>setTimeout(r,0));
 // Gênese — mundo.js (parte 1 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // detalhe pelo zoom: no meio do caminho (mapa meio afastado) pula sombras, enfeites e partículas miúdas
 let lodMid=false;
@@ -480,7 +586,12 @@ function generate(kind,sd,plain){
   seed = sd!==undefined ? sd : (rnd()*1e9)|0;
   buildTables();
   burning = []; fire.fill(0); wet.fill(0);
-  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+  for (let y=0;y<H;y++) genRow(kind,plain,y);
+  year=1; ticks=0;
+  redrawAll();
+}
+function genRow(kind,plain,y){
+  for (let x=0;x<W;x++){
     const i=y*W+x, gx=x*NS, gy=y*NS;
     if (kind==='branco'){ height[i]=plain?0.56:0.22; type[i]=plain?GRASS:DEEP; continue; }
     const h=heightFor(kind,x/W,y/H,gx,gy);
@@ -493,8 +604,24 @@ function generate(kind,sd,plain){
     if ((t===GRASS||t===SAND||t===FOREST) && h>=0.42 && h<0.475 && fbm(gx/16,gy/16,90)>0.6) t=MANGROVE;
     type[i]=t;
   }
+}
+// mesma criação, em pedaços pequenos: entre um e outro a tela de abertura anda (prog recebe de 0 a 1)
+async function generateAsync(kind,sd,plain,prog){
+  kind=kind||'continente';
+  seed = sd!==undefined ? sd : (rnd()*1e9)|0;
+  prog(0.03); await ldYield();
+  buildTables(); prog(0.1); await ldYield();
+  burning = []; fire.fill(0); wet.fill(0);
+  let t0=performance.now();
+  for (let y=0;y<H;y++){ genRow(kind,plain,y);
+    if (performance.now()-t0>24){ prog(0.1+0.3*y/H); await ldYield(); t0=performance.now(); } }
   year=1; ticks=0;
-  redrawAll();
+  prog(0.4); await ldYield();
+  worldSmallT=0; coastDirty=true; tileList=[]; tileDirty.fill(0);
+  const N=TWN*THN; t0=performance.now();
+  for (let k=0;k<N;k++){ renderTile(k);
+    if (performance.now()-t0>24){ prog(0.4+0.6*k/N); await ldYield(); t0=performance.now(); } }
+  prog(1);
 }
 const PREV_COL={[DEEP]:[38,92,140],[SHALLOW]:[86,168,190],[SAND]:[226,206,150],[GRASS]:[128,178,86],[FOREST]:[60,112,52],[MOUNTAIN]:[146,134,120],[SNOW]:[240,244,250],[MANGROVE]:[96,96,60]};
 function drawPreview(cnv,kind,sd,plain){
@@ -4182,7 +4309,7 @@ function resize(){
   // nitidez equilibrada: no máximo 2x (celulares com tela 3x ficam leves sem perder qualidade)
   dpr=Math.min(2,window.devicePixelRatio||1); vw=innerWidth; vh=innerHeight;
   cv.width=Math.round(vw*dpr); cv.height=Math.round(vh*dpr);
-  minZoom=Math.min(vw/PW,vh/PH)*0.8;
+  minZoom=Math.min(vw/PW,vh/PH)*0.92;
 }
 function fit(){
   zoom=Math.min(vw/PW,(vh-60)/PH)*1.05;
@@ -4316,7 +4443,7 @@ addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
 addEventListener('resize',()=>{ resize(); clampCam(); });
 
 // ================== INTERFACE ==================
-const yearEl=document.getElementById('year'), infoEl=document.getElementById('info'), loadingEl=document.getElementById('loading');
+const yearEl=document.getElementById('year'), infoEl=document.getElementById('info');
 let lastSpeed=1;
 function setSpeed(s){
   if (s>0){ lastSpeed=s; if (pausedByHide){ pausedByHide=false; document.getElementById('resumeBtn').classList.add('hidden'); } } speed=s;
@@ -4341,10 +4468,9 @@ function endTut(){ document.getElementById('tut').classList.add('hidden'); try{ 
 document.getElementById('tNext').onclick=()=>{ if (tutI<tutSteps().length-1){ tutI++; renderTut(); } else endTut(); };
 document.getElementById('tSkip').onclick=endTut;
 function startWorld(kind,sd,plain){
-  setTimeout(()=>showTut(false),2600);
-  loadingEl.style.display='flex';
-  setTimeout(()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); generate(kind,sd,plain); yearEl.textContent='Ano 1';
-    closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); loadingEl.style.display='none'; },30);
+  LD.show(); building=true;
+  setTimeout(async()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
+    closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); building=false; LD.hide(false,()=>showTut(false)); },30);
 }
 // ================== MENU INICIAL ==================
 const menuEl=document.getElementById('menu');
@@ -4422,7 +4548,7 @@ async function renderLoadSlots(){
     box.appendChild(row); }
   if (!any) box.innerHTML='<div class="muted" style="text-align:center;padding:12px">Nenhum jogo salvo ainda. Durante o jogo, use 💾 Salvar (o jogo também se salva sozinho).</div>';
 }
-async function loadSlot(k){ loadingEl.style.display='flex'; try{ const d=await DB.get(k); if (!d){ loadingEl.style.display='none'; return; } setTimeout(()=>{ try{ loadWorld(d); }catch(e){ loadingEl.style.display='none'; alert('Este jogo salvo está com problema e não pôde ser aberto.'); } },30); }catch(e){ loadingEl.style.display='none'; } }
+async function loadSlot(k){ LD.show(); LD.set(0.15); try{ const d=await DB.get(k); if (!d){ LD.hide(true); return; } LD.set(0.35); setTimeout(()=>{ try{ loadWorld(d); }catch(e){ LD.hide(true); alert('Este jogo salvo está com problema e não pôde ser aberto.'); } },120); }catch(e){ LD.hide(true); } }
 function downloadSave(){
   if (!gameStarted) return;
   const blob=new Blob([JSON.stringify(serializeWorld())],{type:'application/json'}), a=document.createElement('a');
@@ -4453,7 +4579,7 @@ function loadWorld(d){
     return;
   }
   migrateSave(d);
-  const bad=checkSave(d); if (bad){ loadingEl.style.display='none'; alert('Não deu para abrir este jogo: '+bad+'. O mundo atual não foi alterado.'); return; }
+  const bad=checkSave(d); if (bad){ LD.hide(true); alert('Não deu para abrir este jogo: '+bad+'. O mundo atual não foi alterado.'); return; }
   const K=d.kingdoms.map(o=>({...o})), V=d.villages.map(o=>({...o})), B=d.buildings.map(o=>({...o})), C=d.creatures.map(o=>({...o})), D=(d.dragons||[]).map(o=>({...o}));
   const kMap=new Map(K.map(k=>[k.id,k])), vMap=new Map(V.map(v=>[v.id,v]));
   const dec=val=>{ if (val===null||typeof val!=='object') return val;
@@ -4485,7 +4611,7 @@ function loadWorld(d){
   recomputeTerritory(); buildTools(); updateEraBtn(); redrawAll();
   yearEl.textContent='Ano '+year;
   closeMenu(); fit(); if (d.cam){ camX=d.cam.x; camY=d.cam.y; zoom=d.cam.z; } clampCam();
-  gameStarted=true; setSpeed(1); loadingEl.style.display='none';
+  gameStarted=true; setSpeed(1); LD.hide();
   logEvent('📂 Jogo carregado: ano '+year+' · '+V.length+(V.length===1?' vila':' vilas')+' · '+C.length+' criaturas','#9fe0a0');
 }
 const spanelEl=document.getElementById('spanel');
@@ -4535,7 +4661,7 @@ document.getElementById('wReroll').onclick=()=>{ wChoice.seed=(rnd()*1e9)|0; bui
 document.getElementById('wGo').onclick=()=>{
   if (wChoice.tam!==MAP_TAM){
     // outro tamanho: o jogo recarrega já no tamanho novo e cria o mundo escolhido
-    loadingEl.style.display='flex';
+    LD.show();
     location.hash='tam='+wChoice.tam+'&novo='+wChoice.kind+'&seed='+wChoice.seed+(wChoice.plain?'&plano=1':'');
     location.reload(); return;
   }
@@ -4851,10 +4977,30 @@ function drawMenuClouds(dt){
   }
   ctx.globalAlpha=1;
 }
+// ===== mar sem fim: o fundo continua o oceano do mapa, e a borda do mapa se mistura com ele =====
+let seaRGB='20,50,90', seaT=-1e9;
+const seaSmp=document.createElement('canvas'); seaSmp.width=32; seaSmp.height=20;
+const seaSctx=seaSmp.getContext('2d',{willReadFrequently:true});
+function seaColor(){ // mede a cor real do mar na beirada do mapa (a cada 3 s, bem leve)
+  const now=performance.now(); if (now-seaT<3000) return; seaT=now;
+  seaSctx.clearRect(0,0,32,20); seaSctx.drawImage(world,0,0,32,20);
+  const d=seaSctx.getImageData(0,0,32,20).data, R=[], G=[], B=[];
+  for (let y=0;y<20;y++) for (let x=0;x<32;x++){ if (x>0&&x<31&&y>0&&y<19) continue; const i=(y*32+x)*4; if (d[i+3]<250) continue; R.push(d[i]); G.push(d[i+1]); B.push(d[i+2]); }
+  // mediana: ignora gelo, ilhas ou areia encostados na borda
+  const med=A=>A.sort((p,q)=>p-q)[A.length>>1];
+  if (R.length>20) seaRGB=med(R)+','+med(G)+','+med(B);
+}
+function drawSeaEdges(){
+  const B=12*S, c=a=>'rgba('+seaRGB+','+a+')';
+  const band=(x,y,w,h,gx0,gy0,gx1,gy1)=>{ const g=ctx.createLinearGradient(gx0,gy0,gx1,gy1); g.addColorStop(0,c(1)); g.addColorStop(0.15,c(0.92)); g.addColorStop(0.45,c(0.5)); g.addColorStop(0.75,c(0.16)); g.addColorStop(1,c(0)); ctx.fillStyle=g; ctx.fillRect(x,y,w,h); };
+  band(0,0,B,PH, 0,0,B,0); band(PW-B,0,B,PH, PW,0,PW-B,0);
+  band(0,0,PW,B, 0,0,0,B); band(0,PH-B,PW,B, 0,PH,0,PH-B);
+}
 function render(dt){
   lodMid=zoom<0.6;
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#14325a'; ctx.fillRect(0,0,vw,vh);
+  seaColor();
+  ctx.fillStyle='rgb('+seaRGB+')'; ctx.fillRect(0,0,vw,vh);
   const sx=shake?(rnd()-.5)*shake:0, sy=shake?(rnd()-.5)*shake:0;
   ctx.setTransform(dpr*zoom,0,0,dpr*zoom,(-camX*zoom+sx)*dpr,(-camY*zoom+sy)*dpr);
   ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
@@ -4891,6 +5037,7 @@ function render(dt){
     }
   }
   ctx.globalAlpha=1;
+  drawSeaEdges();
 
   if (terrDirty) drawTerritory();
   if (villages.length) ctx.drawImage(terr,0,0,PW,PH);
@@ -4975,6 +5122,7 @@ function render(dt){
 // ================== LAÇO PRINCIPAL ==================
 let lastT=performance.now();
 function frame(now){
+  if (building){ lastT=now; requestAnimationFrame(frame); return; }
   const dt=Math.min(0.05,(now-lastT)/1000); lastT=now; time+=dt;
   const pv=500*dt/zoom;
   if (menuOpen){
@@ -5005,17 +5153,17 @@ function frame(now){
 }
 
 resize(); fit(); clampCam(); buildTools();
-setTimeout(()=>{
+setTimeout(async()=>{
   const novo=HASHP.get('novo');
   if (novo && WORLD_KINDS.some(k=>k.id===novo)){
-    generate(novo, +HASHP.get('seed')||undefined, HASHP.get('plano')==='1');
+    await generateAsync(novo, +HASHP.get('seed')||undefined, HASHP.get('plano')==='1', LD.set);
     gameStarted=true; fit(); clampCam();
     try{ history.replaceState(null,'',location.pathname+location.search+(MAP_TAM!=='m'?'#tam='+MAP_TAM:'')); }catch(e){}
   } else {
-    generate('continente');
+    await generateAsync('continente',undefined,false,LD.set);
     openMenu('mMain');
   }
-  loadingEl.style.display='none';
+  LD.hide();
   lastT=performance.now();
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -249,7 +249,7 @@ function resize(){
   // nitidez equilibrada: no máximo 2x (celulares com tela 3x ficam leves sem perder qualidade)
   dpr=Math.min(2,window.devicePixelRatio||1); vw=innerWidth; vh=innerHeight;
   cv.width=Math.round(vw*dpr); cv.height=Math.round(vh*dpr);
-  minZoom=Math.min(vw/PW,vh/PH)*0.8;
+  minZoom=Math.min(vw/PW,vh/PH)*0.92;
 }
 function fit(){
   zoom=Math.min(vw/PW,(vh-60)/PH)*1.05;
@@ -383,7 +383,7 @@ addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
 addEventListener('resize',()=>{ resize(); clampCam(); });
 
 // ================== INTERFACE ==================
-const yearEl=document.getElementById('year'), infoEl=document.getElementById('info'), loadingEl=document.getElementById('loading');
+const yearEl=document.getElementById('year'), infoEl=document.getElementById('info');
 let lastSpeed=1;
 function setSpeed(s){
   if (s>0){ lastSpeed=s; if (pausedByHide){ pausedByHide=false; document.getElementById('resumeBtn').classList.add('hidden'); } } speed=s;
@@ -408,10 +408,9 @@ function endTut(){ document.getElementById('tut').classList.add('hidden'); try{ 
 document.getElementById('tNext').onclick=()=>{ if (tutI<tutSteps().length-1){ tutI++; renderTut(); } else endTut(); };
 document.getElementById('tSkip').onclick=endTut;
 function startWorld(kind,sd,plain){
-  setTimeout(()=>showTut(false),2600);
-  loadingEl.style.display='flex';
-  setTimeout(()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); generate(kind,sd,plain); yearEl.textContent='Ano 1';
-    closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); loadingEl.style.display='none'; },30);
+  LD.show(); building=true;
+  setTimeout(async()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
+    closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); building=false; LD.hide(false,()=>showTut(false)); },30);
 }
 // ================== MENU INICIAL ==================
 const menuEl=document.getElementById('menu');
@@ -489,7 +488,7 @@ async function renderLoadSlots(){
     box.appendChild(row); }
   if (!any) box.innerHTML='<div class="muted" style="text-align:center;padding:12px">Nenhum jogo salvo ainda. Durante o jogo, use 💾 Salvar (o jogo também se salva sozinho).</div>';
 }
-async function loadSlot(k){ loadingEl.style.display='flex'; try{ const d=await DB.get(k); if (!d){ loadingEl.style.display='none'; return; } setTimeout(()=>{ try{ loadWorld(d); }catch(e){ loadingEl.style.display='none'; alert('Este jogo salvo está com problema e não pôde ser aberto.'); } },30); }catch(e){ loadingEl.style.display='none'; } }
+async function loadSlot(k){ LD.show(); LD.set(0.15); try{ const d=await DB.get(k); if (!d){ LD.hide(true); return; } LD.set(0.35); setTimeout(()=>{ try{ loadWorld(d); }catch(e){ LD.hide(true); alert('Este jogo salvo está com problema e não pôde ser aberto.'); } },120); }catch(e){ LD.hide(true); } }
 function downloadSave(){
   if (!gameStarted) return;
   const blob=new Blob([JSON.stringify(serializeWorld())],{type:'application/json'}), a=document.createElement('a');
@@ -520,7 +519,7 @@ function loadWorld(d){
     return;
   }
   migrateSave(d);
-  const bad=checkSave(d); if (bad){ loadingEl.style.display='none'; alert('Não deu para abrir este jogo: '+bad+'. O mundo atual não foi alterado.'); return; }
+  const bad=checkSave(d); if (bad){ LD.hide(true); alert('Não deu para abrir este jogo: '+bad+'. O mundo atual não foi alterado.'); return; }
   const K=d.kingdoms.map(o=>({...o})), V=d.villages.map(o=>({...o})), B=d.buildings.map(o=>({...o})), C=d.creatures.map(o=>({...o})), D=(d.dragons||[]).map(o=>({...o}));
   const kMap=new Map(K.map(k=>[k.id,k])), vMap=new Map(V.map(v=>[v.id,v]));
   const dec=val=>{ if (val===null||typeof val!=='object') return val;
@@ -552,7 +551,7 @@ function loadWorld(d){
   recomputeTerritory(); buildTools(); updateEraBtn(); redrawAll();
   yearEl.textContent='Ano '+year;
   closeMenu(); fit(); if (d.cam){ camX=d.cam.x; camY=d.cam.y; zoom=d.cam.z; } clampCam();
-  gameStarted=true; setSpeed(1); loadingEl.style.display='none';
+  gameStarted=true; setSpeed(1); LD.hide();
   logEvent('📂 Jogo carregado: ano '+year+' · '+V.length+(V.length===1?' vila':' vilas')+' · '+C.length+' criaturas','#9fe0a0');
 }
 const spanelEl=document.getElementById('spanel');
@@ -602,7 +601,7 @@ document.getElementById('wReroll').onclick=()=>{ wChoice.seed=(rnd()*1e9)|0; bui
 document.getElementById('wGo').onclick=()=>{
   if (wChoice.tam!==MAP_TAM){
     // outro tamanho: o jogo recarrega já no tamanho novo e cria o mundo escolhido
-    loadingEl.style.display='flex';
+    LD.show();
     location.hash='tam='+wChoice.tam+'&novo='+wChoice.kind+'&seed='+wChoice.seed+(wChoice.plain?'&plano=1':'');
     location.reload(); return;
   }

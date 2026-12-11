@@ -125,7 +125,12 @@ function generate(kind,sd,plain){
   seed = sd!==undefined ? sd : (rnd()*1e9)|0;
   buildTables();
   burning = []; fire.fill(0); wet.fill(0);
-  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+  for (let y=0;y<H;y++) genRow(kind,plain,y);
+  year=1; ticks=0;
+  redrawAll();
+}
+function genRow(kind,plain,y){
+  for (let x=0;x<W;x++){
     const i=y*W+x, gx=x*NS, gy=y*NS;
     if (kind==='branco'){ height[i]=plain?0.56:0.22; type[i]=plain?GRASS:DEEP; continue; }
     const h=heightFor(kind,x/W,y/H,gx,gy);
@@ -138,8 +143,24 @@ function generate(kind,sd,plain){
     if ((t===GRASS||t===SAND||t===FOREST) && h>=0.42 && h<0.475 && fbm(gx/16,gy/16,90)>0.6) t=MANGROVE;
     type[i]=t;
   }
+}
+// mesma criação, em pedaços pequenos: entre um e outro a tela de abertura anda (prog recebe de 0 a 1)
+async function generateAsync(kind,sd,plain,prog){
+  kind=kind||'continente';
+  seed = sd!==undefined ? sd : (rnd()*1e9)|0;
+  prog(0.03); await ldYield();
+  buildTables(); prog(0.1); await ldYield();
+  burning = []; fire.fill(0); wet.fill(0);
+  let t0=performance.now();
+  for (let y=0;y<H;y++){ genRow(kind,plain,y);
+    if (performance.now()-t0>24){ prog(0.1+0.3*y/H); await ldYield(); t0=performance.now(); } }
   year=1; ticks=0;
-  redrawAll();
+  prog(0.4); await ldYield();
+  worldSmallT=0; coastDirty=true; tileList=[]; tileDirty.fill(0);
+  const N=TWN*THN; t0=performance.now();
+  for (let k=0;k<N;k++){ renderTile(k);
+    if (performance.now()-t0>24){ prog(0.4+0.6*k/N); await ldYield(); t0=performance.now(); } }
+  prog(1);
 }
 const PREV_COL={[DEEP]:[38,92,140],[SHALLOW]:[86,168,190],[SAND]:[226,206,150],[GRASS]:[128,178,86],[FOREST]:[60,112,52],[MOUNTAIN]:[146,134,120],[SNOW]:[240,244,250],[MANGROVE]:[96,96,60]};
 function drawPreview(cnv,kind,sd,plain){

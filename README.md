@@ -14,6 +14,7 @@ O jogo que roda é o `index.html` (um arquivo só, funciona até sem servidor). 
 |---|---|
 | `fonte/pagina.html` | a estrutura da página (botões, painéis, menus) |
 | `fonte/estilo.css` | cores, tamanhos e o visual da interface |
+| `fonte/js/abertura.js` | tela de abertura: planeta se formando, frases e barra de progresso |
 | `fonte/js/mundo.js` | geração do mapa, terreno, clima, partículas |
 | `fonte/js/sons.js` | efeitos sonoros e música de fundo, gerados pelo código |
 | `fonte/js/recursos.js` | minérios, ruínas, armas lendárias, desafios |

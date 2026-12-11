@@ -19,10 +19,30 @@ function drawMenuClouds(dt){
   }
   ctx.globalAlpha=1;
 }
+// ===== mar sem fim: o fundo continua o oceano do mapa, e a borda do mapa se mistura com ele =====
+let seaRGB='20,50,90', seaT=-1e9;
+const seaSmp=document.createElement('canvas'); seaSmp.width=32; seaSmp.height=20;
+const seaSctx=seaSmp.getContext('2d',{willReadFrequently:true});
+function seaColor(){ // mede a cor real do mar na beirada do mapa (a cada 3 s, bem leve)
+  const now=performance.now(); if (now-seaT<3000) return; seaT=now;
+  seaSctx.clearRect(0,0,32,20); seaSctx.drawImage(world,0,0,32,20);
+  const d=seaSctx.getImageData(0,0,32,20).data, R=[], G=[], B=[];
+  for (let y=0;y<20;y++) for (let x=0;x<32;x++){ if (x>0&&x<31&&y>0&&y<19) continue; const i=(y*32+x)*4; if (d[i+3]<250) continue; R.push(d[i]); G.push(d[i+1]); B.push(d[i+2]); }
+  // mediana: ignora gelo, ilhas ou areia encostados na borda
+  const med=A=>A.sort((p,q)=>p-q)[A.length>>1];
+  if (R.length>20) seaRGB=med(R)+','+med(G)+','+med(B);
+}
+function drawSeaEdges(){
+  const B=12*S, c=a=>'rgba('+seaRGB+','+a+')';
+  const band=(x,y,w,h,gx0,gy0,gx1,gy1)=>{ const g=ctx.createLinearGradient(gx0,gy0,gx1,gy1); g.addColorStop(0,c(1)); g.addColorStop(0.15,c(0.92)); g.addColorStop(0.45,c(0.5)); g.addColorStop(0.75,c(0.16)); g.addColorStop(1,c(0)); ctx.fillStyle=g; ctx.fillRect(x,y,w,h); };
+  band(0,0,B,PH, 0,0,B,0); band(PW-B,0,B,PH, PW,0,PW-B,0);
+  band(0,0,PW,B, 0,0,0,B); band(0,PH-B,PW,B, 0,PH,0,PH-B);
+}
 function render(dt){
   lodMid=zoom<0.6;
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#14325a'; ctx.fillRect(0,0,vw,vh);
+  seaColor();
+  ctx.fillStyle='rgb('+seaRGB+')'; ctx.fillRect(0,0,vw,vh);
   const sx=shake?(rnd()-.5)*shake:0, sy=shake?(rnd()-.5)*shake:0;
   ctx.setTransform(dpr*zoom,0,0,dpr*zoom,(-camX*zoom+sx)*dpr,(-camY*zoom+sy)*dpr);
   ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
@@ -59,6 +79,7 @@ function render(dt){
     }
   }
   ctx.globalAlpha=1;
+  drawSeaEdges();
 
   if (terrDirty) drawTerritory();
   if (villages.length) ctx.drawImage(terr,0,0,PW,PH);
@@ -143,6 +164,7 @@ function render(dt){
 // ================== LAÇO PRINCIPAL ==================
 let lastT=performance.now();
 function frame(now){
+  if (building){ lastT=now; requestAnimationFrame(frame); return; }
   const dt=Math.min(0.05,(now-lastT)/1000); lastT=now; time+=dt;
   const pv=500*dt/zoom;
   if (menuOpen){
@@ -173,17 +195,17 @@ function frame(now){
 }
 
 resize(); fit(); clampCam(); buildTools();
-setTimeout(()=>{
+setTimeout(async()=>{
   const novo=HASHP.get('novo');
   if (novo && WORLD_KINDS.some(k=>k.id===novo)){
-    generate(novo, +HASHP.get('seed')||undefined, HASHP.get('plano')==='1');
+    await generateAsync(novo, +HASHP.get('seed')||undefined, HASHP.get('plano')==='1', LD.set);
     gameStarted=true; fit(); clampCam();
     try{ history.replaceState(null,'',location.pathname+location.search+(MAP_TAM!=='m'?'#tam='+MAP_TAM:'')); }catch(e){}
   } else {
-    generate('continente');
+    await generateAsync('continente',undefined,false,LD.set);
     openMenu('mMain');
   }
-  loadingEl.style.display='none';
+  LD.hide();
   lastT=performance.now();
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
