@@ -45,6 +45,17 @@ button.on{border-color:var(--accent);background:#4a3d22;color:#ffe2a6}
 .brush span{color:var(--muted);margin-right:2px}
 .brush button{padding:5px 8px}
 .hint{position:fixed;left:10px;bottom:10px;color:#cfd6e4;font-size:11px;max-width:230px;pointer-events:none;text-shadow:0 1px 2px #000;opacity:.8}
+.kfav{display:block;width:100%;margin:2px 0 8px;padding:10px 8px;border-radius:10px;border:1px solid #c9a54a;background:linear-gradient(#5a4718,#3a2e10);color:#ffe7a0;font-size:14px;font-weight:bold;cursor:pointer}
+.kfav.on{background:linear-gradient(#f2c94c,#b8891e);color:#2a1d04;border-color:#ffe7a0}
+.kfavnote{margin:4px 0 6px;padding:6px 8px;border-radius:8px;background:rgba(246,201,74,.14);border:1px solid rgba(246,201,74,.4);color:#ffe7a0;font-size:12px;line-height:1.35}
+#kgFavBtn{background:linear-gradient(#f2c94c,#b8891e)!important;color:#2a1d04}
+#banner{position:fixed;left:50%;top:24%;transform:translate(-50%,-10px);z-index:9;pointer-events:none;text-align:center;opacity:0;padding:12px 22px;border-radius:14px;background:rgba(14,20,38,.82);border:1px solid rgba(207,217,238,.35);box-shadow:0 8px 30px rgba(0,0,0,.45);max-width:86vw;font-family:Georgia,serif;color:#f2e6c8}
+#banner b{display:block;font-size:clamp(20px,6vw,30px);letter-spacing:.04em}
+#banner span{display:block;margin-top:4px;font-size:14px;opacity:.85}
+#banner.gold{border-color:#f6c94a;box-shadow:0 0 30px rgba(246,201,74,.45)}
+#banner.gold b{color:#f6d77a;text-shadow:0 0 14px rgba(246,215,122,.6)}
+#banner.show{animation:bnIn 3.8s ease forwards}
+@keyframes bnIn{0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}10%{opacity:1;transform:translate(-50%,0) scale(1.04)}16%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
 #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#0e1836;z-index:10;color:#f2e6c8;font-family:Georgia,serif;transition:opacity .4s;overflow:hidden}
 #loading.out{opacity:0}
 #ldCv{position:absolute;inset:0;width:100%;height:100%}
@@ -160,7 +171,8 @@ body.touchui:not(.topOpen) .top>*:not(.title):not(.moreBox):not(.bookBox):not(.s
 body.touchui #hpanel{top:58px;left:8px;width:min(330px,calc(100vw - 16px));max-height:calc(100vh - 150px)}
 body.touchui.topOpen .top .spacer{display:none}
 body.touchui .hint{display:none}
-body.touchui #events{top:58px;width:min(260px,70vw);font-size:12px}
+body.touchui #events{top:58px;width:min(215px,58vw);gap:4px}
+body.touchui .ev{font-size:10.5px;line-height:1.3;padding:4px 8px;border-left-width:3px}
 body.touchui.topOpen #events{display:none}
 body.touchui .panel{top:58px;right:8px;width:min(250px,calc(100vw - 16px));max-height:calc(100vh - 190px)}
 body.touchui .bar{left:8px;right:8px;bottom:8px;transform:none;max-width:none}
@@ -241,11 +253,16 @@ body.touchui .panel{top:calc(58px + var(--sat));right:calc(8px + var(--sar))}
 body.touchui #hpanel,body.touchui #spanel,body.touchui .cpanel{top:calc(58px + var(--sat));left:calc(8px + var(--sal))}
 body.touchui #favBar{left:calc(8px + var(--sal));bottom:calc(70px + var(--sab))}
 body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
+
+/* barra de cima no celular estreito: cabe o botão 👑 do reino protegido */
+@media (max-width:440px){ body.touchui .top .title{padding:6px 9px;font-size:15px} body.touchui .bookBox button{min-width:38px!important;padding:4px 5px} body.touchui.hasFav .mtxt{display:none} }
+body.touchui.kOpen #events{display:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="light"></div>
+<div id="banner"></div>
 <div id="loading"><div class="ldTitle">GÊNESE</div></div>
 
 <div id="menu" class="hidden">
@@ -299,8 +316,8 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 
 <div class="top">
   <div class="box title">GÊNESE <small>simulador de mundo</small></div>
-  <div class="box speed bookBox"><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="musBtn" title="Ligar ou desligar a música">🎵</button><button id="sndBtn" title="Ligar ou desligar os efeitos sonoros">🔇</button></div>
-  <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️ Opções</button></div>
+  <div class="box speed bookBox"><button id="kgFavBtn" class="hidden" title="Ir para o reino que você protege">👑</button><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="musBtn" title="Ligar ou desligar a música">🎵</button><button id="sndBtn" title="Ligar ou desligar os efeitos sonoros">🔇</button></div>
+  <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️<span class="mtxt"> Opções</span></button></div>
   <div class="box speed" id="speed">
     <button data-s="0" title="Pausar (Espaço)">⏸ Pausa</button>
     <button data-s="1" class="on">1x</button>
@@ -350,6 +367,7 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 
 <div class="box panel hidden" id="kpanel">
   <div class="ph"><div class="kflag" id="kFlag"></div><div><div class="kname" id="kName"></div><div class="muted" id="kSub"></div></div><button id="kClose" title="Fechar">✕</button></div>
+  <button id="kFav" class="kfav">👑 Proteger este reino</button>
   <div id="kBody"></div>
 </div>
 <div id="events"></div>
@@ -1018,7 +1036,7 @@ function coolLava(i){ setType(i,ROCK); const x=i%W, y=(i/W)|0; for(let k=0;k<3;k
 function tick(){
   ticks++;
   if (weapons.length) weaponsTick();
-  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
+  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); revoltsYear(); empireYear(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
   eraTick();
   for (let k=burning.length-1;k>=0;k--){
     const i=burning[k];
@@ -1164,6 +1182,8 @@ const SND=(()=>{
   function voice(dur){ voices++; setTimeout(()=>voices--, dur*1000+50); }
   function env(g,t,a,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec); }
   function noise(t,dur,type,freq,peak,a,q){ const n=ac.createBufferSource(); n.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; if (q) f.Q.value=q; const g=ac.createGain(); env(g,t,a||0.005,peak,dur); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+(a||0.005)+dur+0.25); return f; }
+  // ruído com filtro passa-baixa que vai fechando (som de algo grande se afastando)
+  function sweep(t,dur,f0,f1,peak,a){ const n=ac.createBufferSource(); n.buffer=noiseBuf; n.loop=true; const f=ac.createBiquadFilter(); f.type='lowpass'; f.Q.value=0.7; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+a+dur); const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.setTargetAtTime(0.0001,t+a,dur/3.2); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+a+dur*1.6); }
   function tone(t,type,f0,f1,dur,peak,a,filt){ const o=ac.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if (f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=ac.createGain(); env(g,t,a||0.01,peak,dur); let node=o; if (filt){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filt; o.connect(f); node=f; } node.connect(g); g.connect(master); o.start(t); o.stop(t+(a||0.01)+dur+0.25); return o; }
   function vib(o,t,rate,depth,dur){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=rate; lg.gain.value=depth; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.5); }
   // ===== MÚSICA: acordes lentos e filtrados, arpejo suave e melodia pentatônica (estilo clássico calmo) =====
@@ -1225,7 +1245,13 @@ const SND=(()=>{
   document.addEventListener('visibilitychange',()=>{ if (!ac) return; if (document.hidden) ac.suspend(); else if (on||mus) ac.resume(); });
 
   const A={
-    thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime; voice(2.2); noise(t,0.12,'highpass',1800,0.9,0.002); noise(t+0.03,1.9,'lowpass',260,1.1,0.05); noise(t+0.25,1.2,'lowpass',120,0.9,0.1); },
+    // trovão em camadas: estalo do raio, estrondo (médios, que o alto-falante do celular toca) e ronco que rola e some
+    thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime, R=Math.random; voice(4);
+      for (let k=0;k<5;k++) noise(t+k*0.035+R()*0.02,0.05+R()*0.05,'bandpass',2600+R()*2200,0.55-k*0.07,0.001,1.2);   // estalos
+      sweep(t+0.04,2.2,1600,320,1.1,0.01);                                                                     // estrondo
+      let tt=t+0.35; for (let k=0;k<5;k++){ const p=0.75*Math.pow(0.72,k)*(0.8+R()*0.4); sweep(tt,0.9+R()*0.8,1000+R()*400,300,p,0.08+R()*0.1); tt+=0.35+R()*0.45; }  // ronco
+      tone(t+0.05,'sine',70,32,1.8,0.7,0.02);                                                                   // grave (fone de ouvido)
+    },
     boom(){ if (!ok('boom',0.3)) return; const t=ac.currentTime; voice(1.6); tone(t,'sine',90,30,1.0,0.9,0.005); noise(t,1.4,'lowpass',400,1,0.005); },
     quake(){ if (!ok('quake',0.8)) return; const t=ac.currentTime; voice(2.2); const o=tone(t,'sawtooth',42,30,2,0.5,0.2,120); vib(o,t,7,6,2); noise(t,2,'lowpass',140,1,0.2); },
     build(){ if (!ok('build',0.3)) return; const t=ac.currentTime; voice(0.5); for (let k=0;k<2;k++){ tone(t+k*0.16,'triangle',230,120,0.12,0.5,0.002); noise(t+k*0.16,0.05,'bandpass',2200,0.35,0.001,2); } },
@@ -1468,6 +1494,7 @@ const CHAL=[
   {id:'populoso',t:'Mundo cheio',d:'300 pessoas vivendo ao mesmo tempo.',p:()=>[pop.human||0,300]},
   {id:'criador',t:'Mãos do criador',d:'Use as três sementes de bioma: Relva, Savana e Pântano.',p:()=>[['meadow','savanna','swamp'].filter(k=>chal.f['seed_'+k]).length,3]},
   {id:'guardiao',t:'Guardião de uma lenda',d:'Um herói que você marcou como ⭐ favorito vive até morrer de velhice.',p:()=>[chal.f.guardiao?1:0,1]},
+  {id:'dominio',t:'Império do Mundo',d:'O reino que você protege 👑 domina todas as vilas do mundo (pelo menos 4).',p:()=>[chal.f.dominio?1:0,1]},
   {id:'futuro',t:'Rumo ao futuro',d:'Um reino chega à Era Futurista.',p:()=>[Math.max(0,...kingdoms.map(k=>k.tech||0)),4]},
   {id:'antigo',t:'Mundo antigo',d:'Chegue ao ano 200.',p:()=>[year,200]},
 ];
@@ -2254,7 +2281,7 @@ function think(c){
       // ---- trabalho na vila ----
       if (c.carry){ goTo(c,(v.cx+0.5)*S+(rnd()-.5)*S,(v.cy+1.1)*S,'deposit'); return; }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
-      if (canBreed(c) && roomOrFood(v) && c.role!=='soldado' && rnd()<0.6){ const m=nearest(c,'human',14*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v&&o.role!=='soldado'); if (m){ c.state='reproduzindo'; c.target=m; m.state='reproduzindo'; m.target=c; return; } }
+      if (canBreed(c) && roomOrFood(v) && c.role!=='soldado' && rnd()<(v.kingdom.fav?0.9:0.6)){ const m=nearest(c,'human',14*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v&&o.role!=='soldado'); if (m){ c.state='reproduzindo'; c.target=m; m.state='reproduzindo'; m.target=c; return; } }
       if (c.age>=12){
         if (v.plan && builders(v)<2 && c.role!=='soldado'){ const p=v.plan; goTo(c,(p.i%W+0.5)*S,(((p.i/W)|0)+1)*S,'construir'); return; }
         if (c.prof && !c.role && profWork(c,v)) return;
@@ -2289,6 +2316,7 @@ function think(c){
         const ci=cellOf(x,y); if (ci>=0 && type[ci]>1 && type[ci]!==LAVA) goTo(c,x,y,'explorar');
         return;
       }
+      { const ov=vById.get(owner[cellOf(c.x,c.y)]); if (ov && ov.alive && ov.kingdom.fav && (ov.kingdom.race||undefined)===c.race){ c.village=ov; c.job=null; return; } }
       let nv=null, nd=12*S;
       for (const tv of villages){ const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<nd && tv.pop<tv.cap+3 && (tv.kingdom.race||undefined)===c.race){ nd=d; nv=tv; } }
       if (nv){ c.village=nv; c.job=null; return; }
@@ -2312,7 +2340,7 @@ function attack(a,b){
   }
   const KA=KINDS[a.kind];
   const dmg = KA.dmg ? KA.dmg : a.kind==='wolf'?16 : a.race==='orc'?(a.role==='soldado'?22:15) : a.role==='soldado'?(a.maxHp>100?24:17) : a.role==='policial'?14 : 10;
-  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(a.lw?1.35:1); b._hitBy=a.id;
+  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(KGa&&KGa.fav?1.25:1)*(a.lw?1.35:1); b._hitBy=a.id;
   if (tla>=2 && (a.role==='soldado'||a.role==='policial') && dist(a,b)>8*U) shots.push({x1:a.x+a.facing*4,y1:a.y-8,x2:b.x,y2:b.y-6,t:time,k:tla});
   hurt(b, dmg2, a.kind!=='human'?'atacado '+(KA.fem?'pela ':'pelo ')+KA.label.toLowerCase()+' '+a.name:(a.role==='soldado'?'morto em batalha por ':'morto por ')+a.name);
   if (!b.alive){ a.kills++; winFight(a); if (a.kills>=5 && !hasT(a,'veterano')){ addTrait(a,'veterano'); if (a.kind==='human') logEvent('🎖️ '+a.name+' venceu 5 lutas e virou veterano!', '#e8c66a'); }
@@ -2498,7 +2526,7 @@ function updateCreature(c,dt){
       const b=c.tb; if (!b||b.dead){ c.state='vagando'; c.think=0.05; break; }
       const bx=(b.x+0.5)*S, by=(b.y+1.05)*S;
       if (Math.hypot(c.x-bx,c.y-by)>8*U) moveToward(c,bx,by,K.speed,dt);
-      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
+      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1)*(b.v.capital?0.6:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
       break; }
     case 'reproduzindo':
       if (!t||!canBreed(t)||!canBreed(c)){ c.state='vagando'; c.wanderSet=false; break; }
@@ -2589,6 +2617,7 @@ function drawCreatures(dt,x0,y0,x1,y1){
   for (const r of ruins) if ((r.x+0.5)*S>vx0-S && (r.x+0.5)*S<vx1+S && (r.y+1)*S>vy0 && r.y*S<vy1+S) list.push([(r.y+0.92)*S-0.01,{ruin:r}]);
   list.sort((a,b)=>a[0]-b[0]);
   if (selectedVillage && selectedVillage.alive){ const v=selectedVillage; ctx.strokeStyle='rgba(255,215,110,0.9)'; ctx.lineWidth=1.5/zoom+0.6; ctx.beginPath(); ctx.ellipse((v.cx+0.5)*S,(v.cy+0.92)*S,13,5,0,0,7); ctx.stroke(); }
+  drawWalls();
   for (const c of corpses){ ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(Math.PI/2*(c.facing||1)*(1-c.fade)*0.9); ctx.translate(-c.x,-c.y); drawCreature(c,c.fade*0.9); ctx.restore(); }
   if (selected && selected.alive && selected.kind!=='dragon'){
     ctx.strokeStyle='rgba(255,215,110,0.95)'; ctx.lineWidth=1.4/zoom+0.6;
@@ -2734,6 +2763,28 @@ const BSPR_ORC={
 };
 function glowTex(rgb){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba('+rgb+',1)'); gr.addColorStop(0.35,'rgba('+rgb+',.45)'); gr.addColorStop(1,'rgba('+rgb+',0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return c; }
 FX.magicGlow=glowTex('170,120,255'); FX.greenGlow=glowTex('120,255,80'); FX.healGlow=glowTex('120,255,140');
+BSPR.castle=mk4(36,40,18,39,g=>{
+  const st=lg(g,0,0,36,0,'#e2dbcf','#7a7369'), sh='rgba(0,0,0,.2)';
+  // muralha da frente
+  g.fillStyle=st; g.fillRect(4,25,28,14); for (let x=4;x<31;x+=3) g.fillRect(x,23.2,1.9,1.9);
+  for (let y=27;y<39;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[4,y,32,y]]);
+  // torre central
+  g.fillStyle=st; g.fillRect(11,9,14,30); for (let x=11;x<24.5;x+=2.8) g.fillRect(x,6.8,1.8,2.3);
+  for (let y=11;y<39;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[11,y,25,y]]);
+  g.fillStyle=sh; g.fillRect(21,9,4,30);
+  // torres dos lados com telhado em ponta
+  for (const tx of [0,28]){ g.fillStyle=st; g.fillRect(tx,14,8,25); for (let y=16;y<39;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[tx,y,tx+8,y]]);
+    g.fillStyle=sh; g.fillRect(tx+5.5,14,2.5,25);
+    g.fillStyle=lg(g,tx,4,tx+8,14,'#6f86a8','#2f3d55'); poly(g,[tx-1,14.6,tx+4,3,tx+9,14.6]);
+    g.fillStyle='rgba(0,0,0,.25)'; poly(g,[tx+4,3,tx+9,14.6,tx+5.5,14.6]);
+    g.fillStyle='#2b2320'; g.fillRect(tx+3.2,19,1.6,3); g.fillRect(tx+3.2,27,1.6,3); }
+  // telhado da torre central
+  g.fillStyle=lg(g,14,0,22,8,'#7d95b8','#34445e'); poly(g,[13.5,7.2,18,0.4,22.5,7.2]);
+  // portão e janelas
+  g.fillStyle='#2b2320'; g.fillRect(15,31,6,8); g.beginPath(); g.arc(18,31,3,Math.PI,0); g.fill();
+  lines(g,'#6b5a3a',0.35,[[16.2,29,16.2,39],[18,28.2,18,39],[19.8,29,19.8,39]]);
+  g.fillStyle='#ffdf8f'; g.fillRect(14,14,2,3); g.fillRect(20,14,2,3); g.fillRect(17.2,20,1.6,3);
+});
 BSPR.forge=mk4(22,18,11,17,g=>{
   g.fillStyle=lg(g,2,8,20,17,'#b9b1a4','#6e675d'); g.fillRect(2,8,18,9);
   for (let y=10;y<17;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[2,y,20,y]]);
@@ -2848,7 +2899,7 @@ const FLAME=FX.flame;
 // ================== CIVILIZAÇÕES: REINOS E VILAS ==================
 const KCOLORS=['#e0483a','#3a7bd5','#f2c230','#9b4fd1','#2fb39a','#f07a2a','#e85d9e','#7da83a','#f4f4f0','#30343c'];
 const BDEF={
-  fire:{hp:80,cap:0,label:'Fogueira'}, hall:{hp:220,cap:4,label:'Casa grande'}, keep:{hp:420,cap:6,label:'Fortaleza'},
+  fire:{hp:80,cap:0,label:'Fogueira'}, hall:{hp:220,cap:4,label:'Casa grande'}, keep:{hp:420,cap:6,label:'Fortaleza'}, castle:{hp:750,cap:10,label:'Castelo da capital'},
   tent:{hp:30,cap:2,label:'Tenda'}, house:{hp:70,cap:4,label:'Casa de madeira'}, stonehouse:{hp:140,cap:6,label:'Casa de pedra'},
   farm:{hp:25,cap:0,label:'Plantação de trigo'}, barracks:{hp:180,cap:2,label:'Quartel'},
   forge:{hp:150,cap:0,label:'Forja'}, factory:{hp:260,cap:0,label:'Fábrica'}, tower:{hp:260,cap:1,label:'Torre do Mago'}, port:{hp:130,cap:0,label:'Porto'},
@@ -2861,16 +2912,18 @@ function techTick(){
   for (const KG of kingdoms){ if (!KG.alive) continue;
     const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (!vs.length) continue;
     let g=0, city=false; for (const v of vs){ g+=v.pop*0.02+v.level*0.04; if (v.level>=3) city=true; for (const b of v.buildings){ if (b.type==='forge') g+=0.08; else if (b.type==='tower') g+=0.12; else if (b.type==='factory') g+=0.15; } }
-    KG.know=(KG.know||0)+g*(KG.race==='orc'?0.7:1)*(LAWS.tecnologia===false?0:1);
+    KG.know=(KG.know||0)+g*1.3*(KG.fav?1.5:1)*(KG.race==='orc'?0.7:1)*(LAWS.tecnologia===false?0:1);
     let t=KG.tech||0;
     while (t<4 && KG.know>=TECH[t+1].need && (t+1<2 || city)) t++;
     if (t===0 && city) t=1;
-    if (t>(KG.tech||0)){ KG.tech=t; logEvent(TECH[t].ico+' O '+KG.name+' '+TECH_MSG[t]+'!', KG.color); for (const v of vs) rebuildRoads(v); }
+    if (t>(KG.tech||0)){ KG.tech=t; logEvent(TECH[t].ico+' O '+KG.name+' '+TECH_MSG[t]+'!', KG.color); for (const v of vs){ rebuildRoads(v); celebrate(v); }
+      if (gameStarted) showBanner(TECH[t].ico+' Era '+TECH[t].n, 'O '+KG.name+' entrou em uma nova era', KG.fav); }
   }
 }
 const RADIUS_BY_LEVEL=[0,5,7,9];
+const MAX_VILLAGES=Math.max(18,Math.round(W*H/1250));
 // raio do território: nível + população + idade da vila
-function vRad(v){ return RADIUS_BY_LEVEL[Math.min(3,v.level)]+Math.min(6,Math.floor(v.pop/10))+Math.min(3,Math.floor((year-(v.born||year))/25)); }
+function vRad(v){ return RADIUS_BY_LEVEL[Math.min(3,v.level)]+(v.capital?2:0)+Math.min(6,Math.floor(v.pop/10))+Math.min(3,Math.floor((year-(v.born||year))/25)); }
 const LEVEL_TXT=['','Nível 1 · acampamento','Nível 2 · vila','Nível 3 · cidade'];
 let kingdoms=[], villages=[], buildings=[], nextKid=1, nextVid=1, selectedVillage=null;
 const vById=new Map();
@@ -2894,7 +2947,13 @@ function canFound(c){
   if (land<40) return false;
   return findCell(c,t=>t===FOREST,7)>=0;
 }
-function roomOrFood(v){ return v.pop<v.cap || (v.food>=v.pop*1.5 && v.pop<v.cap+12); }
+function roomOrFood(v){ return v.pop<v.cap || (v.food>=v.pop*1.5 && v.pop<v.cap+(v.kingdom.fav?20:12)); }
+function newKingdom(race,vname,founder){
+  const color=KCOLORS.find(col=>!kingdoms.some(k=>k.color===col)) || KCOLORS[(rnd()*KCOLORS.length)|0];
+  const KG={id:nextKid++, race, name:(race==='orc'?'Clã ':'Reino de ')+vname, color, rgb:hexRgb(color), rel:{}, wars:new Set(), warYears:{}, aggr:0.5+rnd(), alive:true, founded:year, founder};
+  for (const o of kingdoms){ KG.rel[o.id]=o.race!==KG.race?-60:25+rnd()*20; o.rel[KG.id]=KG.rel[o.id]; }
+  kingdoms.push(KG); return KG;
+}
 function foundVillage(c){
   const i=cellOf(c.x,c.y), cx=i%W, cy=(i/W)|0;
   const home=c.homeK && c.homeK.alive ? c.homeK : null; c.homeK=null;
@@ -2909,12 +2968,8 @@ function foundVillage(c){
     logEvent('🏘️ Colonos do '+home.name+' fundaram a nova vila de '+vn, home.color);
     return;
   }
-  const color=KCOLORS.find(col=>!kingdoms.some(k=>k.color===col)) || KCOLORS[(rnd()*KCOLORS.length)|0];
   let vname; for (let k=0;k<20;k++){ vname=c.race==='orc'?orcName().split(' ')[0]:villageName(); if (!villages.some(o=>o.name===vname)&&!kingdoms.some(o=>o.name.endsWith(' '+vname))) break; }
-  const isOrc=c.race==='orc';
-  const KG={id:nextKid++, race:c.race, name:(isOrc?'Clã ':'Reino de ')+vname, color, rgb:hexRgb(color), rel:{}, wars:new Set(), warYears:{}, aggr:0.5+rnd(), alive:true, founded:year, founder:c.name};
-  for (const o of kingdoms){ KG.rel[o.id]=o.race!==KG.race?-60:25+rnd()*20; o.rel[KG.id]=KG.rel[o.id]; }
-  kingdoms.push(KG);
+  const KG=newKingdom(c.race,vname,c.name), color=KG.color;
   const v={id:nextVid++, born:year, name:vname, kingdom:KG, cx, cy, level:1, wood:4, stone:0, food:8, buildings:[], plan:null, pop:0, cap:0, alive:true, army:null, roads:[]};
   villages.push(v); vById.set(v.id,v);
   recomputeTerritory();
@@ -2956,7 +3011,7 @@ function destroyBuilding(b,byK){
 }
 function conquer(v,KG){
   const old=v.kingdom;
-  v.kingdom=KG; v.level=Math.max(1,v.level-1); v.army=null; v.plan=null;
+  v.kingdom=KG; v.level=Math.max(1,v.level-1); v.army=null; v.plan=null; v.capital=false;
   v.center=addBuilding(v,CENTER_BY_LEVEL[v.level],v.cy*W+v.cx); v.center.hp*=0.6;
   for (const c of creatures) if (c.village===v){ c.role=null; c.maxHp=baseHp(c); c.hp=Math.min(c.hp,c.maxHp); c.state='vagando'; }
   logEvent(`🏰 O ${KG.name} conquistou ${v.name}!`, KG.color);
@@ -3011,6 +3066,7 @@ function checkKingdom(KG){
   KG.alive=false; kingdoms.splice(kingdoms.indexOf(KG),1);
   for (const o of kingdoms){ o.wars.delete(KG.id); delete o.rel[KG.id]; }
   logEvent(`💀 O ${KG.name} chegou ao fim`, '#aaa');
+  if (KG.fav && gameStarted) showBanner('💔 O '+KG.name+' caiu', 'Escolha outro reino para proteger', false, 5000);
 }
 function recomputeTerritory(){
   owner.fill(0);
@@ -3070,6 +3126,63 @@ function levelUp(v){
   recomputeTerritory(); rebuildRoads(v);
   for (let q=0;q<20;q++) spawn('spark',(v.cx+0.5)*S+(rnd()-.5)*S*2,(v.cy+0.5)*S+(rnd()-.5)*S*2,{vy:-40*U});
   logEvent(`⬆️ ${v.name} (${v.kingdom.name}) ${v.kingdom.race==='orc'?(v.level===2?'virou um acampamento de guerra':'virou uma fortaleza orc'):'virou '+['','acampamento','vila','cidade'][v.level]}!`, v.kingdom.color);
+}
+function celebrate(v){ for (let q=0;q<18;q++) spawn('spark',(v.cx+0.5)*S+(rnd()-.5)*S*3,(v.cy+0.5)*S+(rnd()-.5)*S*2,{vy:-45*U}); }
+function makeCapital(v){
+  v.capital=true; const c=v.center; if (c && !c.dead){ c.type='castle'; c.hp=c.maxHp=BDEF.castle.hp; }
+  recomputeTerritory(); rebuildRoads(v); celebrate(v); celebrate(v);
+  logEvent('👑 '+v.name+' virou a capital do '+v.kingdom.name+': um castelo com muralhas foi erguido!', v.kingdom.color);
+  if (gameStarted) showBanner('🏰 '+v.name+' virou capital', 'do '+v.kingdom.name, v.kingdom.fav);
+}
+// muralha baixa em volta do castelo da capital (desenhada no chão, antes das construções)
+function drawWalls(){
+  for (const v of villages){ if (!v.capital || !v.alive) continue;
+    const cx=(v.cx+0.5)*S, cy=(v.cy+0.75)*S, rx=2.6*S, ry=1.9*S, a0=Math.PI*0.62, a1=Math.PI*2.38;
+    ctx.lineCap='butt';
+    ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(cx,cy+1.6,rx,ry,0,a0,a1); ctx.stroke();
+    ctx.strokeStyle='#857d71'; ctx.lineWidth=3.4; ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,a0,a1); ctx.stroke();
+    ctx.strokeStyle='#c4bcae'; ctx.lineWidth=1.3; ctx.beginPath(); ctx.ellipse(cx,cy-1.4,rx,ry,0,a0,a1); ctx.stroke();
+    ctx.fillStyle='#c4bcae'; for (let a=a0;a<a1;a+=0.21){ ctx.fillRect(cx+Math.cos(a)*rx-0.6,cy-1.4+Math.sin(a)*ry-1.9,1.2,1.2); }
+    for (let k=0;k<7;k++){ const a=a0+(a1-a0)*k/6, tx=cx+Math.cos(a)*rx, ty=cy+Math.sin(a)*ry;
+      ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(tx-2.2,ty-0.4,5,2);
+      ctx.fillStyle='#9a9286'; ctx.fillRect(tx-2.2,ty-6,4.4,6.5); ctx.fillStyle='#c9c1b3'; ctx.fillRect(tx-2.2,ty-6,4.4,1.2);
+      ctx.fillStyle='#c9c1b3'; ctx.fillRect(tx-2.6,ty-7.2,1.3,1.3); ctx.fillRect(tx-0.65,ty-7.2,1.3,1.3); ctx.fillRect(tx+1.3,ty-7.2,1.3,1.3);
+      ctx.fillStyle='#3a3330'; ctx.fillRect(tx-0.4,ty-4,0.8,1.6); }
+  }
+}
+// coroa dourada sobre o centro das vilas do reino que você protege
+function drawCrown(x,y){
+  ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(x-3.6,y+0.6,7.6,1.2);
+  ctx.fillStyle='#f6c94a'; ctx.beginPath(); ctx.moveTo(x-3.8,y); ctx.lineTo(x-3.8,y-3.4); ctx.lineTo(x-1.9,y-1.6); ctx.lineTo(x,y-4.4); ctx.lineTo(x+1.9,y-1.6); ctx.lineTo(x+3.8,y-3.4); ctx.lineTo(x+3.8,y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#8a5a12'; ctx.lineWidth=0.45; ctx.stroke();
+  ctx.fillStyle='#e0483a'; ctx.fillRect(x-0.6,y-1.6,1.2,1.2); ctx.fillStyle='#fff3c4'; ctx.fillRect(x-3.2,y-1,6.4,0.5);
+}
+// ---- revoltas: reinos enormes podem perder vilas distantes ----
+function revoltsYear(){
+  for (const KG of [...kingdoms]){
+    const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (vs.length<6) continue;
+    if (rnd()>0.035*(vs.length-5)*(KG.fav?0.6:1)) continue;
+    const cap=vs.find(v=>v.capital)||vs.reduce((a,b)=>b.pop>a.pop?b:a);
+    let far=null, fd=30; for (const v of vs){ if (v===cap) continue; const d=Math.hypot(v.cx-cap.cx,v.cy-cap.cy); if (d>fd && v.pop>=6){ fd=d; far=v; } }
+    if (!far) continue;
+    const chief=creatures.find(c=>c.village===far&&c.alive&&c.age>=16&&c.role!=='bandido');
+    const NK=newKingdom(KG.race,far.name,chief?chief.name:far.name); NK.tech=KG.tech||0; NK.know=(KG.know||0)*0.8;
+    far.kingdom=NK; far.army=null; far.capital=false; for (const o of villages) if (o.army===far) o.army=null;
+    NK.rel[KG.id]=KG.rel[NK.id]=-40;
+    logEvent('🔥 '+far.name+' se revoltou contra o '+KG.name+' e virou o '+NK.name+'!', NK.color);
+    if (KG.fav && gameStarted) showBanner('🔥 Revolta em '+far.name, 'uma vila se separou do seu reino', false);
+    if (LAWS.guerras) declareWar(NK,KG);
+    recomputeTerritory();
+  }
+}
+// ---- vitória: o reino protegido domina o mundo ----
+function empireYear(){
+  const F=kingdoms.find(k=>k.fav&&k.alive); if (!F || F.won) return;
+  const mine=villages.filter(v=>v.kingdom===F).length;
+  if (mine>=4 && mine===villages.length){ F.won=year; chalFlag('dominio');
+    logEvent('👑 O '+F.name+' dominou o mundo inteiro! Império do Mundo no ano '+year,'#ffd36b');
+    for (const v of villages) celebrate(v);
+    if (gameStarted) showBanner('👑 IMPÉRIO DO MUNDO', 'O '+F.name+' dominou todas as vilas no ano '+year, true, 7000); }
 }
 function builders(v){ let n=0; for (const c of creatures) if (c.village===v && c.alive && ((c.state==='indo'&&c.task==='construir')||c.state==='construindo')) n++; return n; }
 function pickJob(v){
@@ -3294,12 +3407,13 @@ function planVillage(v){
   if (v.buildings.some(b=>b.type==='factory')){ v.wood+=0.12; v.stone+=0.12; }
   if (v.level===1 && v.pop>=5 && v.wood>=12){ v.wood-=12; levelUp(v); }
   else if (v.level===2 && v.pop>=8 && v.wood>=15 && v.stone>=15){ v.wood-=15; v.stone-=15; levelUp(v); }
+  else if (v.level===3 && !v.capital && v.kingdom.race!=='orc' && (v.kingdom.tech||0)>=1 && v.pop>=14 && v.stone>=25 && v.wood>=15 && !villages.some(o=>o.capital&&o.kingdom===v.kingdom)){ v.stone-=25; v.wood-=15; makeCapital(v); }
   const KG=v.kingdom, atWar=KG.wars.size>0;
   const adults=creatures.filter(c=>c.village===v&&c.alive&&c.age>=14);
   const hasBarracks=v.buildings.some(b=>b.type==='barracks');
   const want=atWar?Math.max(0,Math.min(adults.length-2,Math.max(2,Math.ceil(adults.length*(KG.race==='orc'?0.6:(hasBarracks||[...KG.wars].some(id=>kingdoms.find(k=>k.id===id)?.race==='orc'))?0.55:0.4))))):0;
   const sol=adults.filter(c=>c.role==='soldado');
-  while (sol.length<want){ const c=adults.find(c=>!c.role&&!c.prof&&c.state!=='preso'); if(!c) break; c.role='soldado'; c.carry=null; c.state='vagando'; if (hasBarracks){ c.maxHp=baseHp(c)+50; c.hp=Math.min(c.maxHp,c.hp+30); } sol.push(c); }
+  while (sol.length<want){ const c=adults.find(c=>!c.role&&!c.prof&&c.state!=='preso'); if(!c) break; c.role='soldado'; c.carry=null; c.state='vagando'; if (hasBarracks){ c.maxHp=baseHp(c)+50; c.hp=Math.min(c.maxHp,c.hp+30); } if (KG.fav){ c.maxHp+=25; c.hp+=25; } sol.push(c); }
   while (sol.length>want && sol.length){ const c=sol.pop(); c.role=null; c.maxHp=baseHp(c); c.hp=Math.min(c.hp,c.maxHp); c.state='vagando'; }
   {
     const pols=adults.filter(c=>c.role==='policial');
@@ -3323,7 +3437,7 @@ function planVillage(v){
         if (tc>=0 && tc!==hc && !sol.some(c=>c.onBoat||c.boardBoat)){ const ct=findCoastNear(tb,v.army); if (ct){ ct.tv=v.army; boardBoat(tb,sol.filter(c=>c.state!=='preso').slice(0,6),'tropas',ct); } } } }
   } else v.army=null;
   if (v.pop===0){ v.empty=(v.empty||0)+1; if (v.empty>=8){ fallVillage(v); return; } } else v.empty=0;
-  if (v.pop>=(v.level>=3?22:20) && villages.length<18 && rnd()<0.14){
+  if (v.pop>=(v.level>=3?18:16) && villages.length<MAX_VILLAGES && rnd()<0.2){
     const go=creatures.filter(c=>c.village===v&&c.alive&&c.age>=16&&c.role!=='soldado').slice(0,5);
     const tb=go.length>=4 && freeTransport(v); let isl=null;
     if (tb && rnd()<0.7) isl=findIsland(tb);
@@ -3332,6 +3446,8 @@ function planVillage(v){
     else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.homeK=v.kingdom; c.village=null; c.job=null; c.carry=null; c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
       logEvent(`🧭 Um grupo saiu de ${v.name} para fundar uma nova vila`, v.kingdom.color); }
   }
+  // famílias: com casa e comida sobrando, um casal da vila pode ter um filho em casa
+  if (v.pop>=2 && roomOrFood(v) && v.food>=v.pop && rnd()<(KG.fav?0.2:0.12)*(KG.race==='orc'?0.8:1)){ const f=adults.find(c=>c.sex==='F'&&canBreed(c)&&c.role!=='soldado'); const m=f&&adults.find(c=>c.sex!=='F'&&canBreed(c)); if (f&&m) breed(f,m); }
   assignProfs(v,adults);
   const saving=(v.level===1&&v.pop>=5&&v.wood<12)||(v.level===2&&v.pop>=8&&(v.wood<15||v.stone<15));
   if (!v.plan){
@@ -3359,7 +3475,7 @@ function planVillage(v){
   }
 }
 function declareWar(A,B){ if (!LAWS.guerras) return; A.wars.add(B.id); B.wars.add(A.id); A.warYears[B.id]=B.warYears[A.id]=0; logEvent(`⚔️ O ${A.name} declarou guerra ao ${B.name}!`, '#ff6a5a'); }
-function makePeace(A,B){ A.wars.delete(B.id); B.wars.delete(A.id); logEvent(`🕊️ ${A.name} e ${B.name} fizeram as pazes`, '#9fe0a0'); }
+function makePeace(A,B){ A.wars.delete(B.id); B.wars.delete(A.id); A.truce=A.truce||{}; B.truce=B.truce||{}; A.truce[B.id]=B.truce[A.id]=year+10+((rnd()*10)|0); logEvent(`🕊️ ${A.name} e ${B.name} fizeram as pazes`, '#9fe0a0'); }
 function diplomacy(){
   for (let a=0;a<kingdoms.length;a++) for (let b=a+1;b<kingdoms.length;b++){
     const A=kingdoms[a], B=kingdoms[b];
@@ -3370,14 +3486,15 @@ function diplomacy(){
     if (A.wars.has(B.id)){
       A.warYears[B.id]=(A.warYears[B.id]||0)+1;
       const weak=Math.min(popA,popB)<5;
-      if (!mixed && (A.warYears[B.id]>=5 && rnd()<0.25) || !mixed && (weak && A.warYears[B.id]>=2 && rnd()<0.5)){ makePeace(A,B); r=35; }
+      const wy=A.warYears[B.id];
+      if (!mixed && (wy>=4 && rnd()<0.2+0.08*(wy-4)) || !mixed && (weak && wy>=2 && rnd()<0.5)){ makePeace(A,B); r=35; }
     } else {
       if (mixed){ const pO=A.race==='orc'?popA:popB, pH=A.race==='orc'?popB:popA; if (LAWS.guerras && d<70 && pO>=8 && pH>=6 && year-A.founded>=5 && year-B.founded>=5){ A.wars.add(B.id); B.wars.add(A.id); A.warYears[B.id]=B.warYears[A.id]=0;
           const O=A.race==='orc'?A:B, Hm=O===A?B:A; logEvent(`👹 O ${O.name} partiu para atacar o ${Hm.name}!`, '#7aa04e'); }
         A.rel[B.id]=B.rel[A.id]=-60; continue; }
       const grown=popA>=8 && popB>=8 && year-A.founded>=6 && year-B.founded>=6;
       r += (d<55 ? -(2+rnd()*8)*(A.aggr+B.aggr)/2 : -rnd()*2) + rnd()*3 - eraMix.sombria*rnd()*4;
-      if (!grown) r=Math.max(r,5);
+      if (!grown || (A.truce&&A.truce[B.id]>year)) r=Math.max(r,5);   // trégua: alguns anos sem guerra depois da paz
       if (r<0) declareWar(A,B);
     }
     A.rel[B.id]=B.rel[A.id]=r;
@@ -4092,9 +4209,11 @@ function drawBuilding(b){
     if (b.type==='tent') flag(x,y-11.5,4,col,b.y);
     if (b.type==='hall') flag(x,y-16.5,7,col,b.x);
     if (b.type==='keep') flag(x,y-26,8,col,b.x);
+    if (b.type==='castle'){ flag(x-14,y-36,5,col,b.x); flag(x+14,y-36,5,col,b.y); flag(x,y-38.5,6,col,b.x+2); }
     }
     if (b.type==='barracks' && !orc){ ctx.fillStyle=col; ell(ctx,x,y-4.5,2.1,2.1); ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=0.4; ctx.stroke(); flag(x+9,y-9,6,col,b.y); }
   }
+  if (b===b.v.center && b.v.kingdom.fav) drawCrown(x,y-(b.type==='fire'?20:(BSPR[b.type]?BSPR[b.type].fy:14))-5+Math.sin(time*2.5+b.x)*0.8);
   if (b.hp<b.maxHp*0.98 && b.type!=='farm'){
     const w=12, hpw=Math.max(0,b.hp/b.maxHp)*w, top=y-(BSPR[b.type]?BSPR[b.type].fy:12)-3;
     ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(x-w/2-0.4,top-0.4,w+0.8,2.1); ctx.fillStyle=b.hp<b.maxHp*0.4?'#e0483a':'#7fd36a'; ctx.fillRect(x-w/2,top,hpw,1.3);
@@ -4165,11 +4284,14 @@ let events=[];
 let chron=[];
 const HIST_RE=/Desafio concluído|lendária|encontrou as ruínas|é o novo rei|é a nova rainha|novo Chefe Supremo|virou HERÓI|espera um sucessor|fundou o|fundaram a nova|declarou guerra|fizeram as pazes|conquistou|destruiu|destruída|saquearam|chegou ao fim|entrou na Era|Começou a Era|dragão chamado|dragão .* chegou|dragão .* acordou|foi derrotado|meteoro|MITHRIL|encontrou mithril|apareceu no mundo|lendário desbloqueado|virou cidade|virou uma fortaleza|terremoto|desembarcaram numa nova ilha|se uniram contra o dragão|primeir[oa] mag|primeiro xamã/;
 function addHistory(txt,color){ chron.push({y:year,txt,color:color||'#fff'}); if (chron.length>600) chron.splice(0,chron.length-600); if (!hpanelEl.classList.contains('hidden')) renderHistory(); }
-function logEvent(txt,color){ if (HIST_RE.test(txt)) addHistory(txt,color); events.unshift({txt,color:color||'#fff',t:performance.now()}); if (events.length>5) events.pop(); renderEvents(); }
+function logEvent(txt,color){ if (HIST_RE.test(txt)) addHistory(txt,color); events.unshift({txt,color:color||'#fff',t:performance.now()}); while (events.length>(isTouchUI()?3:5)) events.pop(); renderEvents(); }
+function isTouchUI(){ return document.body.classList.contains('touchui'); }
+// no celular as notícias ficam menos tempo na tela (todas as importantes seguem no livro de história)
+function evLife(){ return isTouchUI()?10000:16000; }
 function renderEvents(){
   const now=performance.now();
-  events=events.filter(e=>now-e.t<16000);
-  eventsEl.innerHTML=events.map(e=>`<div class="ev" style="border-left-color:${e.color};opacity:${Math.max(0.3,1-(now-e.t)/16000)}">${e.txt}</div>`).join('');
+  const life=evLife(); events=events.filter(e=>now-e.t<life);
+  eventsEl.innerHTML=events.map(e=>`<div class="ev" style="border-left-color:${e.color};opacity:${Math.max(0.3,1-(now-e.t)/life)}">${e.txt}</div>`).join('');
 }
 setInterval(renderEvents,2000);
 
@@ -4847,9 +4969,28 @@ const kpanelEl=document.getElementById('kpanel');
 document.getElementById('kClose').onclick=()=>selectVillage(null);
 function selectVillage(v){
   selectedVillage=v||null;
-  kpanelEl.classList.toggle('hidden',!selectedVillage);
+  kpanelEl.classList.toggle('hidden',!selectedVillage); document.body.classList.toggle('kOpen',!!selectedVillage);
   if (selectedVillage){ selected=null; follow=false; panelEl.classList.add('hidden'); updateKPanel(); }
 }
+function showBanner(t,sub,gold,ms){
+  const el=document.getElementById('banner'); el.innerHTML='<b>'+t+'</b>'+(sub?'<span>'+sub+'</span>':'');
+  el.className=''; void el.offsetWidth; el.style.animationDuration=(ms||3800)+'ms'; el.className='show'+(gold?' gold':''); clearTimeout(el._t); el._t=setTimeout(()=>{ el.className=''; },ms||3800);
+}
+function updateKgFavBtn(){ const F=kingdoms.find(k=>k.fav&&k.alive); document.getElementById('kgFavBtn').classList.toggle('hidden',!F||!gameStarted); document.body.classList.toggle('hasFav',!!F&&gameStarted); }
+setInterval(updateKgFavBtn,1000);
+document.getElementById('kFav').onclick=()=>{
+  const v=selectedVillage; if (!v||!v.alive) return; const KG=v.kingdom, was=!!KG.fav;
+  for (const k of kingdoms) k.fav=false;
+  if (!was){ KG.fav=true; logEvent('👑 Você agora protege o '+KG.name,'#ffd36b'); showBanner('👑 '+KG.name,'agora tem a sua proteção',true); flashHint('👑 Coloque humanos no território dele para fortalecê-lo'); for (const o of villages) if (o.kingdom===KG) celebrate(o); }
+  else logEvent('O '+KG.name+' não tem mais a sua proteção','#ccc');
+  updateKgFavBtn(); updateKPanel();
+};
+document.getElementById('kgFavBtn').onclick=()=>{
+  const F=kingdoms.find(k=>k.fav&&k.alive); if (!F) return;
+  const vs=villages.filter(v=>v.kingdom===F); if (!vs.length) return;
+  const v=vs.find(o=>o.capital)||vs.reduce((a,b)=>b.pop>a.pop?b:a);
+  zoom=Math.max(zoom,1.1); camX=(v.cx+0.5)*S-vw/zoom/2; camY=(v.cy+0.5)*S-vh/zoom/2; clampCam(); selectVillage(v);
+};
 function pickBuilding(wx,wy){
   for (const b of buildings){ const bx=(b.x+0.5)*S, by=(b.y+0.92)*S, h=b.type==='farm'?S:(BSPR[b.type]?BSPR[b.type].fy:14);
     if (Math.abs(wx-bx)<S*0.7 && wy<by+3 && wy>by-h) return b; }
@@ -4867,9 +5008,13 @@ function updateKPanel(){
   const counts={}; for (const b of v.buildings) counts[b.type]=(counts[b.type]||0)+1;
   document.getElementById('kFlag').style.background=KG.color;
   document.getElementById('kName').textContent=KG.name;
-  document.getElementById('kSub').textContent=(KG.race==='orc'?'Acampamento orc '+v.name+' · nível '+v.level:'Vila '+v.name+' · '+LEVEL_TXT[v.level]);
+  document.getElementById('kSub').textContent=(KG.race==='orc'?'Acampamento orc '+v.name+' · nível '+v.level:(v.capital?'👑 Capital ':'Vila ')+v.name+' · '+LEVEL_TXT[v.level]);
+  const fb=document.getElementById('kFav'); fb.textContent=KG.fav?'👑 Você protege este reino · tocar para deixar':'👑 Proteger este reino'; fb.classList.toggle('on',!!KG.fav);
+  const allV=villages.length||1;
   const row=(a,b)=>'<div class="stat"><span>'+a+'</span><b>'+b+'</b></div>';
   document.getElementById('kBody').innerHTML=
+    (KG.fav?'<div class="kfavnote">👑 Sob sua proteção: cresce mais rápido, aprende mais e luta melhor. Humanos que você colocar no território dele entram para o reino.</div>':'')+
+    row('Domínio do mundo',mine.length+' de '+villages.length+' vilas ('+Math.round(mine.length/allV*100)+'%)')+
     row('Fundado por',KG.founder+' (ano '+KG.founded+')')+
     row('Era da tecnologia',TECH[KG.tech||0].ico+' '+TECH[KG.tech||0].n+((KG.tech||0)<4?' · '+Math.floor(KG.know||0)+'/'+TECH[(KG.tech||0)+1].need+' conhecimento':''))+
     row('População da vila',v.pop+' · moradia p/ '+v.cap)+

@@ -17,6 +17,7 @@
 <body>
 <canvas id="c"></canvas>
 <div class="light"></div>
+<div id="banner"></div>
 <div id="loading"><div class="ldTitle">GÊNESE</div></div>
 
 <div id="menu" class="hidden">
@@ -70,8 +71,8 @@
 
 <div class="top">
   <div class="box title">GÊNESE <small>simulador de mundo</small></div>
-  <div class="box speed bookBox"><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="musBtn" title="Ligar ou desligar a música">🎵</button><button id="sndBtn" title="Ligar ou desligar os efeitos sonoros">🔇</button></div>
-  <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️ Opções</button></div>
+  <div class="box speed bookBox"><button id="kgFavBtn" class="hidden" title="Ir para o reino que você protege">👑</button><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="musBtn" title="Ligar ou desligar a música">🎵</button><button id="sndBtn" title="Ligar ou desligar os efeitos sonoros">🔇</button></div>
+  <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️<span class="mtxt"> Opções</span></button></div>
   <div class="box speed" id="speed">
     <button data-s="0" title="Pausar (Espaço)">⏸ Pausa</button>
     <button data-s="1" class="on">1x</button>
@@ -121,6 +122,7 @@
 
 <div class="box panel hidden" id="kpanel">
   <div class="ph"><div class="kflag" id="kFlag"></div><div><div class="kname" id="kName"></div><div class="muted" id="kSub"></div></div><button id="kClose" title="Fechar">✕</button></div>
+  <button id="kFav" class="kfav">👑 Proteger este reino</button>
   <div id="kBody"></div>
 </div>
 <div id="events"></div>

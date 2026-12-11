@@ -16,6 +16,8 @@ const SND=(()=>{
   function voice(dur){ voices++; setTimeout(()=>voices--, dur*1000+50); }
   function env(g,t,a,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec); }
   function noise(t,dur,type,freq,peak,a,q){ const n=ac.createBufferSource(); n.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; if (q) f.Q.value=q; const g=ac.createGain(); env(g,t,a||0.005,peak,dur); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+(a||0.005)+dur+0.25); return f; }
+  // ruído com filtro passa-baixa que vai fechando (som de algo grande se afastando)
+  function sweep(t,dur,f0,f1,peak,a){ const n=ac.createBufferSource(); n.buffer=noiseBuf; n.loop=true; const f=ac.createBiquadFilter(); f.type='lowpass'; f.Q.value=0.7; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+a+dur); const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.setTargetAtTime(0.0001,t+a,dur/3.2); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+a+dur*1.6); }
   function tone(t,type,f0,f1,dur,peak,a,filt){ const o=ac.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if (f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=ac.createGain(); env(g,t,a||0.01,peak,dur); let node=o; if (filt){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filt; o.connect(f); node=f; } node.connect(g); g.connect(master); o.start(t); o.stop(t+(a||0.01)+dur+0.25); return o; }
   function vib(o,t,rate,depth,dur){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=rate; lg.gain.value=depth; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.5); }
   // ===== MÚSICA: acordes lentos e filtrados, arpejo suave e melodia pentatônica (estilo clássico calmo) =====
@@ -77,7 +79,13 @@ const SND=(()=>{
   document.addEventListener('visibilitychange',()=>{ if (!ac) return; if (document.hidden) ac.suspend(); else if (on||mus) ac.resume(); });
 
   const A={
-    thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime; voice(2.2); noise(t,0.12,'highpass',1800,0.9,0.002); noise(t+0.03,1.9,'lowpass',260,1.1,0.05); noise(t+0.25,1.2,'lowpass',120,0.9,0.1); },
+    // trovão em camadas: estalo do raio, estrondo (médios, que o alto-falante do celular toca) e ronco que rola e some
+    thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime, R=Math.random; voice(4);
+      for (let k=0;k<5;k++) noise(t+k*0.035+R()*0.02,0.05+R()*0.05,'bandpass',2600+R()*2200,0.55-k*0.07,0.001,1.2);   // estalos
+      sweep(t+0.04,2.2,1600,320,1.1,0.01);                                                                     // estrondo
+      let tt=t+0.35; for (let k=0;k<5;k++){ const p=0.75*Math.pow(0.72,k)*(0.8+R()*0.4); sweep(tt,0.9+R()*0.8,1000+R()*400,300,p,0.08+R()*0.1); tt+=0.35+R()*0.45; }  // ronco
+      tone(t+0.05,'sine',70,32,1.8,0.7,0.02);                                                                   // grave (fone de ouvido)
+    },
     boom(){ if (!ok('boom',0.3)) return; const t=ac.currentTime; voice(1.6); tone(t,'sine',90,30,1.0,0.9,0.005); noise(t,1.4,'lowpass',400,1,0.005); },
     quake(){ if (!ok('quake',0.8)) return; const t=ac.currentTime; voice(2.2); const o=tone(t,'sawtooth',42,30,2,0.5,0.2,120); vib(o,t,7,6,2); noise(t,2,'lowpass',140,1,0.2); },
     build(){ if (!ok('build',0.3)) return; const t=ac.currentTime; voice(0.5); for (let k=0;k<2;k++){ tone(t+k*0.16,'triangle',230,120,0.12,0.5,0.002); noise(t+k*0.16,0.05,'bandpass',2200,0.35,0.001,2); } },

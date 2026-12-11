@@ -675,7 +675,7 @@ function think(c){
       // ---- trabalho na vila ----
       if (c.carry){ goTo(c,(v.cx+0.5)*S+(rnd()-.5)*S,(v.cy+1.1)*S,'deposit'); return; }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
-      if (canBreed(c) && roomOrFood(v) && c.role!=='soldado' && rnd()<0.6){ const m=nearest(c,'human',14*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v&&o.role!=='soldado'); if (m){ c.state='reproduzindo'; c.target=m; m.state='reproduzindo'; m.target=c; return; } }
+      if (canBreed(c) && roomOrFood(v) && c.role!=='soldado' && rnd()<(v.kingdom.fav?0.9:0.6)){ const m=nearest(c,'human',14*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v&&o.role!=='soldado'); if (m){ c.state='reproduzindo'; c.target=m; m.state='reproduzindo'; m.target=c; return; } }
       if (c.age>=12){
         if (v.plan && builders(v)<2 && c.role!=='soldado'){ const p=v.plan; goTo(c,(p.i%W+0.5)*S,(((p.i/W)|0)+1)*S,'construir'); return; }
         if (c.prof && !c.role && profWork(c,v)) return;
@@ -710,6 +710,7 @@ function think(c){
         const ci=cellOf(x,y); if (ci>=0 && type[ci]>1 && type[ci]!==LAVA) goTo(c,x,y,'explorar');
         return;
       }
+      { const ov=vById.get(owner[cellOf(c.x,c.y)]); if (ov && ov.alive && ov.kingdom.fav && (ov.kingdom.race||undefined)===c.race){ c.village=ov; c.job=null; return; } }
       let nv=null, nd=12*S;
       for (const tv of villages){ const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<nd && tv.pop<tv.cap+3 && (tv.kingdom.race||undefined)===c.race){ nd=d; nv=tv; } }
       if (nv){ c.village=nv; c.job=null; return; }
@@ -733,7 +734,7 @@ function attack(a,b){
   }
   const KA=KINDS[a.kind];
   const dmg = KA.dmg ? KA.dmg : a.kind==='wolf'?16 : a.race==='orc'?(a.role==='soldado'?22:15) : a.role==='soldado'?(a.maxHp>100?24:17) : a.role==='policial'?14 : 10;
-  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(a.lw?1.35:1); b._hitBy=a.id;
+  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(KGa&&KGa.fav?1.25:1)*(a.lw?1.35:1); b._hitBy=a.id;
   if (tla>=2 && (a.role==='soldado'||a.role==='policial') && dist(a,b)>8*U) shots.push({x1:a.x+a.facing*4,y1:a.y-8,x2:b.x,y2:b.y-6,t:time,k:tla});
   hurt(b, dmg2, a.kind!=='human'?'atacado '+(KA.fem?'pela ':'pelo ')+KA.label.toLowerCase()+' '+a.name:(a.role==='soldado'?'morto em batalha por ':'morto por ')+a.name);
   if (!b.alive){ a.kills++; winFight(a); if (a.kills>=5 && !hasT(a,'veterano')){ addTrait(a,'veterano'); if (a.kind==='human') logEvent('🎖️ '+a.name+' venceu 5 lutas e virou veterano!', '#e8c66a'); }
@@ -919,7 +920,7 @@ function updateCreature(c,dt){
       const b=c.tb; if (!b||b.dead){ c.state='vagando'; c.think=0.05; break; }
       const bx=(b.x+0.5)*S, by=(b.y+1.05)*S;
       if (Math.hypot(c.x-bx,c.y-by)>8*U) moveToward(c,bx,by,K.speed,dt);
-      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
+      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1)*(b.v.capital?0.6:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
       break; }
     case 'reproduzindo':
       if (!t||!canBreed(t)||!canBreed(c)){ c.state='vagando'; c.wanderSet=false; break; }
@@ -1010,6 +1011,7 @@ function drawCreatures(dt,x0,y0,x1,y1){
   for (const r of ruins) if ((r.x+0.5)*S>vx0-S && (r.x+0.5)*S<vx1+S && (r.y+1)*S>vy0 && r.y*S<vy1+S) list.push([(r.y+0.92)*S-0.01,{ruin:r}]);
   list.sort((a,b)=>a[0]-b[0]);
   if (selectedVillage && selectedVillage.alive){ const v=selectedVillage; ctx.strokeStyle='rgba(255,215,110,0.9)'; ctx.lineWidth=1.5/zoom+0.6; ctx.beginPath(); ctx.ellipse((v.cx+0.5)*S,(v.cy+0.92)*S,13,5,0,0,7); ctx.stroke(); }
+  drawWalls();
   for (const c of corpses){ ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(Math.PI/2*(c.facing||1)*(1-c.fade)*0.9); ctx.translate(-c.x,-c.y); drawCreature(c,c.fade*0.9); ctx.restore(); }
   if (selected && selected.alive && selected.kind!=='dragon'){
     ctx.strokeStyle='rgba(255,215,110,0.95)'; ctx.lineWidth=1.4/zoom+0.6;

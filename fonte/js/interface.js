@@ -32,9 +32,11 @@ function drawBuilding(b){
     if (b.type==='tent') flag(x,y-11.5,4,col,b.y);
     if (b.type==='hall') flag(x,y-16.5,7,col,b.x);
     if (b.type==='keep') flag(x,y-26,8,col,b.x);
+    if (b.type==='castle'){ flag(x-14,y-36,5,col,b.x); flag(x+14,y-36,5,col,b.y); flag(x,y-38.5,6,col,b.x+2); }
     }
     if (b.type==='barracks' && !orc){ ctx.fillStyle=col; ell(ctx,x,y-4.5,2.1,2.1); ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=0.4; ctx.stroke(); flag(x+9,y-9,6,col,b.y); }
   }
+  if (b===b.v.center && b.v.kingdom.fav) drawCrown(x,y-(b.type==='fire'?20:(BSPR[b.type]?BSPR[b.type].fy:14))-5+Math.sin(time*2.5+b.x)*0.8);
   if (b.hp<b.maxHp*0.98 && b.type!=='farm'){
     const w=12, hpw=Math.max(0,b.hp/b.maxHp)*w, top=y-(BSPR[b.type]?BSPR[b.type].fy:12)-3;
     ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(x-w/2-0.4,top-0.4,w+0.8,2.1); ctx.fillStyle=b.hp<b.maxHp*0.4?'#e0483a':'#7fd36a'; ctx.fillRect(x-w/2,top,hpw,1.3);
@@ -105,11 +107,14 @@ let events=[];
 let chron=[];
 const HIST_RE=/Desafio concluído|lendária|encontrou as ruínas|é o novo rei|é a nova rainha|novo Chefe Supremo|virou HERÓI|espera um sucessor|fundou o|fundaram a nova|declarou guerra|fizeram as pazes|conquistou|destruiu|destruída|saquearam|chegou ao fim|entrou na Era|Começou a Era|dragão chamado|dragão .* chegou|dragão .* acordou|foi derrotado|meteoro|MITHRIL|encontrou mithril|apareceu no mundo|lendário desbloqueado|virou cidade|virou uma fortaleza|terremoto|desembarcaram numa nova ilha|se uniram contra o dragão|primeir[oa] mag|primeiro xamã/;
 function addHistory(txt,color){ chron.push({y:year,txt,color:color||'#fff'}); if (chron.length>600) chron.splice(0,chron.length-600); if (!hpanelEl.classList.contains('hidden')) renderHistory(); }
-function logEvent(txt,color){ if (HIST_RE.test(txt)) addHistory(txt,color); events.unshift({txt,color:color||'#fff',t:performance.now()}); if (events.length>5) events.pop(); renderEvents(); }
+function logEvent(txt,color){ if (HIST_RE.test(txt)) addHistory(txt,color); events.unshift({txt,color:color||'#fff',t:performance.now()}); while (events.length>(isTouchUI()?3:5)) events.pop(); renderEvents(); }
+function isTouchUI(){ return document.body.classList.contains('touchui'); }
+// no celular as notícias ficam menos tempo na tela (todas as importantes seguem no livro de história)
+function evLife(){ return isTouchUI()?10000:16000; }
 function renderEvents(){
   const now=performance.now();
-  events=events.filter(e=>now-e.t<16000);
-  eventsEl.innerHTML=events.map(e=>`<div class="ev" style="border-left-color:${e.color};opacity:${Math.max(0.3,1-(now-e.t)/16000)}">${e.txt}</div>`).join('');
+  const life=evLife(); events=events.filter(e=>now-e.t<life);
+  eventsEl.innerHTML=events.map(e=>`<div class="ev" style="border-left-color:${e.color};opacity:${Math.max(0.3,1-(now-e.t)/life)}">${e.txt}</div>`).join('');
 }
 setInterval(renderEvents,2000);
 
@@ -787,9 +792,28 @@ const kpanelEl=document.getElementById('kpanel');
 document.getElementById('kClose').onclick=()=>selectVillage(null);
 function selectVillage(v){
   selectedVillage=v||null;
-  kpanelEl.classList.toggle('hidden',!selectedVillage);
+  kpanelEl.classList.toggle('hidden',!selectedVillage); document.body.classList.toggle('kOpen',!!selectedVillage);
   if (selectedVillage){ selected=null; follow=false; panelEl.classList.add('hidden'); updateKPanel(); }
 }
+function showBanner(t,sub,gold,ms){
+  const el=document.getElementById('banner'); el.innerHTML='<b>'+t+'</b>'+(sub?'<span>'+sub+'</span>':'');
+  el.className=''; void el.offsetWidth; el.style.animationDuration=(ms||3800)+'ms'; el.className='show'+(gold?' gold':''); clearTimeout(el._t); el._t=setTimeout(()=>{ el.className=''; },ms||3800);
+}
+function updateKgFavBtn(){ const F=kingdoms.find(k=>k.fav&&k.alive); document.getElementById('kgFavBtn').classList.toggle('hidden',!F||!gameStarted); document.body.classList.toggle('hasFav',!!F&&gameStarted); }
+setInterval(updateKgFavBtn,1000);
+document.getElementById('kFav').onclick=()=>{
+  const v=selectedVillage; if (!v||!v.alive) return; const KG=v.kingdom, was=!!KG.fav;
+  for (const k of kingdoms) k.fav=false;
+  if (!was){ KG.fav=true; logEvent('👑 Você agora protege o '+KG.name,'#ffd36b'); showBanner('👑 '+KG.name,'agora tem a sua proteção',true); flashHint('👑 Coloque humanos no território dele para fortalecê-lo'); for (const o of villages) if (o.kingdom===KG) celebrate(o); }
+  else logEvent('O '+KG.name+' não tem mais a sua proteção','#ccc');
+  updateKgFavBtn(); updateKPanel();
+};
+document.getElementById('kgFavBtn').onclick=()=>{
+  const F=kingdoms.find(k=>k.fav&&k.alive); if (!F) return;
+  const vs=villages.filter(v=>v.kingdom===F); if (!vs.length) return;
+  const v=vs.find(o=>o.capital)||vs.reduce((a,b)=>b.pop>a.pop?b:a);
+  zoom=Math.max(zoom,1.1); camX=(v.cx+0.5)*S-vw/zoom/2; camY=(v.cy+0.5)*S-vh/zoom/2; clampCam(); selectVillage(v);
+};
 function pickBuilding(wx,wy){
   for (const b of buildings){ const bx=(b.x+0.5)*S, by=(b.y+0.92)*S, h=b.type==='farm'?S:(BSPR[b.type]?BSPR[b.type].fy:14);
     if (Math.abs(wx-bx)<S*0.7 && wy<by+3 && wy>by-h) return b; }
@@ -807,9 +831,13 @@ function updateKPanel(){
   const counts={}; for (const b of v.buildings) counts[b.type]=(counts[b.type]||0)+1;
   document.getElementById('kFlag').style.background=KG.color;
   document.getElementById('kName').textContent=KG.name;
-  document.getElementById('kSub').textContent=(KG.race==='orc'?'Acampamento orc '+v.name+' · nível '+v.level:'Vila '+v.name+' · '+LEVEL_TXT[v.level]);
+  document.getElementById('kSub').textContent=(KG.race==='orc'?'Acampamento orc '+v.name+' · nível '+v.level:(v.capital?'👑 Capital ':'Vila ')+v.name+' · '+LEVEL_TXT[v.level]);
+  const fb=document.getElementById('kFav'); fb.textContent=KG.fav?'👑 Você protege este reino · tocar para deixar':'👑 Proteger este reino'; fb.classList.toggle('on',!!KG.fav);
+  const allV=villages.length||1;
   const row=(a,b)=>'<div class="stat"><span>'+a+'</span><b>'+b+'</b></div>';
   document.getElementById('kBody').innerHTML=
+    (KG.fav?'<div class="kfavnote">👑 Sob sua proteção: cresce mais rápido, aprende mais e luta melhor. Humanos que você colocar no território dele entram para o reino.</div>':'')+
+    row('Domínio do mundo',mine.length+' de '+villages.length+' vilas ('+Math.round(mine.length/allV*100)+'%)')+
     row('Fundado por',KG.founder+' (ano '+KG.founded+')')+
     row('Era da tecnologia',TECH[KG.tech||0].ico+' '+TECH[KG.tech||0].n+((KG.tech||0)<4?' · '+Math.floor(KG.know||0)+'/'+TECH[(KG.tech||0)+1].need+' conhecimento':''))+
     row('População da vila',v.pop+' · moradia p/ '+v.cap)+

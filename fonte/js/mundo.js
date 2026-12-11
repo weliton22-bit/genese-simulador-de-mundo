@@ -557,7 +557,7 @@ function coolLava(i){ setType(i,ROCK); const x=i%W, y=(i/W)|0; for(let k=0;k<3;k
 function tick(){
   ticks++;
   if (weapons.length) weaponsTick();
-  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
+  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); revoltsYear(); empireYear(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
   eraTick();
   for (let k=burning.length-1;k>=0;k--){
     const i=burning[k];

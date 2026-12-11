@@ -140,6 +140,7 @@ const CHAL=[
   {id:'populoso',t:'Mundo cheio',d:'300 pessoas vivendo ao mesmo tempo.',p:()=>[pop.human||0,300]},
   {id:'criador',t:'Mãos do criador',d:'Use as três sementes de bioma: Relva, Savana e Pântano.',p:()=>[['meadow','savanna','swamp'].filter(k=>chal.f['seed_'+k]).length,3]},
   {id:'guardiao',t:'Guardião de uma lenda',d:'Um herói que você marcou como ⭐ favorito vive até morrer de velhice.',p:()=>[chal.f.guardiao?1:0,1]},
+  {id:'dominio',t:'Império do Mundo',d:'O reino que você protege 👑 domina todas as vilas do mundo (pelo menos 4).',p:()=>[chal.f.dominio?1:0,1]},
   {id:'futuro',t:'Rumo ao futuro',d:'Um reino chega à Era Futurista.',p:()=>[Math.max(0,...kingdoms.map(k=>k.tech||0)),4]},
   {id:'antigo',t:'Mundo antigo',d:'Chegue ao ano 200.',p:()=>[year,200]},
 ];

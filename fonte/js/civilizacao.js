@@ -123,6 +123,28 @@ const BSPR_ORC={
 };
 function glowTex(rgb){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba('+rgb+',1)'); gr.addColorStop(0.35,'rgba('+rgb+',.45)'); gr.addColorStop(1,'rgba('+rgb+',0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return c; }
 FX.magicGlow=glowTex('170,120,255'); FX.greenGlow=glowTex('120,255,80'); FX.healGlow=glowTex('120,255,140');
+BSPR.castle=mk4(36,40,18,39,g=>{
+  const st=lg(g,0,0,36,0,'#e2dbcf','#7a7369'), sh='rgba(0,0,0,.2)';
+  // muralha da frente
+  g.fillStyle=st; g.fillRect(4,25,28,14); for (let x=4;x<31;x+=3) g.fillRect(x,23.2,1.9,1.9);
+  for (let y=27;y<39;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[4,y,32,y]]);
+  // torre central
+  g.fillStyle=st; g.fillRect(11,9,14,30); for (let x=11;x<24.5;x+=2.8) g.fillRect(x,6.8,1.8,2.3);
+  for (let y=11;y<39;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[11,y,25,y]]);
+  g.fillStyle=sh; g.fillRect(21,9,4,30);
+  // torres dos lados com telhado em ponta
+  for (const tx of [0,28]){ g.fillStyle=st; g.fillRect(tx,14,8,25); for (let y=16;y<39;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[tx,y,tx+8,y]]);
+    g.fillStyle=sh; g.fillRect(tx+5.5,14,2.5,25);
+    g.fillStyle=lg(g,tx,4,tx+8,14,'#6f86a8','#2f3d55'); poly(g,[tx-1,14.6,tx+4,3,tx+9,14.6]);
+    g.fillStyle='rgba(0,0,0,.25)'; poly(g,[tx+4,3,tx+9,14.6,tx+5.5,14.6]);
+    g.fillStyle='#2b2320'; g.fillRect(tx+3.2,19,1.6,3); g.fillRect(tx+3.2,27,1.6,3); }
+  // telhado da torre central
+  g.fillStyle=lg(g,14,0,22,8,'#7d95b8','#34445e'); poly(g,[13.5,7.2,18,0.4,22.5,7.2]);
+  // portão e janelas
+  g.fillStyle='#2b2320'; g.fillRect(15,31,6,8); g.beginPath(); g.arc(18,31,3,Math.PI,0); g.fill();
+  lines(g,'#6b5a3a',0.35,[[16.2,29,16.2,39],[18,28.2,18,39],[19.8,29,19.8,39]]);
+  g.fillStyle='#ffdf8f'; g.fillRect(14,14,2,3); g.fillRect(20,14,2,3); g.fillRect(17.2,20,1.6,3);
+});
 BSPR.forge=mk4(22,18,11,17,g=>{
   g.fillStyle=lg(g,2,8,20,17,'#b9b1a4','#6e675d'); g.fillRect(2,8,18,9);
   for (let y=10;y<17;y+=2.3) lines(g,'rgba(60,55,50,.35)',0.3,[[2,y,20,y]]);
@@ -237,7 +259,7 @@ const FLAME=FX.flame;
 // ================== CIVILIZAÇÕES: REINOS E VILAS ==================
 const KCOLORS=['#e0483a','#3a7bd5','#f2c230','#9b4fd1','#2fb39a','#f07a2a','#e85d9e','#7da83a','#f4f4f0','#30343c'];
 const BDEF={
-  fire:{hp:80,cap:0,label:'Fogueira'}, hall:{hp:220,cap:4,label:'Casa grande'}, keep:{hp:420,cap:6,label:'Fortaleza'},
+  fire:{hp:80,cap:0,label:'Fogueira'}, hall:{hp:220,cap:4,label:'Casa grande'}, keep:{hp:420,cap:6,label:'Fortaleza'}, castle:{hp:750,cap:10,label:'Castelo da capital'},
   tent:{hp:30,cap:2,label:'Tenda'}, house:{hp:70,cap:4,label:'Casa de madeira'}, stonehouse:{hp:140,cap:6,label:'Casa de pedra'},
   farm:{hp:25,cap:0,label:'Plantação de trigo'}, barracks:{hp:180,cap:2,label:'Quartel'},
   forge:{hp:150,cap:0,label:'Forja'}, factory:{hp:260,cap:0,label:'Fábrica'}, tower:{hp:260,cap:1,label:'Torre do Mago'}, port:{hp:130,cap:0,label:'Porto'},
@@ -250,16 +272,18 @@ function techTick(){
   for (const KG of kingdoms){ if (!KG.alive) continue;
     const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (!vs.length) continue;
     let g=0, city=false; for (const v of vs){ g+=v.pop*0.02+v.level*0.04; if (v.level>=3) city=true; for (const b of v.buildings){ if (b.type==='forge') g+=0.08; else if (b.type==='tower') g+=0.12; else if (b.type==='factory') g+=0.15; } }
-    KG.know=(KG.know||0)+g*(KG.race==='orc'?0.7:1)*(LAWS.tecnologia===false?0:1);
+    KG.know=(KG.know||0)+g*1.3*(KG.fav?1.5:1)*(KG.race==='orc'?0.7:1)*(LAWS.tecnologia===false?0:1);
     let t=KG.tech||0;
     while (t<4 && KG.know>=TECH[t+1].need && (t+1<2 || city)) t++;
     if (t===0 && city) t=1;
-    if (t>(KG.tech||0)){ KG.tech=t; logEvent(TECH[t].ico+' O '+KG.name+' '+TECH_MSG[t]+'!', KG.color); for (const v of vs) rebuildRoads(v); }
+    if (t>(KG.tech||0)){ KG.tech=t; logEvent(TECH[t].ico+' O '+KG.name+' '+TECH_MSG[t]+'!', KG.color); for (const v of vs){ rebuildRoads(v); celebrate(v); }
+      if (gameStarted) showBanner(TECH[t].ico+' Era '+TECH[t].n, 'O '+KG.name+' entrou em uma nova era', KG.fav); }
   }
 }
 const RADIUS_BY_LEVEL=[0,5,7,9];
+const MAX_VILLAGES=Math.max(18,Math.round(W*H/1250));
 // raio do território: nível + população + idade da vila
-function vRad(v){ return RADIUS_BY_LEVEL[Math.min(3,v.level)]+Math.min(6,Math.floor(v.pop/10))+Math.min(3,Math.floor((year-(v.born||year))/25)); }
+function vRad(v){ return RADIUS_BY_LEVEL[Math.min(3,v.level)]+(v.capital?2:0)+Math.min(6,Math.floor(v.pop/10))+Math.min(3,Math.floor((year-(v.born||year))/25)); }
 const LEVEL_TXT=['','Nível 1 · acampamento','Nível 2 · vila','Nível 3 · cidade'];
 let kingdoms=[], villages=[], buildings=[], nextKid=1, nextVid=1, selectedVillage=null;
 const vById=new Map();
@@ -283,7 +307,13 @@ function canFound(c){
   if (land<40) return false;
   return findCell(c,t=>t===FOREST,7)>=0;
 }
-function roomOrFood(v){ return v.pop<v.cap || (v.food>=v.pop*1.5 && v.pop<v.cap+12); }
+function roomOrFood(v){ return v.pop<v.cap || (v.food>=v.pop*1.5 && v.pop<v.cap+(v.kingdom.fav?20:12)); }
+function newKingdom(race,vname,founder){
+  const color=KCOLORS.find(col=>!kingdoms.some(k=>k.color===col)) || KCOLORS[(rnd()*KCOLORS.length)|0];
+  const KG={id:nextKid++, race, name:(race==='orc'?'Clã ':'Reino de ')+vname, color, rgb:hexRgb(color), rel:{}, wars:new Set(), warYears:{}, aggr:0.5+rnd(), alive:true, founded:year, founder};
+  for (const o of kingdoms){ KG.rel[o.id]=o.race!==KG.race?-60:25+rnd()*20; o.rel[KG.id]=KG.rel[o.id]; }
+  kingdoms.push(KG); return KG;
+}
 function foundVillage(c){
   const i=cellOf(c.x,c.y), cx=i%W, cy=(i/W)|0;
   const home=c.homeK && c.homeK.alive ? c.homeK : null; c.homeK=null;
@@ -298,12 +328,8 @@ function foundVillage(c){
     logEvent('🏘️ Colonos do '+home.name+' fundaram a nova vila de '+vn, home.color);
     return;
   }
-  const color=KCOLORS.find(col=>!kingdoms.some(k=>k.color===col)) || KCOLORS[(rnd()*KCOLORS.length)|0];
   let vname; for (let k=0;k<20;k++){ vname=c.race==='orc'?orcName().split(' ')[0]:villageName(); if (!villages.some(o=>o.name===vname)&&!kingdoms.some(o=>o.name.endsWith(' '+vname))) break; }
-  const isOrc=c.race==='orc';
-  const KG={id:nextKid++, race:c.race, name:(isOrc?'Clã ':'Reino de ')+vname, color, rgb:hexRgb(color), rel:{}, wars:new Set(), warYears:{}, aggr:0.5+rnd(), alive:true, founded:year, founder:c.name};
-  for (const o of kingdoms){ KG.rel[o.id]=o.race!==KG.race?-60:25+rnd()*20; o.rel[KG.id]=KG.rel[o.id]; }
-  kingdoms.push(KG);
+  const KG=newKingdom(c.race,vname,c.name), color=KG.color;
   const v={id:nextVid++, born:year, name:vname, kingdom:KG, cx, cy, level:1, wood:4, stone:0, food:8, buildings:[], plan:null, pop:0, cap:0, alive:true, army:null, roads:[]};
   villages.push(v); vById.set(v.id,v);
   recomputeTerritory();
@@ -345,7 +371,7 @@ function destroyBuilding(b,byK){
 }
 function conquer(v,KG){
   const old=v.kingdom;
-  v.kingdom=KG; v.level=Math.max(1,v.level-1); v.army=null; v.plan=null;
+  v.kingdom=KG; v.level=Math.max(1,v.level-1); v.army=null; v.plan=null; v.capital=false;
   v.center=addBuilding(v,CENTER_BY_LEVEL[v.level],v.cy*W+v.cx); v.center.hp*=0.6;
   for (const c of creatures) if (c.village===v){ c.role=null; c.maxHp=baseHp(c); c.hp=Math.min(c.hp,c.maxHp); c.state='vagando'; }
   logEvent(`🏰 O ${KG.name} conquistou ${v.name}!`, KG.color);
@@ -400,6 +426,7 @@ function checkKingdom(KG){
   KG.alive=false; kingdoms.splice(kingdoms.indexOf(KG),1);
   for (const o of kingdoms){ o.wars.delete(KG.id); delete o.rel[KG.id]; }
   logEvent(`💀 O ${KG.name} chegou ao fim`, '#aaa');
+  if (KG.fav && gameStarted) showBanner('💔 O '+KG.name+' caiu', 'Escolha outro reino para proteger', false, 5000);
 }
 function recomputeTerritory(){
   owner.fill(0);
@@ -459,6 +486,63 @@ function levelUp(v){
   recomputeTerritory(); rebuildRoads(v);
   for (let q=0;q<20;q++) spawn('spark',(v.cx+0.5)*S+(rnd()-.5)*S*2,(v.cy+0.5)*S+(rnd()-.5)*S*2,{vy:-40*U});
   logEvent(`⬆️ ${v.name} (${v.kingdom.name}) ${v.kingdom.race==='orc'?(v.level===2?'virou um acampamento de guerra':'virou uma fortaleza orc'):'virou '+['','acampamento','vila','cidade'][v.level]}!`, v.kingdom.color);
+}
+function celebrate(v){ for (let q=0;q<18;q++) spawn('spark',(v.cx+0.5)*S+(rnd()-.5)*S*3,(v.cy+0.5)*S+(rnd()-.5)*S*2,{vy:-45*U}); }
+function makeCapital(v){
+  v.capital=true; const c=v.center; if (c && !c.dead){ c.type='castle'; c.hp=c.maxHp=BDEF.castle.hp; }
+  recomputeTerritory(); rebuildRoads(v); celebrate(v); celebrate(v);
+  logEvent('👑 '+v.name+' virou a capital do '+v.kingdom.name+': um castelo com muralhas foi erguido!', v.kingdom.color);
+  if (gameStarted) showBanner('🏰 '+v.name+' virou capital', 'do '+v.kingdom.name, v.kingdom.fav);
+}
+// muralha baixa em volta do castelo da capital (desenhada no chão, antes das construções)
+function drawWalls(){
+  for (const v of villages){ if (!v.capital || !v.alive) continue;
+    const cx=(v.cx+0.5)*S, cy=(v.cy+0.75)*S, rx=2.6*S, ry=1.9*S, a0=Math.PI*0.62, a1=Math.PI*2.38;
+    ctx.lineCap='butt';
+    ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(cx,cy+1.6,rx,ry,0,a0,a1); ctx.stroke();
+    ctx.strokeStyle='#857d71'; ctx.lineWidth=3.4; ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,a0,a1); ctx.stroke();
+    ctx.strokeStyle='#c4bcae'; ctx.lineWidth=1.3; ctx.beginPath(); ctx.ellipse(cx,cy-1.4,rx,ry,0,a0,a1); ctx.stroke();
+    ctx.fillStyle='#c4bcae'; for (let a=a0;a<a1;a+=0.21){ ctx.fillRect(cx+Math.cos(a)*rx-0.6,cy-1.4+Math.sin(a)*ry-1.9,1.2,1.2); }
+    for (let k=0;k<7;k++){ const a=a0+(a1-a0)*k/6, tx=cx+Math.cos(a)*rx, ty=cy+Math.sin(a)*ry;
+      ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(tx-2.2,ty-0.4,5,2);
+      ctx.fillStyle='#9a9286'; ctx.fillRect(tx-2.2,ty-6,4.4,6.5); ctx.fillStyle='#c9c1b3'; ctx.fillRect(tx-2.2,ty-6,4.4,1.2);
+      ctx.fillStyle='#c9c1b3'; ctx.fillRect(tx-2.6,ty-7.2,1.3,1.3); ctx.fillRect(tx-0.65,ty-7.2,1.3,1.3); ctx.fillRect(tx+1.3,ty-7.2,1.3,1.3);
+      ctx.fillStyle='#3a3330'; ctx.fillRect(tx-0.4,ty-4,0.8,1.6); }
+  }
+}
+// coroa dourada sobre o centro das vilas do reino que você protege
+function drawCrown(x,y){
+  ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(x-3.6,y+0.6,7.6,1.2);
+  ctx.fillStyle='#f6c94a'; ctx.beginPath(); ctx.moveTo(x-3.8,y); ctx.lineTo(x-3.8,y-3.4); ctx.lineTo(x-1.9,y-1.6); ctx.lineTo(x,y-4.4); ctx.lineTo(x+1.9,y-1.6); ctx.lineTo(x+3.8,y-3.4); ctx.lineTo(x+3.8,y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#8a5a12'; ctx.lineWidth=0.45; ctx.stroke();
+  ctx.fillStyle='#e0483a'; ctx.fillRect(x-0.6,y-1.6,1.2,1.2); ctx.fillStyle='#fff3c4'; ctx.fillRect(x-3.2,y-1,6.4,0.5);
+}
+// ---- revoltas: reinos enormes podem perder vilas distantes ----
+function revoltsYear(){
+  for (const KG of [...kingdoms]){
+    const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (vs.length<6) continue;
+    if (rnd()>0.035*(vs.length-5)*(KG.fav?0.6:1)) continue;
+    const cap=vs.find(v=>v.capital)||vs.reduce((a,b)=>b.pop>a.pop?b:a);
+    let far=null, fd=30; for (const v of vs){ if (v===cap) continue; const d=Math.hypot(v.cx-cap.cx,v.cy-cap.cy); if (d>fd && v.pop>=6){ fd=d; far=v; } }
+    if (!far) continue;
+    const chief=creatures.find(c=>c.village===far&&c.alive&&c.age>=16&&c.role!=='bandido');
+    const NK=newKingdom(KG.race,far.name,chief?chief.name:far.name); NK.tech=KG.tech||0; NK.know=(KG.know||0)*0.8;
+    far.kingdom=NK; far.army=null; far.capital=false; for (const o of villages) if (o.army===far) o.army=null;
+    NK.rel[KG.id]=KG.rel[NK.id]=-40;
+    logEvent('🔥 '+far.name+' se revoltou contra o '+KG.name+' e virou o '+NK.name+'!', NK.color);
+    if (KG.fav && gameStarted) showBanner('🔥 Revolta em '+far.name, 'uma vila se separou do seu reino', false);
+    if (LAWS.guerras) declareWar(NK,KG);
+    recomputeTerritory();
+  }
+}
+// ---- vitória: o reino protegido domina o mundo ----
+function empireYear(){
+  const F=kingdoms.find(k=>k.fav&&k.alive); if (!F || F.won) return;
+  const mine=villages.filter(v=>v.kingdom===F).length;
+  if (mine>=4 && mine===villages.length){ F.won=year; chalFlag('dominio');
+    logEvent('👑 O '+F.name+' dominou o mundo inteiro! Império do Mundo no ano '+year,'#ffd36b');
+    for (const v of villages) celebrate(v);
+    if (gameStarted) showBanner('👑 IMPÉRIO DO MUNDO', 'O '+F.name+' dominou todas as vilas no ano '+year, true, 7000); }
 }
 function builders(v){ let n=0; for (const c of creatures) if (c.village===v && c.alive && ((c.state==='indo'&&c.task==='construir')||c.state==='construindo')) n++; return n; }
 function pickJob(v){
@@ -683,12 +767,13 @@ function planVillage(v){
   if (v.buildings.some(b=>b.type==='factory')){ v.wood+=0.12; v.stone+=0.12; }
   if (v.level===1 && v.pop>=5 && v.wood>=12){ v.wood-=12; levelUp(v); }
   else if (v.level===2 && v.pop>=8 && v.wood>=15 && v.stone>=15){ v.wood-=15; v.stone-=15; levelUp(v); }
+  else if (v.level===3 && !v.capital && v.kingdom.race!=='orc' && (v.kingdom.tech||0)>=1 && v.pop>=14 && v.stone>=25 && v.wood>=15 && !villages.some(o=>o.capital&&o.kingdom===v.kingdom)){ v.stone-=25; v.wood-=15; makeCapital(v); }
   const KG=v.kingdom, atWar=KG.wars.size>0;
   const adults=creatures.filter(c=>c.village===v&&c.alive&&c.age>=14);
   const hasBarracks=v.buildings.some(b=>b.type==='barracks');
   const want=atWar?Math.max(0,Math.min(adults.length-2,Math.max(2,Math.ceil(adults.length*(KG.race==='orc'?0.6:(hasBarracks||[...KG.wars].some(id=>kingdoms.find(k=>k.id===id)?.race==='orc'))?0.55:0.4))))):0;
   const sol=adults.filter(c=>c.role==='soldado');
-  while (sol.length<want){ const c=adults.find(c=>!c.role&&!c.prof&&c.state!=='preso'); if(!c) break; c.role='soldado'; c.carry=null; c.state='vagando'; if (hasBarracks){ c.maxHp=baseHp(c)+50; c.hp=Math.min(c.maxHp,c.hp+30); } sol.push(c); }
+  while (sol.length<want){ const c=adults.find(c=>!c.role&&!c.prof&&c.state!=='preso'); if(!c) break; c.role='soldado'; c.carry=null; c.state='vagando'; if (hasBarracks){ c.maxHp=baseHp(c)+50; c.hp=Math.min(c.maxHp,c.hp+30); } if (KG.fav){ c.maxHp+=25; c.hp+=25; } sol.push(c); }
   while (sol.length>want && sol.length){ const c=sol.pop(); c.role=null; c.maxHp=baseHp(c); c.hp=Math.min(c.hp,c.maxHp); c.state='vagando'; }
   {
     const pols=adults.filter(c=>c.role==='policial');
@@ -712,7 +797,7 @@ function planVillage(v){
         if (tc>=0 && tc!==hc && !sol.some(c=>c.onBoat||c.boardBoat)){ const ct=findCoastNear(tb,v.army); if (ct){ ct.tv=v.army; boardBoat(tb,sol.filter(c=>c.state!=='preso').slice(0,6),'tropas',ct); } } } }
   } else v.army=null;
   if (v.pop===0){ v.empty=(v.empty||0)+1; if (v.empty>=8){ fallVillage(v); return; } } else v.empty=0;
-  if (v.pop>=(v.level>=3?22:20) && villages.length<18 && rnd()<0.14){
+  if (v.pop>=(v.level>=3?18:16) && villages.length<MAX_VILLAGES && rnd()<0.2){
     const go=creatures.filter(c=>c.village===v&&c.alive&&c.age>=16&&c.role!=='soldado').slice(0,5);
     const tb=go.length>=4 && freeTransport(v); let isl=null;
     if (tb && rnd()<0.7) isl=findIsland(tb);
@@ -721,6 +806,8 @@ function planVillage(v){
     else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.homeK=v.kingdom; c.village=null; c.job=null; c.carry=null; c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
       logEvent(`🧭 Um grupo saiu de ${v.name} para fundar uma nova vila`, v.kingdom.color); }
   }
+  // famílias: com casa e comida sobrando, um casal da vila pode ter um filho em casa
+  if (v.pop>=2 && roomOrFood(v) && v.food>=v.pop && rnd()<(KG.fav?0.2:0.12)*(KG.race==='orc'?0.8:1)){ const f=adults.find(c=>c.sex==='F'&&canBreed(c)&&c.role!=='soldado'); const m=f&&adults.find(c=>c.sex!=='F'&&canBreed(c)); if (f&&m) breed(f,m); }
   assignProfs(v,adults);
   const saving=(v.level===1&&v.pop>=5&&v.wood<12)||(v.level===2&&v.pop>=8&&(v.wood<15||v.stone<15));
   if (!v.plan){
@@ -748,7 +835,7 @@ function planVillage(v){
   }
 }
 function declareWar(A,B){ if (!LAWS.guerras) return; A.wars.add(B.id); B.wars.add(A.id); A.warYears[B.id]=B.warYears[A.id]=0; logEvent(`⚔️ O ${A.name} declarou guerra ao ${B.name}!`, '#ff6a5a'); }
-function makePeace(A,B){ A.wars.delete(B.id); B.wars.delete(A.id); logEvent(`🕊️ ${A.name} e ${B.name} fizeram as pazes`, '#9fe0a0'); }
+function makePeace(A,B){ A.wars.delete(B.id); B.wars.delete(A.id); A.truce=A.truce||{}; B.truce=B.truce||{}; A.truce[B.id]=B.truce[A.id]=year+10+((rnd()*10)|0); logEvent(`🕊️ ${A.name} e ${B.name} fizeram as pazes`, '#9fe0a0'); }
 function diplomacy(){
   for (let a=0;a<kingdoms.length;a++) for (let b=a+1;b<kingdoms.length;b++){
     const A=kingdoms[a], B=kingdoms[b];
@@ -759,14 +846,15 @@ function diplomacy(){
     if (A.wars.has(B.id)){
       A.warYears[B.id]=(A.warYears[B.id]||0)+1;
       const weak=Math.min(popA,popB)<5;
-      if (!mixed && (A.warYears[B.id]>=5 && rnd()<0.25) || !mixed && (weak && A.warYears[B.id]>=2 && rnd()<0.5)){ makePeace(A,B); r=35; }
+      const wy=A.warYears[B.id];
+      if (!mixed && (wy>=4 && rnd()<0.2+0.08*(wy-4)) || !mixed && (weak && wy>=2 && rnd()<0.5)){ makePeace(A,B); r=35; }
     } else {
       if (mixed){ const pO=A.race==='orc'?popA:popB, pH=A.race==='orc'?popB:popA; if (LAWS.guerras && d<70 && pO>=8 && pH>=6 && year-A.founded>=5 && year-B.founded>=5){ A.wars.add(B.id); B.wars.add(A.id); A.warYears[B.id]=B.warYears[A.id]=0;
           const O=A.race==='orc'?A:B, Hm=O===A?B:A; logEvent(`👹 O ${O.name} partiu para atacar o ${Hm.name}!`, '#7aa04e'); }
         A.rel[B.id]=B.rel[A.id]=-60; continue; }
       const grown=popA>=8 && popB>=8 && year-A.founded>=6 && year-B.founded>=6;
       r += (d<55 ? -(2+rnd()*8)*(A.aggr+B.aggr)/2 : -rnd()*2) + rnd()*3 - eraMix.sombria*rnd()*4;
-      if (!grown) r=Math.max(r,5);
+      if (!grown || (A.truce&&A.truce[B.id]>year)) r=Math.max(r,5);   // trégua: alguns anos sem guerra depois da paz
       if (r<0) declareWar(A,B);
     }
     A.rel[B.id]=B.rel[A.id]=r;
