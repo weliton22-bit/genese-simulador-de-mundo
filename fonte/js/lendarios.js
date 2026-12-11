@@ -22,7 +22,7 @@ function findLair(cx,cy){
   }
   return best;
 }
-function summonDragon(cx,cy,natural,ancient){
+function summonDragon(cx,cy,natural,ancient,quiet){
   if (dragons.filter(d=>d.alive).length>=2){ if (!natural) flashHint('🐉 Já existem 2 dragões neste mundo (é o máximo)'); return false; }
   const lair=findLair(cx,cy);
   if (lair<0){ if (!natural) flashHint('🐉 O dragão precisa de uma montanha por perto para fazer o covil'); return false; }
@@ -33,6 +33,7 @@ function summonDragon(cx,cy,natural,ancient){
     hp:1500,maxHp:1500,alive:true,raid:0,hunger:natural?50:40,state:natural?'dormindo':'voltando',target:null,facing:1,anim:rnd()*10,breath:0,bcd:0,kills:0,age:0,think:0,idle:0,rally:0,angry:0,lastLog:-99,clock:0,fade:1.5};
   if (ancient){ d.hp=d.maxHp=3200; }
   dragons.push(d);
+  if (quiet) return true;
   logEvent(ancient?`🐲 ${name} despertou! Um Dragão Ancestral voa sobre o mundo`:natural?`🐉 Um dragão chamado ${name} despertou nas montanhas!`:`🐉 O dragão ${name} chegou e fez seu covil nas montanhas`, '#ff9a5a');
   if (ancient){ shake=Math.max(shake,9); showBanner('🐲 '+name,'O Dragão Ancestral despertou',true,3400); }
   shake=Math.max(shake,5);
@@ -316,3 +317,142 @@ function drawDragons(){
   }
 }
 
+
+// ================== PODERES DO URSO-REI E DA SERPENTE GIGANTE ==================
+// Urso-Rei: guardião da floresta (ataca lenhadores perto dele), hiberna na toca e acorda faminto, deixa pegadas de gelo.
+// Serpente: nada escondida e dá o bote, afunda barcos, picada venenosa, engole a presa e fica lenta digerindo.
+// O reino que derrotar um deles ganha troféu, conhecimento e um herói.
+const serpBoat=new WeakMap();   // barco que a serpente está perseguindo (barcos não vão para o save)
+const LEG_BUSY=['hibernando','indo à toca','furioso','emboscando','afundando','digerindo'];
+function legEnd(c){ c.state='vagando'; c.wanderSet=false; c.think=0.05; c.target=null; }
+function findDen(c){
+  const x0=Math.floor(c.x/S), y0=Math.floor(c.y/S); let best=-1, bd=1e9;
+  for (let dy=-22;dy<=22;dy++) for (let dx=-22;dx<=22;dx++){ const x=x0+dx, y=y0+dy; if (x<1||y<1||x>=W-1||y>=H-1) continue;
+    const i=y*W+x, t=type[i]; if (t<=1||t===LAVA||t===MOUNTAIN||bAt[i]) continue;
+    const d=dx*dx+dy*dy; if (d>=bd) continue;
+    if (type[i-1]===MOUNTAIN||type[i+1]===MOUNTAIN||type[i-W]===MOUNTAIN||type[i+W]===MOUNTAIN||type[i-1]===ROCK||type[i+1]===ROCK){ bd=d; best=i; } }
+  return best>=0?best:cellOf(c.x,c.y);
+}
+const inWater=c=>{ const i=cellOf(c.x,c.y); return i>=0 && type[i]<=1; };
+function legendThink(c,K){
+  if (LEG_BUSY.includes(c.state)) return true;
+  if (c.kind==='bearking'){
+    if (c.den==null || c.den<0) c.den=findDen(c);
+    // guardião da floresta: quem corta árvores perto dele vira alvo
+    const lj=nearest(c,'human',9*S,o=>(o.state==='cortando madeira'||(o.state==='indo'&&o.task==='madeira'))&&!o.onBoat);
+    if (lj && c.hp>c.maxHp*0.35){ c.state='furioso'; c.target=lj; c.timer=14;
+      if (!c.guardLog || time-c.guardLog>40){ c.guardLog=time; const KG=kOf(lj); logEvent('🌲 '+c.name+' ficou furioso com os lenhadores'+(KG?' do '+KG.name:'')+' e defende a floresta!','#cfe8ff'); }
+      return true; }
+    // hibernação: de tempos em tempos vai para a toca dormir
+    if ((c.hibCd??(c.hibCd=50+rnd()*40))<=0 && c.hunger<50 && c.state!=='caçando' && c.state!=='lutando'){ const d=c.den;
+      c.state='indo à toca'; c.tx=(d%W+0.5)*S; c.ty=(((d/W)|0)+0.7)*S; c.timer=25; return true; }
+    return false;
+  }
+  if (c.kind==='serpent'){
+    // ataque a barcos que passam perto
+    if ((c.boatCd||0)<=0 && boats.length){ let bt=null, bd=10*S; for (const o of boats){ if (o.state==='cais'||o.state==='embarque') continue; const d=Math.hypot(o.x-c.x,o.y-c.y); if (d<bd){ bd=d; bt=o; } }
+      if (bt){ serpBoat.set(c,bt); c.state='afundando'; c.timer=10; c.boatCd=45+rnd()*30; return true; } }
+    // emboscada: escondida na água, nada até a presa na margem e dá o bote
+    if (c.hunger>40 && inWater(c)){
+      let p=c.hunger>60?nearest(c,'human',7*S,o=>!o.onBoat&&o.state!=='preso'):null;
+      if (!p) p=nearestOf(c,K.hunts,7*S);
+      if (p){ c.state='emboscando'; c.target=p; c.timer=10; return true; } }
+    // prefere ficar na água: volta para o rio ou mangue
+    if ((c.state==='vagando'||c.state==='parado') && !inWater(c) && c.hunger<60 && rnd()<0.15){ const i=findCell(c,t=>t===SHALLOW,8); if (i>=0){ goCell(c,i,'nadando'); return true; } }
+    return false;
+  }
+  return false;
+}
+// chamado antes do "switch" de estados; devolve true quando cuidou do movimento
+function legendUpdate(c,dt,K){
+  if (c.kind==='bearking'){
+    if (c.hibCd>0 && c.state!=='hibernando') c.hibCd-=dt;
+    // pegadas de gelo na grama
+    if (c._px!=null){ c.iceAcc=(c.iceAcc||0)+Math.hypot(c.x-c._px,c.y-c._py); if (c.iceAcc>S*0.9){ c.iceAcc=0; const i=cellOf(c.x,c.y); if (i>=0 && (isGrassy(type[i])||type[i]===BURNT) && !bAt[i]){ frozen.push({i,o:type[i],left:14+rnd()*8}); setType(i,SNOW); } } }
+    c._px=c.x; c._py=c.y;
+  }
+  if (c.kind==='serpent'){
+    if (c.boatCd>0) c.boatCd-=dt;
+    const wasSub=c.sub; c.sub=inWater(c) && ['vagando','parado','emboscando','nadando','afundando'].includes(c.state);
+    if (wasSub && !c.sub && inWater(c)) for (let q=0;q<5;q++) spawn('splash',c.x+(rnd()-.5)*10,c.y,{ty:c.y+3});
+  }
+  const t=c.target;
+  switch (c.state){
+    case 'hibernando':
+      c.timer-=dt; c.hp=Math.min(c.maxHp,c.hp+3*dt); c.hunger=Math.min(c.hunger,40);
+      if (c.timer<=0){ c.hunger=92; c.hibCd=90+rnd()*60; legEnd(c); logEvent('🐻 '+c.name+' acordou da hibernação morrendo de fome!','#cfe8ff'); }
+      return true;
+    case 'indo à toca':
+      c.timer-=dt;
+      if (moveToward(c,c.tx,c.ty,K.speed,dt) || c.timer<=0){ c.state='hibernando'; c.timer=30+rnd()*15; if (onScreen(c.x,c.y)) logEvent('💤 '+c.name+' entrou na toca para hibernar','#cfe8ff'); }
+      return true;
+    case 'furioso':
+      c.timer-=dt;
+      if (!t||!t.alive||c.timer<=0||dist(c,t)>14*S){ legEnd(c); return true; }
+      moveToward(c,t.x,t.y,K.run,dt); if (dist(c,t)<7*U*(K.size||1)) attack(c,t);
+      return true;
+    case 'emboscando':
+      c.timer-=dt;
+      if (!t||!t.alive||c.timer<=0||dist(c,t)>12*S){ legEnd(c); return true; }
+      moveToward(c,t.x,t.y,K.run*1.3,dt);
+      if (dist(c,t)<2.5*S){ c.sub=false; c.state='caçando'; for (let q=0;q<8;q++) spawn('splash',c.x+(rnd()-.5)*12,c.y,{ty:c.y+3}); }
+      return true;
+    case 'afundando': {
+      c.timer-=dt; const bt=serpBoat.get(c);
+      if (!bt||!boats.includes(bt)||c.timer<=0){ serpBoat.delete(c); legEnd(c); return true; }
+      if (Math.abs(bt.x-c.x)>1) c.facing=bt.x>c.x?1:-1;
+      moveToward(c,bt.x,bt.y,K.run,dt);
+      if (Math.hypot(bt.x-c.x,bt.y-c.y)<3*S){ serpSinkBoat(c,bt); serpBoat.delete(c); legEnd(c); }
+      return true; }
+    case 'digerindo':
+      c.timer-=dt; c.moving=false;
+      if ((c.recruit=(c.recruit||0)-dt)<=0){ c.recruit=1; legendCallFighters(c); }
+      if (c.timer<=0) legEnd(c);
+      return true;
+  }
+  return false;
+}
+function serpSinkBoat(c,bt){
+  const k=boats.indexOf(bt); if (k<0) return;
+  for (const o of creatures) if (o.boardBoat===bt) o.boardBoat=null;
+  for (const o of bt.pass){ o.onBoat=null; hurt(o,30,'barco afundado pela '+c.name); }
+  boats.splice(k,1);
+  for (let q=0;q<12;q++) spawn('splash',bt.x+(rnd()-.5)*12,bt.y,{ty:bt.y+4});
+  for (let q=0;q<6;q++) spawn('debris',bt.x,bt.y);
+  logEvent('🐍 '+c.name+' afundou um barco'+(bt.v&&bt.v.kingdom?' do '+bt.v.kingdom.name:'')+'!','#8fd18a');
+}
+// depois de matar: a serpente engole a presa inteira e fica parada digerindo
+function legendAte(a,b){
+  if (a.kind!=='serpent') return;
+  a.state='digerindo'; a.timer=14+rnd()*5; a.target=null; a.hunger=Math.max(0,a.hunger-80);
+  if (b.kind==='human') logEvent('🐍 '+a.name+' engoliu '+b.name+(b.sex==='F'?' inteira!':' inteiro!')+' Ela está lenta, digerindo: é a hora de atacar','#8fd18a');
+}
+// enquanto a serpente digere, os guerreiros das vilas por perto vão atacá-la
+function legendCallFighters(c){
+  for (const o of creatures){ if (o.kind!=='human'||!o.alive||!o.village||o.onBoat||o.state==='preso'||o.role==='bandido') continue;
+    if (Math.hypot(o.x-c.x,o.y-c.y)>11*S) continue;
+    if (o.prof==='cacador'){ if (o.state!=='flechando'){ o.state='flechando'; o.target=c; } }
+    else if (o.prof==='mago'){ if (o.state!=='magia'){ o.state='magia'; o.target=c; } }
+    else if ((o.role==='soldado'||o.heroT) && o.state!=='combatendo' && o.hp>o.maxHp*0.5){ o.state='caçando'; o.target=c; } }
+}
+// recompensa para o reino que derrotar um lendário
+function legendSlain(c){
+  const K=KINDS[c.kind], killer=c._hitBy?creatures.find(o=>o.id===c._hitBy):null;
+  const KG=killer&&killer.kind==='human'?kOf(killer):null;
+  if (!KG) return;
+  KG.troph=(KG.troph||[]).concat(c.kind);
+  KG.know=(KG.know||0)+250;
+  if (killer.alive) makeHero(killer,'derrotou '+(K.fem?'a ':'o ')+K.label);
+  logEvent('🏆 '+(K.fem?'A lendária ':'O lendário ')+c.name+' foi '+(K.fem?'derrotada':'derrotado')+' por '+killer.name+' do '+KG.name+'! O reino ganhou um troféu e muito conhecimento', KG.color);
+  if (gameStarted) showBanner('🏆 '+K.label+' '+(K.fem?'derrotada':'derrotado'), 'pelo '+KG.name, KG.fav);
+}
+const TROPHY_ICO={bearking:'🐻',serpent:'🐍'};
+// serpente escondida debaixo d'água: só a sombra, as ondinhas e os olhos
+function drawSubmerged(c,alpha){
+  const sz=KINDS[c.kind].size||1, r=(time*0.7+c.id*0.17)%1;
+  ctx.globalAlpha=0.28*alpha; ctx.fillStyle='#0d2a1c'; ell(ctx,c.x,c.y-1,9*sz,2.6*sz);
+  ctx.globalAlpha=(1-r)*0.5*alpha; ctx.strokeStyle='#d8f2ff'; ctx.lineWidth=0.6; ctx.beginPath(); ctx.ellipse(c.x,c.y-1,(4+r*8)*sz,(1.2+r*2.4)*sz,0,0,7); ctx.stroke();
+  ctx.globalAlpha=0.9*alpha; ctx.fillStyle='#ffd23a'; ctx.fillRect(c.x+c.facing*7*sz-0.6,c.y-2.2,1.2,0.9); ctx.fillRect(c.x+c.facing*7*sz+(c.facing>0?-2.2:1),c.y-2.2,1.2,0.9);
+  ctx.globalAlpha=1;
+}
+Object.assign(STATE_TXT,{'indo à toca':'Indo para a toca hibernar 💤',furioso:'Furioso: defendendo a floresta 🌲',emboscando:'Nadando escondida, pronta para dar o bote 🌊',afundando:'Indo afundar um barco ⛵',digerindo:'Digerindo a presa: está lenta, hora de atacar! 🐍'});

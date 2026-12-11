@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gênese — teste dos reinos</title>
+<style>
+body{font:14px system-ui,sans-serif;background:#16181f;color:#e8e2d0;margin:16px}
+h1{font:700 20px Georgia,serif;color:#ffd98a}
+table{border-collapse:collapse;width:100%;max-width:980px}td,th{border:1px solid #333;padding:5px 8px;text-align:left;vertical-align:top}
+.ok{color:#9fe0a0}.no{color:#ff8a6a;font-weight:700}.run{color:#ffd98a}
+iframe{width:420px;height:300px;border:1px solid #333;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>👑 Teste dos reinos do Gênese</h1>
+<p>Roda mundos por 200 anos e confere se os reinos crescem, se desenvolvem e se rendem. Abra pelo servidor local. Demora alguns minutos.</p>
+<p id="sum" class="run">Rodando…</p>
+<table><thead><tr><th>Teste</th><th>Resultado</th><th>Detalhes</th></tr></thead><tbody id="tb"></tbody></table>
+<iframe id="fr"></iframe>
+<script>
+// Fome medida no código antigo (3 mundos somados, 200 anos). A meta é cair pelo menos 70%.
+const FOME_REF=830;
+const results=[];
+function row(name,ok,det){ results.push({name,ok,det}); const tr=document.createElement('tr'); tr.innerHTML='<td>'+name+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'✔ passou':'✘ falhou')+'</td><td>'+det+'</td>'; document.getElementById('tb').appendChild(tr); }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function openGame(){
+  return new Promise(res=>{ const fr=document.getElementById('fr'); fr.onload=async()=>{ const w=fr.contentWindow; w.__errs=[]; w.addEventListener('error',e=>w.__errs.push(e.message+' (linha '+e.lineno+')')); await wait(600); res(w); }; fr.src='../index.html?teste='+Math.random(); });
+}
+// 2 povos humanos e 1 de orcs; conta os avisos de fome e marca o reino protegido se pedido
+const SETUP=`(function(kind,sd,favMode){
+  startWorld(kind,sd);
+  return new Promise(r=>setTimeout(()=>{ speed=0;
+    window.__fome=0; window.__fav=favMode; window.__st={}; window.__domYear=0;
+    const _le=logEvent; logEvent=function(t,c){ if(/passou fome.*virou bandido/.test(t)) __fome++; return _le(t,c); };
+    window.__cat={sombria:0,ganancia:0,fomeVila:0,fomeSemVila:0,mesmos:0}; const _ids=new Set(), _bb=becomeBandit; becomeBandit=function(c){ const v=c.village&&c.village.alive; const why=arguments[1]; if (why==='sombria') __cat.sombria++; else if (why==='ganancia') __cat.ganancia++; else if (v) __cat.fomeVila++; else { __cat.fomeSemVila++; } if(_ids.has(c.id)) __cat.mesmos++; _ids.add(c.id); return _bb.apply(this,arguments); };
+    const okv=(x,y)=>{ const t=type[y*W+x]; if(!isGrassy(t)) return false; let n=0; for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const q=T_(x+dx,y+dy); if(isGrassy(q)||q===FOREST) n++;} return n>=36; };
+    const spots=[]; for(let k=0;k<300000&&spots.length<3;k++){ const x=8+((rnd()*(W-16))|0), y=8+((rnd()*(H-16))|0); if(okv(x,y)&&!spots.some(s=>Math.hypot(s[0]-x,s[1]-y)<25)) spots.push([x,y]); }
+    if (spots[0]) for(let k=0;k<14;k++) makeCreature('human',(spots[0][0]+(rnd()-.5)*3)*S,(spots[0][1]+(rnd()-.5)*3)*S);
+    if (spots[1]) for(let k=0;k<10;k++) spawnCreatureAt('human',spots[1][0],spots[1][1],null,'orc');
+    if (spots[2]) for(let k=0;k<12;k++) makeCreature('human',(spots[2][0]+(rnd()-.5)*3)*S,(spots[2][1]+(rnd()-.5)*3)*S);
+    r(spots.length); },2200));
+})`;
+// roda N anos e guarda o recorde de cada reino
+const RUN=`(function(years){ for(let y=0;y<years;y++){ for(let k=0;k<240;k++){ updateCreatures(1/12); tick(); } chalTick();
+  if (__fav && !kingdoms.some(K=>K.fav&&K.alive)){ const hs=kingdoms.filter(K=>K.alive&&K.race!=='orc'); if (hs.length){ hs.sort((a,b)=>villages.filter(v=>v.kingdom===b).length-villages.filter(v=>v.kingdom===a).length); hs[0].fav=true; } }
+  for (const K of kingdoms){ const s=__st[K.id]||(__st[K.id]={n:K.name,maxV:0,tech:0}); s.maxV=Math.max(s.maxV,villages.filter(v=>v.kingdom===K).length); s.tech=Math.max(s.tech,K.tech||0); }
+  if (!__domYear && villages.length>=4 && kingdoms.length===1) __domYear=year; } })`;
+const STATS=`(function(){ const st=Object.values(__st); const pops=kingdoms.map(K=>({K,p:villages.filter(v=>v.kingdom===K).reduce((s,v)=>s+v.pop,0)})).sort((a,b)=>b.p-a.p);
+  const fi=pops.findIndex(o=>o.K.fav);
+  return {maxV:Math.max(0,...st.map(s=>s.maxV)), ind:st.filter(s=>s.tech>=2&&s.maxV>=3).length, fome:__fome, cat:JSON.stringify(__cat), dom:__domYear, favPos:fi<0?-1:fi+1, vivos:kingdoms.map(K=>K.name+(K.fav?' (protegido)':'')+' era '+(K.tech||0)+' · '+villages.filter(v=>v.kingdom===K).length+' vilas').join(' | ')}; })()`;
+// testes curtos de rendição (preenchidos na tarefa 4)
+// prepara um mundo com 2 reinos humanos vizinhos (A grande, B pequeno) depois de 30 anos
+const PREP=`(async function(){ for (const sd of [11,12,13,14,15]){ startWorld('continente',sd); await new Promise(r=>setTimeout(r,2200)); speed=0;
+  const okv=(x,y)=>{ const t=type[y*W+x]; if(!isGrassy(t)) return false; let n=0; for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const q=T_(x+dx,y+dy); if(isGrassy(q)||q===FOREST) n++;} return n>=36; };
+  const sp=[]; for(let k=0;k<300000&&sp.length<2;k++){ const x=8+((rnd()*(W-16))|0), y=8+((rnd()*(H-16))|0); if(okv(x,y)&&!sp.some(s=>Math.hypot(s[0]-x,s[1]-y)<22)) sp.push([x,y]); }
+  for (const p of sp) for(let k=0;k<12;k++) makeCreature('human',(p[0]+(rnd()-.5)*3)*S,(p[1]+(rnd()-.5)*3)*S);
+  for(let y=0;y<30;y++){ for(let k=0;k<240;k++){ updateCreatures(1/12); tick(); } chalTick(); }
+  const ks=kingdoms.filter(K=>K.alive&&!K.race).map(K=>({K,n:villages.filter(v=>v.kingdom===K).length})).sort((a,b)=>b.n-a.n);
+  if (ks.length>=2) return true; } return false; })`;
+const LINKS=`(function(){ const bad=[]; for (const v of villages){ if (!kingdoms.includes(v.kingdom)) bad.push('vila '+v.name+' sem reino'); if (v.army && !villages.includes(v.army)) bad.push('exército de '+v.name); } for (const c of creatures) if (c.alive && c.village && !villages.includes(c.village)) bad.push('morador de vila sumida'); return bad; })()`;
+const UNIT=[
+  {name:'Rendição: a vila passa inteira para o outro reino', run:async w=>{ if(!await w.eval(PREP)()) return {ok:false,det:'mundo sem 2 reinos'}; return w.eval(`(function(){ const ks=kingdoms.filter(K=>!K.race); const A=ks[0], B=ks[1]; const vb=villages.filter(o=>o.kingdom===B); const nm=o=>creatures.filter(c=>c.alive&&c.village===o).length; const v=vb.reduce((a,b)=>nm(b)>nm(a)?b:a); const lv=v.level, nb=v.buildings.length, mor=creatures.filter(c=>c.alive&&c.village===v).length;
+      surrender(v,A); const mor2=creatures.filter(c=>c.alive&&c.village===v).length, sold=creatures.filter(c=>c.alive&&c.village===v&&c.role==='soldado').length;
+      return {ok:v.kingdom===A&&v.level===lv&&v.buildings.length===nb&&mor>0&&mor2===mor&&sold===0, det:'nível '+lv+'→'+v.level+' · prédios '+nb+'→'+v.buildings.length+' · moradores '+mor+'→'+mor2+' · soldados '+sold}; })()`); }},
+  {name:'Rendição: limpa os exércitos', run:async w=>{ if(!await w.eval(PREP)()) return {ok:false,det:'mundo sem 2 reinos'}; return w.eval(`(function(){ const ks=kingdoms.filter(K=>!K.race); const A=ks[0], B=ks[1]; const vb=villages.filter(o=>o.kingdom===B), va=villages.find(o=>o.kingdom===A); const v=vb[0];
+      va.army=v; if (vb[1]) vb[1].army=va; surrender(v,A); const bad=villages.filter(o=>o.army===v&&o.kingdom===v.kingdom).length;
+      return {ok:bad===0&&v.army===null, det:'exércitos apontando para a própria vila: '+bad}; })()`); }},
+  {name:'Rendição: a última vila acaba com o reino', run:async w=>{ if(!await w.eval(PREP)()) return {ok:false,det:'mundo sem 2 reinos'}; return w.eval(`(function(){ const ks=kingdoms.filter(K=>!K.race); const A=ks[0], B=ks[1];
+      for (const v of villages.filter(o=>o.kingdom===B)) surrender(v,A); const bad=`+LINKS+`;
+      return {ok:B.alive===false&&!kingdoms.includes(B)&&!bad.length, det:'reino B vivo: '+B.alive+(bad.length?' · quebradas: '+bad.join(', '):'')}; })()`); }},
+  {name:'Rendição: raças diferentes não se rendem', run:async w=>{ if(!await w.eval(PREP)()) return {ok:false,det:'mundo sem 2 reinos'}; return w.eval(`(function(){ const A=kingdoms.find(K=>!K.race); const va=villages.find(o=>o.kingdom===A);
+      const O=newKingdom('orc','Teste','Grom'); O.founded=year-40; const ov=villages.find(o=>o.kingdom!==A)||va; const keep=ov.kingdom; ov.kingdom=O; for (const v of villages) if (v.kingdom===A) v.pop=Math.max(v.pop,80); ov.pop=3; checkKingdom(keep);
+      for (let k=0;k<50;k++) surrenderYear(); return {ok:ov.kingdom===O, det:'a vila orc continua no clã: '+(ov.kingdom===O)}; })()`); }},
+];
+(async()=>{
+  for (const u of UNIT){ const w=await openGame(); try{ const r=await u.run(w); row(u.name,r.ok&&!w.__errs.length,(r.det||'')+(w.__errs.length?' · erro: '+w.__errs[0]:'')); }catch(e){ row(u.name,false,e.message); } }
+  if (location.search.includes('unit')){ const fail=results.filter(r=>!r.ok).length; window.__result={total:results.length,fail,results}; document.getElementById('sum').textContent=fail?('✘ '+fail+' falharam'):'✔ testes curtos passaram'; return; }
+  const worlds=[['continente',77,false],['arquipelago',22,false],['gemeas',33,false],['continente',77,true]];
+  let maxV=0, ind=0, fome=0, domCedo=false, favPos=-1;
+  for (const [kind,sd,fav] of worlds){
+    const w=await openGame(); const t0=performance.now();
+    try{ await w.eval(SETUP)(kind,sd,fav); for (let k=0;k<10;k++){ w.eval(RUN)(20); await wait(10); }
+      const s=w.eval(STATS); maxV=Math.max(maxV,s.maxV); if(!fav){ ind+=s.ind; fome+=s.fome; } else favPos=s.favPos; if (s.dom && s.dom<80) domCedo=true;
+      row('Mundo "'+kind+'"'+(fav?' com reino protegido':'')+' por 200 anos',!w.__errs.length,'maior reino: '+s.maxV+' vilas · reinos na Era Industrial ou mais: '+s.ind+' · fome→bandido: '+s.fome+' '+s.cat+(s.dom?' · domínio total no ano '+s.dom:'')+(fav?' · protegido em '+s.favPos+'º lugar':'')+' · vivos: '+s.vivos+' · '+Math.round((performance.now()-t0)/1000)+' s'+(w.__errs.length?' · erro: '+w.__errs[0]:''));
+    }catch(e){ row('Mundo "'+kind+'"',false,e.message); }
+  }
+  row('Meta: algum reino com 8+ vilas', maxV>=8, 'maior: '+maxV);
+  row('Meta: 2+ reinos com 3+ vilas na Era Industrial', ind>=2, 'reinos: '+ind);
+  row('Meta: fome cai 70%', FOME_REF>0 && fome<=FOME_REF*0.3, 'agora '+fome+' · antes '+FOME_REF);
+  row('Meta: nada de domínio total antes do ano 80', !domCedo, domCedo?'houve':'não houve');
+  row('Meta: protegido entre os 2 maiores', favPos>=1 && favPos<=2, 'posição '+favPos);
+  const fail=results.filter(r=>!r.ok).length;
+  const sum=document.getElementById('sum'); sum.className=fail?'no':'ok'; sum.textContent=fail?('✘ '+fail+' de '+results.length+' falharam'):('✔ metas atingidas ('+results.length+' de '+results.length+')');
+  window.__result={total:results.length,fail,results,fome};
+})();
+</script>
+</body>
+</html>

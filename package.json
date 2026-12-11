@@ -10,6 +10,7 @@
     "abrir": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor-community/admob": "9.0.0",
     "@capacitor/android": "9.1.1",
     "@capacitor/core": "9.1.1"
   },

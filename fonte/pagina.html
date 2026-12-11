@@ -36,10 +36,12 @@
   <div class="mscreen mcard hidden" id="mWorld">
     <h2>Escolha o seu mundo</h2>
     <div class="wgrid" id="wGrid"></div>
+    <div class="wsec">🗺️ Cenários prontos <span class="muted">— já começam com povos e bichos</span></div>
+    <div class="wgrid" id="wCen"></div>
     <div class="mrow"><span class="muted">Tamanho do mapa</span><div class="seg" id="wSize"></div>
       <span class="seg" id="wPlainBox"><button data-p="0" class="on">🌊 Só água</button><button data-p="1">🌱 Planície</button></span></div>
     <div class="mrow mfoot"><button id="wBack">← Voltar</button><button id="wReroll">🎲 Sortear outros mapas</button><button class="mprimary" id="wGo">Criar mundo ✨</button></div>
-    <div class="muted mnote">O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.</div>
+    <div class="muted mnote" id="wNote">O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.</div>
   </div>
   <div class="mscreen mcard hidden" id="mLoadS">
     <h2>📂 Carregar jogo</h2>
@@ -93,12 +95,12 @@
 <div class="bar">
   <div class="box acard hidden" id="acard"><canvas id="aIcon" width="68" height="68"></canvas><div><div id="aName"></div><div id="aDesc" class="muted"></div><div id="aCount"></div></div></div>
   <div class="tabs" id="tabs">
-    <button data-tab="terreno" class="on">Terreno</button>
-    <button data-tab="clima">Clima e desastres</button>
-    <button data-tab="animais">Animais</button>
-    <button data-tab="pessoas">Pessoas</button>
-    <button data-tab="recursos">Recursos</button>
-    <button data-tab="lendarios">Lendários</button>
+    <button data-tab="terreno" class="on" title="Terreno" aria-label="Terreno"><span class="ti">⛰️</span><span class="tn">Terreno</span></button>
+    <button data-tab="clima" title="Clima e desastres" aria-label="Clima e desastres"><span class="ti">⛈️</span><span class="tn">Clima<span class="tlong"> e desastres</span></span></button>
+    <button data-tab="animais" title="Animais" aria-label="Animais"><span class="ti">🐾</span><span class="tn">Animais</span></button>
+    <button data-tab="pessoas" title="Pessoas" aria-label="Pessoas"><span class="ti">👥</span><span class="tn">Pessoas</span></button>
+    <button data-tab="recursos" title="Recursos" aria-label="Recursos"><span class="ti">💎</span><span class="tn">Recursos</span></button>
+    <button data-tab="lendarios" title="Lendários" aria-label="Lendários"><span class="ti">🐉</span><span class="tn">Lendários</span></button>
   </div>
   <div class="box row">
     <div class="tools" id="tools"></div>

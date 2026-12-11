@@ -120,6 +120,7 @@ function render(dt){
   drawDragons();
   drawWeapons(); drawLeaders(); drawFavs();
   drawBolts();
+  drawKingdomNames();
   if (menuOpen) drawMenuClouds(dt);
   if (skyFlash>0.01){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='rgba(225,235,255,'+(skyFlash*0.45)+')'; ctx.fillRect(0,0,vw,vh); ctx.restore(); }
   if (!menuOpen && (eraMix.seca>0.01 || eraMix.sombria>0.01)){
@@ -198,8 +199,10 @@ function frame(now){
 resize(); fit(); clampCam(); buildTools();
 setTimeout(async()=>{
   const novo=HASHP.get('novo');
-  if (novo && WORLD_KINDS.some(k=>k.id===novo)){
+  if (novo && CEN[novo]) for (let k=0;k<30 && !MM.pronto;k++) await new Promise(r=>setTimeout(r,100));   // espera a loja conferir as compras
+  if (novo && (WORLD_KINDS.some(k=>k.id===novo) || (CEN[novo] && cenCanStart(novo)))){
     await generateAsync(novo, +HASHP.get('seed')||undefined, HASHP.get('plano')==='1', LD.set);
+    if (CEN[novo]) cenPopulate(novo);
     gameStarted=true; fit(); clampCam();
     try{ history.replaceState(null,'',location.pathname+location.search+(MAP_TAM!=='m'?'#tam='+MAP_TAM:'')); }catch(e){}
   } else {

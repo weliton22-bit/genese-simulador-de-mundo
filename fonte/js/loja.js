@@ -2,9 +2,9 @@
 // Tudo o que já existia no jogo continua grátis. Aqui só entra o conteúdo especial novo.
 //
 // COMO LIGAR NO ANDROID (Capacitor):
-//  1) Anúncios: instale @capacitor-community/admob e troque AD_REWARDED pelo ID real do AdMob.
+//  1) Anúncios: FEITO (dez/2026) com @capacitor-community/admob; ver ligarAnuncios() no fim deste arquivo.
 //  2) Compras: instale um plugin do Google Play Billing (ex.: cordova-plugin-purchase) e crie na
-//     Play Console os produtos com os mesmos IDs de PRODUCTS (pacote_fauna, pacote_cataclismo, genesis_supremo).
+//     Play Console os produtos com os mesmos IDs de PRODUCTS (pacote_fauna, pacote_cataclismo, pacote_cenarios, genesis_supremo).
 //  3) Registre o plugin com MM.setNativeAdapter({showRewarded, purchase, queryPurchases, verify}). Enquanto não houver plugin, o jogo roda em MODO DE TESTE:
 //     o vídeo é uma espera de 3 segundos e a compra é simulada (nenhuma cobrança).
 const MM = (()=>{
@@ -12,10 +12,11 @@ const MM = (()=>{
   // Chave interna da assinatura. Ela deixa claro quando alguém editou o arquivo salvo à mão;
   // a garantia de verdade no Android vem dos recibos do Google Play (ver syncStore abaixo).
   const SEGREDO='Gn$3s3·Div1na·7f2c9a41·céu&abismo';
-  // ID de teste oficial do Google para vídeo premiado (Android). Trocar pelo ID real antes de publicar.
-  const AD_REWARDED='ca-app-pub-3940256099942544/5224354917';
+  // bloco de vídeo premiado do Gênese no AdMob (o ID do aplicativo fica no Android: strings.xml)
+  const AD_REWARDED='ca-app-pub-4088582325433997/8125802258';
   const PACKS={
     fauna:['grizzly','deer','croc','boar','eagle','phoenix'],
+    cen:['cen_ilhas','cen_pantano','cen_vulcao'],
     cata:['dragon2','meteorshower','chainbolt','megaquake','tornado','volcano','plague','tsunami','blizzard','ufo','blackhole'],
   };
   const PRODUCTS=[
@@ -23,8 +24,10 @@ const MM = (()=>{
       desc:'Urso Pardo, Cervo, Crocodilo, Javali, Águia e Fênix para sempre.'},
     {id:'pacote_cataclismo', pack:'cata', ico:'☄️', name:'Cataclismo Supremo', price:'R$ 4,90',
       desc:'Dragão Ancestral, Tornado, Vulcão, Tsunami, Nevasca, Praga de Gafanhotos, Invasão de OVNIs, Buraco Negro, Chuva de Meteoros, Raios em Cadeia e Grande Terremoto para sempre.'},
+    {id:'pacote_cenarios', pack:'cen', ico:'🗺️', name:'Cenários Lendários', price:'R$ 3,90',
+      desc:'Ilhas dos Povos, Pântano Mítico e Vale Vulcânico: mundos prontos para começar, para sempre.'},
     {id:'genesis_supremo', pack:'all', ico:'👑', name:'Edição Gênesis Supremo', price:'R$ 9,90', best:true,
-      desc:'Tudo liberado: animais de agora e os que vierem, todos os poderes, mapa Gigante e nada de vídeos.'},
+      desc:'Tudo liberado: animais de agora e os que vierem, todos os poderes, todos os cenários, mapa Gigante e nada de vídeos.'},
   ];
   Object.values(PACKS).forEach(Object.freeze); Object.freeze(PACKS); PRODUCTS.forEach(Object.freeze); Object.freeze(PRODUCTS);
 
@@ -157,6 +160,7 @@ const MM = (()=>{
   const LOOK={
     fauna:{cor:'#6fd39a', curto:'6 animais novos, para sempre', itens:['🐻','🦌','🐊','🐗','🦅','🔥']},
     cata:{cor:'#ff8a5b', curto:'11 poderes e desastres, para sempre', itens:['🐉','🌪️','🌋','🌊','❄️','🦗','🛸','🕳️','🌠','🌩️','💥']},
+    cen:{cor:'#7fb6ff', curto:'3 mundos prontos, para sempre', itens:['🏝️','🐊','🌋']},
     all:{cor:'#f2c45a', curto:'Tudo de agora e o que vier, sem vídeos', itens:['🦌','☄️','🗺️','♾️']},
   };
   function open(html,kind){ const L=layer(); L.innerHTML='<div class="mcard shopCard '+(kind||'')+'"><i class="shopGrip"></i>'+html+'</div>'; L.className='show'; L.onclick=e=>{ if (e.target===L && !L.dataset.busy) close(); }; return L; }
@@ -180,8 +184,8 @@ const MM = (()=>{
     const P=PRODUCTS.find(p=>p.pack===packOf(id)), lk=LOOK[P?P.pack:'all'];
     const L=open('<button class="shopX" data-a="no" aria-label="Fechar">✕</button>'+
       '<div class="shopMedal big" style="--c:'+lk.cor+'">'+(ico||'🔒')+'</div><h2>'+name+'</h2>'+
-      '<p>Assista a um vídeo curto e use '+name+' por 4 minutos. O que você criar continua no mundo depois.</p>'+
-      '<div class="shopCol"><button class="shopMain" data-a="ad">▶ Ver vídeo e liberar por 4 min</button>'+
+      (/^cen_/.test(id)?'<p>Assista a um vídeo curto e comece um mundo '+name+'. O mundo criado fica salvo com você.</p>':'<p>Assista a um vídeo curto e use '+name+' por 4 minutos. O que você criar continua no mundo depois.</p>')+
+      '<div class="shopCol"><button class="shopMain" data-a="ad">'+(/^cen_/.test(id)?'▶ Ver vídeo e jogar':'▶ Ver vídeo e liberar por 4 min')+'</button>'+
       (P?'<button class="shopGhost" data-a="shop">Ter para sempre por '+P.price+'</button>':'')+'</div>','sheetSmall');
     L.querySelector('[data-a=ad]').onclick=async()=>{ close(); if (await api.showRewardedAd(id)){ api.onUnlocked(id,name,true); } else api.onFail('Não foi possível carregar o vídeo agora. Tente de novo.'); };
     const s=L.querySelector('[data-a=shop]'); if (s) s.onclick=()=>api.openShop();
@@ -214,4 +218,37 @@ const MM = (()=>{
   document.addEventListener('visibilitychange',()=>{ if (ready && document.hidden) save(); });
   load();
   return api;
+})();
+// ---------- AdMob de verdade: só dentro do app Android ----------
+// No APK de teste (depuração) o Google manda sempre anúncio de TESTE: clicar nele não gera problema na conta.
+// Na versão enviada à Play Store os anúncios são reais.
+(function ligarAnuncios(){
+  const C=window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  const A=C.Plugins && C.Plugins.AdMob; if (!A) return;
+  let teste=true;
+  const pronto=(async()=>{
+    try{ const r=await C.Plugins.Versao.info(); teste=r.teste!==false; }catch(e){ teste=true; }
+    try{ await A.initialize({initializeForTesting:teste}); }catch(e){}
+    // pedido de consentimento do Google (aparece só onde a lei exige, por exemplo na Europa)
+    try{ const ci=await A.requestConsentInfo(); if (ci && ci.isConsentFormAvailable && ci.status==='REQUIRED') await A.showConsentForm(); }catch(e){}
+  })();
+  MM.setNativeAdapter({
+    async showRewarded(adUnit){
+      await pronto;
+      try{ await A.prepareRewardVideoAd({adId:adUnit, isTesting:teste}); }catch(e){ return false; }
+      return await new Promise(res=>{
+        let ganhou=false, fim=false; const hs=[];
+        const acabar=v=>{ if (fim) return; fim=true; for (const h of hs) try{ h.remove(); }catch(e){} res(v); };
+        Promise.all([
+          A.addListener('onRewardedVideoAdReward',()=>{ ganhou=true; }),
+          A.addListener('onRewardedVideoAdDismissed',()=>acabar(ganhou)),
+          A.addListener('onRewardedVideoAdFailedToShow',()=>acabar(false)),
+        ]).then(l=>{ hs.push(...l); if (fim) for (const h of l) try{ h.remove(); }catch(e){}
+          A.showRewardVideoAd().catch(()=>acabar(ganhou)); });
+      });
+    },
+    // as compras pelo Google Play entram na próxima etapa (os produtos precisam existir na Play Console)
+    async purchase(){ try{ flashHint('🛒 As compras chegam numa próxima versão. Por enquanto, use os vídeos.'); }catch(e){} return null; },
+    async queryPurchases(){ return []; },
+  });
 })();

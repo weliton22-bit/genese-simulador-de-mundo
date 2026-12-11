@@ -272,6 +272,7 @@ function techTick(){
   for (const KG of kingdoms){ if (!KG.alive) continue;
     const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (!vs.length) continue;
     let g=0, city=false; for (const v of vs){ g+=v.pop*0.02+v.level*0.04; if (v.level>=3) city=true; for (const b of v.buildings){ if (b.type==='forge') g+=0.08; else if (b.type==='tower') g+=0.12; else if (b.type==='factory') g+=0.15; } }
+    g+=0.1*Math.max(0,vs.length-3);   // reino grande troca ideias entre as vilas e aprende mais rápido
     KG.know=(KG.know||0)+g*1.3*(KG.fav?1.5:1)*(KG.race==='orc'?0.7:1)*(LAWS.tecnologia===false?0:1);
     let t=KG.tech||0;
     while (t<4 && KG.know>=TECH[t+1].need && (t+1<2 || city)) t++;
@@ -297,7 +298,7 @@ const kOf=c=>(c.village&&c.village.alive)?c.village.kingdom:null;
 function villageName(){ return syl(2)+['ia','or','ano','el','um','ara','ina','ur'][(rnd()*8)|0]; }
 
 function canFound(c){
-  if (villages.length>=14) return false;
+  if (villages.length>=MAX_VILLAGES) return false;
   const i=cellOf(c.x,c.y); if (i<0||owner[i]) return false;
   const t=type[i]; if (!(isGrassy(t)||t===SAND||t===FOREST)) return false;
   const cx=i%W, cy=(i/W)|0;
@@ -517,13 +518,34 @@ function drawCrown(x,y){
   ctx.strokeStyle='#8a5a12'; ctx.lineWidth=0.45; ctx.stroke();
   ctx.fillStyle='#e0483a'; ctx.fillRect(x-0.6,y-1.6,1.2,1.2); ctx.fillStyle='#fff3c4'; ctx.fillRect(x-3.2,y-1,6.4,0.5);
 }
+// nome do reino em cima da casa principal (capital, ou a vila com mais gente)
+// o tamanho fica igual na tela com qualquer zoom: pequeno, mas legível
+function drawKingdomNames(){
+  if (menuOpen) return;
+  const fs=11/zoom, pad=fs*0.45;
+  ctx.font=`600 ${fs}px "Segoe UI",sans-serif`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  for (const KG of kingdoms){ if (!KG.alive) continue;
+    let main=null; for (const v of villages){ if (v.kingdom!==KG || !v.alive) continue;
+      if (!main || (v.capital && !main.capital) || (v.capital===main.capital && v.pop>main.pop)) main=v; }
+    if (!main) continue;
+    const b=main.center, x=(main.cx+0.5)*S;
+    const top=(main.cy+0.92)*S-(!b||b.dead||b.type==='fire'?20:(BSPR[b.type]?BSPR[b.type].fy:14));
+    const y=top-(KG.fav?11:3)-4/zoom;
+    const label=KG.name+((KG.troph&&KG.troph.length)?' '+KG.troph.map(k=>TROPHY_ICO[k]||'🏆').join(''):'');
+    const tw=ctx.measureText(label).width, bw=tw+pad*2, bh=fs*1.4;
+    ctx.fillStyle='rgba(16,18,26,.72)'; ctx.beginPath(); ctx.roundRect(x-bw/2,y-bh+fs*0.32,bw,bh,bh/2); ctx.fill();
+    ctx.strokeStyle=KG.color; ctx.lineWidth=1.3/zoom; ctx.stroke();
+    ctx.fillStyle='#fff6df'; ctx.fillText(label,x,y);
+  }
+  ctx.textAlign='left';
+}
 // ---- revoltas: reinos enormes podem perder vilas distantes ----
 function revoltsYear(){
   for (const KG of [...kingdoms]){
-    const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (vs.length<6) continue;
-    if (rnd()>0.035*(vs.length-5)*(KG.fav?0.6:1)) continue;
+    const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (vs.length<8) continue;
+    if (rnd()>0.0175*(vs.length-7)*(KG.fav?0.3:1)) continue;   // só reinos bem grandes, e com metade da chance de antes
     const cap=vs.find(v=>v.capital)||vs.reduce((a,b)=>b.pop>a.pop?b:a);
-    let far=null, fd=30; for (const v of vs){ if (v===cap) continue; const d=Math.hypot(v.cx-cap.cx,v.cy-cap.cy); if (d>fd && v.pop>=6){ fd=d; far=v; } }
+    let far=null, fd=30; for (const v of vs){ if (v===cap) continue; const d=Math.hypot(v.cx-cap.cx,v.cy-cap.cy); if (d>fd && v.pop>=6 && v.food<v.pop*2){ fd=d; far=v; } }   // só se revolta a vila distante que está passando fome
     if (!far) continue;
     const chief=creatures.find(c=>c.village===far&&c.alive&&c.age>=16&&c.role!=='bandido');
     const NK=newKingdom(KG.race,far.name,chief?chief.name:far.name); NK.tech=KG.tech||0; NK.know=(KG.know||0)*0.8;
@@ -533,6 +555,34 @@ function revoltsYear(){
     if (KG.fav && gameStarted) showBanner('🔥 Revolta em '+far.name, 'uma vila se separou do seu reino', false);
     if (LAWS.guerras) declareWar(NK,KG);
     recomputeTerritory();
+  }
+}
+// ---- rendição: vila pequena perto de um reino muito maior do mesmo povo passa inteira para ele ----
+function surrender(v,KG){
+  const old=v.kingdom, wasCap=v.capital;
+  v.kingdom=KG; v.army=null; v.capital=false; v.plan=null;
+  for (const o of villages) if (o.army===v) o.army=null;
+  for (const c of creatures) if (c.village===v && c.role==='soldado'){ c.role=null; c.maxHp=baseHp(c); c.hp=Math.min(c.hp,c.maxHp); c.state='vagando'; }
+  if (wasCap && v.center && !v.center.dead){ const t=CENTER_BY_LEVEL[v.level]; v.center.type=t; v.center.hp=Math.min(v.center.hp,BDEF[t].hp); v.center.maxHp=BDEF[t].hp; }
+  logEvent('🏳️ A vila '+v.name+' se rendeu ao '+KG.name+'!', KG.color);
+  if (old.fav && gameStarted) showBanner('🏳️ '+v.name+' se rendeu', 'agora pertence ao '+KG.name, false);
+  recomputeTerritory(); checkKingdom(old);
+}
+function surrenderYear(){
+  const popK=new Map(), vsK=new Map();
+  for (const v of villages){ popK.set(v.kingdom,(popK.get(v.kingdom)||0)+v.pop); if (!vsK.has(v.kingdom)) vsK.set(v.kingdom,[]); vsK.get(v.kingdom).push(v); }
+  for (const A of [...kingdoms]) for (const B of [...kingdoms]){
+    if (A===B || !A.alive || !B.alive || (A.race||'h')!==(B.race||'h') || year-B.founded<20) continue;
+    const pA=popK.get(A)||0, pB=popK.get(B)||0, va=vsK.get(A)||[], vb=(vsK.get(B)||[]).filter(v=>v.kingdom===B);
+    if (!va.length || !vb.length || pA<2.5*Math.max(1,pB)) continue;
+    let d=1e9; for (const x of va) for (const y of vb) d=Math.min(d,Math.hypot(x.cx-y.cx,x.cy-y.cy)); if (d>=40) continue;
+    for (const v of vb){
+      if (v.kingdom!==B || v.pop>12) continue;
+      if (v.capital && !(vb.filter(o=>o.kingdom===B).length===1 && pA>=4*Math.max(1,pB))) continue;
+      if (!va.some(x=>Math.hypot(x.cx-v.cx,x.cy-v.cy)<25)) continue;
+      if (rnd()<0.05*(A.fav?2.5:1)*(B.fav?0.4:1)){ surrender(v,A); va.push(v); }
+      if (!B.alive) break;
+    }
   }
 }
 // ---- vitória: o reino protegido domina o mundo ----
@@ -581,6 +631,7 @@ function goTo(c,x,y,task){ c.state='indo'; c.task=task; c.tx=x; c.ty=y; }
 function validTask(c){
   if (c.task==='esconder') return c.role==='bandido';
   if (c.task==='explorar') return (c.settler||0)>0;
+  if (c.task==='migrar') return !c.village;
   const v=c.village; if (!v) return false;
   switch(c.task){
     case 'madeira': case 'frutas': return type[c.cellT]===FOREST;
@@ -715,11 +766,11 @@ function boltHit(b){
   const t=b.t, by=b.by;
   if (b.kind==='fogo'){ const yy=t.kind==='dragon'?t.y-t.alt-8:t.y-6; flashes.push({x:t.x,y:yy,r:1.2*S,life:0}); for (let k=0;k<5;k++) spawn('spark',t.x+(rnd()-.5)*8,yy); }
   if (t.kind==='dragon'){ dragonHurt(t,b.dmg,by); return; }
-  const isH=t.kind==='human';
+  const isH=t.kind==='human'; t._hitBy=by.id;
   hurt(t,b.dmg,b.kind==='fogo'?(by.race==='orc'?'atingido pela magia do xamã ':'atingido pela magia de ')+by.name:'flechado por '+by.name);
   if (!t.alive && isH && by.alive) winFight(by);
   if (!t.alive){ by.kills++; if (by.prof==='cacador' && !isH && by.alive){ by.carry='food'; by.carryN=(t.kind==='sheep'||t.kind==='cow')?6:3; by.state='vagando'; by.wanderSet=false; by.think=0.05; } return; }
-  if (!isH){ const KB=KINDS[t.kind]; if ((KB.dmg||t.kind==='wolf') && t.hp>t.maxHp*0.3){ t.state='lutando'; t.target=by; } else { t.state='fugindo'; t.target=by; } }
+  if (!isH){ const KB=KINDS[t.kind]; if (t.state==='digerindo') {} else if ((KB.dmg||t.kind==='wolf') && t.hp>t.maxHp*0.3){ t.state='lutando'; t.target=by; } else { t.state='fugindo'; t.target=by; } }
   else if (t.role==='soldado'){ t.state='combatendo'; t.target=by; }
   else if (t.role==='bandido'){ t.state='fugindo'; t.target=by; }
 }
@@ -763,7 +814,7 @@ function planVillage(v){
     if (fire[b.i]){ b.hp-=30; if (b.hp<=0){ destroyBuilding(b,null); if (!v.alive) return; } }
     else if (b.hp<b.maxHp) b.hp=Math.min(b.maxHp,b.hp+3);
   }
-  { const nf=v.buildings.reduce((n,b)=>n+(b.type==='farm'&&!(b.blight>year)),0); if (nf && v.food<v.pop*20+20) v.food+=nf*0.08*(1+(v.kingdom.tech||0)*0.15); }
+  { const nf=v.buildings.reduce((n,b)=>n+(b.type==='farm'&&!(b.blight>year)),0); if (nf && v.food<v.pop*20+20) v.food+=nf*0.12*(1+(v.kingdom.tech||0)*0.15)*(v.kingdom.fav?1.3:1); }
   if (v.buildings.some(b=>b.type==='factory')){ v.wood+=0.12; v.stone+=0.12; }
   if (v.level===1 && v.pop>=5 && v.wood>=12){ v.wood-=12; levelUp(v); }
   else if (v.level===2 && v.pop>=8 && v.wood>=15 && v.stone>=15){ v.wood-=15; v.stone-=15; levelUp(v); }
@@ -803,7 +854,7 @@ function planVillage(v){
     if (tb && rnd()<0.7) isl=findIsland(tb);
     if (isl){ const esc=creatures.find(c=>c.village===v&&c.alive&&c.role==='policial'); const crew=go.slice(); if (esc && creatures.filter(c=>c.village===v&&c.role==='policial').length>=2) crew.push(esc);
       boardBoat(tb,crew,'colonos',isl); logEvent('⛵ Colonos de '+v.name+' vão até o porto para navegar até outra ilha', v.kingdom.color); }
-    else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.homeK=v.kingdom; c.village=null; c.job=null; c.carry=null; c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
+    else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.homeK=v.kingdom; c.village=null; c.job=null; c.carry=null; c.hunger=Math.min(c.hunger,25); c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
       logEvent(`🧭 Um grupo saiu de ${v.name} para fundar uma nova vila`, v.kingdom.color); }
   }
   // famílias: com casa e comida sobrando, um casal da vila pode ter um filho em casa
@@ -827,7 +878,7 @@ function planVillage(v){
     else if (v.level===3 && !hasBarracks && v.stone>=10 && v.wood>=6) p=['barracks',6,10];
     else if (need && v.level===2 && v.wood>=6) p=['house',6,0];
     else if (need && v.level===3 && v.stone>=6 && v.wood>=2) p=['stonehouse',2,6];
-    else if (farms.length<Math.min(12,Math.ceil(v.pop/3)) && v.food<v.pop*5 && v.wood>=2) p=['farm',2,0];
+    else if (farms.length<Math.min(12,Math.ceil(v.pop/3)) && v.food<v.pop*8 && v.wood>=2) p=['farm',2,0];
     if (p && saving && !need && p[0]!=='house') p=null;
     if (!p && v.pop>v.cap && v.level>=2 && v.wood>=6) p=v.level===3&&v.stone>=6?['stonehouse',2,6]:['house',6,0];
     if (p && saving && v.level===2 && v.wood-p[1]<15 && v.cap>=v.pop) p=null;
@@ -847,7 +898,8 @@ function diplomacy(){
       A.warYears[B.id]=(A.warYears[B.id]||0)+1;
       const weak=Math.min(popA,popB)<5;
       const wy=A.warYears[B.id];
-      if (!mixed && (wy>=4 && rnd()<0.2+0.08*(wy-4)) || !mixed && (weak && wy>=2 && rnd()<0.5)){ makePeace(A,B); r=35; }
+      const lop=Math.max(popA,popB)>=2*Math.max(1,Math.min(popA,popB));   // um lado tem o dobro do povo: quase não aceita paz
+      if (!mixed && ((wy>=4 && rnd()<0.2+0.08*(wy-4)) || (weak && wy>=2 && rnd()<0.5)) && (!lop || rnd()<0.05)){ makePeace(A,B); r=35; }
     } else {
       if (mixed){ const pO=A.race==='orc'?popA:popB, pH=A.race==='orc'?popB:popA; if (LAWS.guerras && d<70 && pO>=8 && pH>=6 && year-A.founded>=5 && year-B.founded>=5){ A.wars.add(B.id); B.wars.add(A.id); A.warYears[B.id]=B.warYears[A.id]=0;
           const O=A.race==='orc'?A:B, Hm=O===A?B:A; logEvent(`👹 O ${O.name} partiu para atacar o ${Hm.name}!`, '#7aa04e'); }
@@ -1038,7 +1090,7 @@ function landPassengers(bt){
   const lead=bt.pass.find(c=>c.alive&&bt.mission==='colonos');
   for (const c of bt.pass){ if (!c.alive) continue;
     c.onBoat=null; c.x=lx+(rnd()-.5)*S*0.8; c.y=ly+(rnd()-.5)*S*0.8; c.tx=c.x; c.ty=c.y; c.state='vagando'; c.wanderSet=false; c.think=0.05;
-    if (bt.mission==='colonos'){ if (c.role==='policial'){ setRole(c,null); c.policeAgain=true; } c.homeK=bt.v.kingdom; c.village=null; c.settler=40; c.nomad=2; c.leader=c===lead?null:lead; }
+    if (bt.mission==='colonos'){ if (c.role==='policial'){ setRole(c,null); c.policeAgain=true; } c.homeK=bt.v.kingdom; c.village=null; c.hunger=Math.min(c.hunger,25); c.settler=40; c.nomad=2; c.leader=c===lead?null:lead; }
     for (let q=0;q<2;q++) spawn('steam',c.x,c.y-4);
   }
   if (bt.mission==='colonos') logEvent('⛵ Os colonos de '+bt.v.name+' desembarcaram numa nova ilha!', bt.v.kingdom.color);
@@ -1171,9 +1223,10 @@ function setRole(c,role){
   if (role==='bandido'){ c.village=null; c.job=null; c.hide=-1; c.state='vagando'; c.loots=0; }
   if (role==='policial'){ c.maxHp=120; c.hp=120; c.arrests=0; c.carry=null; c.job=null; c.state='vagando'; }
 }
-function becomeBandit(c){
+function becomeBandit(c,why){
   const from=c.village; setRole(c,'bandido'); c.carry=null;
-  logEvent(`🦹 ${c.name} passou fome${from?' em '+from.name:''} e virou bandido`, '#b9a6ff');
+  const em=from?' em '+from.name:'';
+  logEvent(why==='sombria'?`🦹 ${c.name} se perdeu na Era Sombria${em} e virou bandido`:why==='ganancia'?`🦹 ${c.name} ficou ${c.sex==='F'?'gananciosa':'ganancioso'}${em} e virou bandido`:`🦹 ${c.name} passou fome${em} e virou bandido`, '#b9a6ff');
 }
 function banditHide(c){
   if (c.hide>=0 && (type[c.hide]===FOREST||type[c.hide]===MANGROVE) && !owner[c.hide]) return c.hide;
@@ -1216,7 +1269,7 @@ function arrest(t,c){
   logEvent(`🚓 O policial ${c.name} prendeu o bandido ${t.name}`, '#6fa8ff');
 }
 function releasePrisoner(c){
-  c.state='vagando'; c.jailed=false; c.wanderSet=false; c.hunger=Math.min(c.hunger,40);
+  c.state='vagando'; c.jailed=false; c.wanderSet=false; c.hunger=Math.min(c.hunger,40); c.freedY=year;   // recomeço: 10 anos sem virar bandido só por fome
   logEvent(`🔓 ${c.name} cumpriu a pena${c.village?' e voltou a viver em '+c.village.name:''}`, '#9fe0a0');
 }
 

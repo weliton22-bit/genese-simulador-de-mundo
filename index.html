@@ -36,6 +36,17 @@ button.on{border-color:var(--accent);background:#4a3d22;color:#ffe2a6}
 .tabs{display:flex;gap:4px;padding-left:10px}
 .tabs button{border-radius:8px 8px 0 0;border-bottom:none;padding:6px 14px;background:rgba(30,33,42,.9)}
 .tabs button.on{background:#4a3d22}
+/* abas: só o ícone; o nome aparece só na aba aberta */
+.tabs button{display:flex;align-items:center;gap:6px}
+.tabs .ti{font-size:18px;line-height:1}
+.tabs button:not(.on) .tn{display:none}
+.tabs button:not(.on){padding-left:11px;padding-right:11px}
+body.touchui .tabs button:not(.on){padding-left:10px;padding-right:10px}
+body.touchui .tabs .ti{font-size:20px}
+body.touchui .tabs .tlong{display:none}
+body.touchui .tabs{gap:2px}
+body.touchui .tabs button.on{padding-left:8px;padding-right:8px}
+body.touchui .tabs .tn{font-size:13px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tools{display:flex;gap:6px;flex-wrap:wrap}
 .tool{width:66px;height:68px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:1.05;text-align:center}
@@ -139,6 +150,11 @@ button.mprimary:hover{filter:brightness(1.08)}
 .wopt canvas{width:100%;aspect-ratio:8/5;border-radius:7px;border:1px solid rgba(0,0,0,.5);background:#1a3a60}
 .wopt b{font:700 15px Georgia,serif;color:#ffe2a6}
 .wopt span{font:400 12px "Segoe UI",sans-serif;color:#b9b2a0;line-height:1.3}
+.wsec{font:700 15px Georgia,serif;color:#ffe2a6;margin:14px 0 6px}
+.wopt{position:relative}
+.wopt .wlock{position:absolute;top:12px;right:12px;font:700 11px "Segoe UI",sans-serif;color:#1a1408;background:#7fb6ff;border-radius:10px;padding:2px 7px}
+.wopt .wlock.trial{background:#9fe0a0}
+.wopt.locked canvas{filter:saturate(.55) brightness(.8)}
 .wopt.on{border-color:#ffd98a!important;box-shadow:0 0 0 2px #ffd98a,0 6px 18px rgba(0,0,0,.5)!important;background:rgba(70,60,36,.95)!important}
 .mrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
 .seg{display:inline-flex;gap:4px}
@@ -360,10 +376,12 @@ body.touchui #dBook::before{content:"📖";font-size:15px}
   <div class="mscreen mcard hidden" id="mWorld">
     <h2>Escolha o seu mundo</h2>
     <div class="wgrid" id="wGrid"></div>
+    <div class="wsec">🗺️ Cenários prontos <span class="muted">— já começam com povos e bichos</span></div>
+    <div class="wgrid" id="wCen"></div>
     <div class="mrow"><span class="muted">Tamanho do mapa</span><div class="seg" id="wSize"></div>
       <span class="seg" id="wPlainBox"><button data-p="0" class="on">🌊 Só água</button><button data-p="1">🌱 Planície</button></span></div>
     <div class="mrow mfoot"><button id="wBack">← Voltar</button><button id="wReroll">🎲 Sortear outros mapas</button><button class="mprimary" id="wGo">Criar mundo ✨</button></div>
-    <div class="muted mnote">O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.</div>
+    <div class="muted mnote" id="wNote">O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.</div>
   </div>
   <div class="mscreen mcard hidden" id="mLoadS">
     <h2>📂 Carregar jogo</h2>
@@ -417,12 +435,12 @@ body.touchui #dBook::before{content:"📖";font-size:15px}
 <div class="bar">
   <div class="box acard hidden" id="acard"><canvas id="aIcon" width="68" height="68"></canvas><div><div id="aName"></div><div id="aDesc" class="muted"></div><div id="aCount"></div></div></div>
   <div class="tabs" id="tabs">
-    <button data-tab="terreno" class="on">Terreno</button>
-    <button data-tab="clima">Clima e desastres</button>
-    <button data-tab="animais">Animais</button>
-    <button data-tab="pessoas">Pessoas</button>
-    <button data-tab="recursos">Recursos</button>
-    <button data-tab="lendarios">Lendários</button>
+    <button data-tab="terreno" class="on" title="Terreno" aria-label="Terreno"><span class="ti">⛰️</span><span class="tn">Terreno</span></button>
+    <button data-tab="clima" title="Clima e desastres" aria-label="Clima e desastres"><span class="ti">⛈️</span><span class="tn">Clima<span class="tlong"> e desastres</span></span></button>
+    <button data-tab="animais" title="Animais" aria-label="Animais"><span class="ti">🐾</span><span class="tn">Animais</span></button>
+    <button data-tab="pessoas" title="Pessoas" aria-label="Pessoas"><span class="ti">👥</span><span class="tn">Pessoas</span></button>
+    <button data-tab="recursos" title="Recursos" aria-label="Recursos"><span class="ti">💎</span><span class="tn">Recursos</span></button>
+    <button data-tab="lendarios" title="Lendários" aria-label="Lendários"><span class="ti">🐉</span><span class="tn">Lendários</span></button>
   </div>
   <div class="box row">
     <div class="tools" id="tools"></div>
@@ -562,9 +580,9 @@ const ldYield=()=>new Promise(r=>setTimeout(r,0));
 // Tudo o que já existia no jogo continua grátis. Aqui só entra o conteúdo especial novo.
 //
 // COMO LIGAR NO ANDROID (Capacitor):
-//  1) Anúncios: instale @capacitor-community/admob e troque AD_REWARDED pelo ID real do AdMob.
+//  1) Anúncios: FEITO (dez/2026) com @capacitor-community/admob; ver ligarAnuncios() no fim deste arquivo.
 //  2) Compras: instale um plugin do Google Play Billing (ex.: cordova-plugin-purchase) e crie na
-//     Play Console os produtos com os mesmos IDs de PRODUCTS (pacote_fauna, pacote_cataclismo, genesis_supremo).
+//     Play Console os produtos com os mesmos IDs de PRODUCTS (pacote_fauna, pacote_cataclismo, pacote_cenarios, genesis_supremo).
 //  3) Registre o plugin com MM.setNativeAdapter({showRewarded, purchase, queryPurchases, verify}). Enquanto não houver plugin, o jogo roda em MODO DE TESTE:
 //     o vídeo é uma espera de 3 segundos e a compra é simulada (nenhuma cobrança).
 const MM = (()=>{
@@ -572,10 +590,11 @@ const MM = (()=>{
   // Chave interna da assinatura. Ela deixa claro quando alguém editou o arquivo salvo à mão;
   // a garantia de verdade no Android vem dos recibos do Google Play (ver syncStore abaixo).
   const SEGREDO='Gn$3s3·Div1na·7f2c9a41·céu&abismo';
-  // ID de teste oficial do Google para vídeo premiado (Android). Trocar pelo ID real antes de publicar.
-  const AD_REWARDED='ca-app-pub-3940256099942544/5224354917';
+  // bloco de vídeo premiado do Gênese no AdMob (o ID do aplicativo fica no Android: strings.xml)
+  const AD_REWARDED='ca-app-pub-4088582325433997/8125802258';
   const PACKS={
     fauna:['grizzly','deer','croc','boar','eagle','phoenix'],
+    cen:['cen_ilhas','cen_pantano','cen_vulcao'],
     cata:['dragon2','meteorshower','chainbolt','megaquake','tornado','volcano','plague','tsunami','blizzard','ufo','blackhole'],
   };
   const PRODUCTS=[
@@ -583,8 +602,10 @@ const MM = (()=>{
       desc:'Urso Pardo, Cervo, Crocodilo, Javali, Águia e Fênix para sempre.'},
     {id:'pacote_cataclismo', pack:'cata', ico:'☄️', name:'Cataclismo Supremo', price:'R$ 4,90',
       desc:'Dragão Ancestral, Tornado, Vulcão, Tsunami, Nevasca, Praga de Gafanhotos, Invasão de OVNIs, Buraco Negro, Chuva de Meteoros, Raios em Cadeia e Grande Terremoto para sempre.'},
+    {id:'pacote_cenarios', pack:'cen', ico:'🗺️', name:'Cenários Lendários', price:'R$ 3,90',
+      desc:'Ilhas dos Povos, Pântano Mítico e Vale Vulcânico: mundos prontos para começar, para sempre.'},
     {id:'genesis_supremo', pack:'all', ico:'👑', name:'Edição Gênesis Supremo', price:'R$ 9,90', best:true,
-      desc:'Tudo liberado: animais de agora e os que vierem, todos os poderes, mapa Gigante e nada de vídeos.'},
+      desc:'Tudo liberado: animais de agora e os que vierem, todos os poderes, todos os cenários, mapa Gigante e nada de vídeos.'},
   ];
   Object.values(PACKS).forEach(Object.freeze); Object.freeze(PACKS); PRODUCTS.forEach(Object.freeze); Object.freeze(PRODUCTS);
 
@@ -717,6 +738,7 @@ const MM = (()=>{
   const LOOK={
     fauna:{cor:'#6fd39a', curto:'6 animais novos, para sempre', itens:['🐻','🦌','🐊','🐗','🦅','🔥']},
     cata:{cor:'#ff8a5b', curto:'11 poderes e desastres, para sempre', itens:['🐉','🌪️','🌋','🌊','❄️','🦗','🛸','🕳️','🌠','🌩️','💥']},
+    cen:{cor:'#7fb6ff', curto:'3 mundos prontos, para sempre', itens:['🏝️','🐊','🌋']},
     all:{cor:'#f2c45a', curto:'Tudo de agora e o que vier, sem vídeos', itens:['🦌','☄️','🗺️','♾️']},
   };
   function open(html,kind){ const L=layer(); L.innerHTML='<div class="mcard shopCard '+(kind||'')+'"><i class="shopGrip"></i>'+html+'</div>'; L.className='show'; L.onclick=e=>{ if (e.target===L && !L.dataset.busy) close(); }; return L; }
@@ -740,8 +762,8 @@ const MM = (()=>{
     const P=PRODUCTS.find(p=>p.pack===packOf(id)), lk=LOOK[P?P.pack:'all'];
     const L=open('<button class="shopX" data-a="no" aria-label="Fechar">✕</button>'+
       '<div class="shopMedal big" style="--c:'+lk.cor+'">'+(ico||'🔒')+'</div><h2>'+name+'</h2>'+
-      '<p>Assista a um vídeo curto e use '+name+' por 4 minutos. O que você criar continua no mundo depois.</p>'+
-      '<div class="shopCol"><button class="shopMain" data-a="ad">▶ Ver vídeo e liberar por 4 min</button>'+
+      (/^cen_/.test(id)?'<p>Assista a um vídeo curto e comece um mundo '+name+'. O mundo criado fica salvo com você.</p>':'<p>Assista a um vídeo curto e use '+name+' por 4 minutos. O que você criar continua no mundo depois.</p>')+
+      '<div class="shopCol"><button class="shopMain" data-a="ad">'+(/^cen_/.test(id)?'▶ Ver vídeo e jogar':'▶ Ver vídeo e liberar por 4 min')+'</button>'+
       (P?'<button class="shopGhost" data-a="shop">Ter para sempre por '+P.price+'</button>':'')+'</div>','sheetSmall');
     L.querySelector('[data-a=ad]').onclick=async()=>{ close(); if (await api.showRewardedAd(id)){ api.onUnlocked(id,name,true); } else api.onFail('Não foi possível carregar o vídeo agora. Tente de novo.'); };
     const s=L.querySelector('[data-a=shop]'); if (s) s.onclick=()=>api.openShop();
@@ -774,6 +796,39 @@ const MM = (()=>{
   document.addEventListener('visibilitychange',()=>{ if (ready && document.hidden) save(); });
   load();
   return api;
+})();
+// ---------- AdMob de verdade: só dentro do app Android ----------
+// No APK de teste (depuração) o Google manda sempre anúncio de TESTE: clicar nele não gera problema na conta.
+// Na versão enviada à Play Store os anúncios são reais.
+(function ligarAnuncios(){
+  const C=window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  const A=C.Plugins && C.Plugins.AdMob; if (!A) return;
+  let teste=true;
+  const pronto=(async()=>{
+    try{ const r=await C.Plugins.Versao.info(); teste=r.teste!==false; }catch(e){ teste=true; }
+    try{ await A.initialize({initializeForTesting:teste}); }catch(e){}
+    // pedido de consentimento do Google (aparece só onde a lei exige, por exemplo na Europa)
+    try{ const ci=await A.requestConsentInfo(); if (ci && ci.isConsentFormAvailable && ci.status==='REQUIRED') await A.showConsentForm(); }catch(e){}
+  })();
+  MM.setNativeAdapter({
+    async showRewarded(adUnit){
+      await pronto;
+      try{ await A.prepareRewardVideoAd({adId:adUnit, isTesting:teste}); }catch(e){ return false; }
+      return await new Promise(res=>{
+        let ganhou=false, fim=false; const hs=[];
+        const acabar=v=>{ if (fim) return; fim=true; for (const h of hs) try{ h.remove(); }catch(e){} res(v); };
+        Promise.all([
+          A.addListener('onRewardedVideoAdReward',()=>{ ganhou=true; }),
+          A.addListener('onRewardedVideoAdDismissed',()=>acabar(ganhou)),
+          A.addListener('onRewardedVideoAdFailedToShow',()=>acabar(false)),
+        ]).then(l=>{ hs.push(...l); if (fim) for (const h of l) try{ h.remove(); }catch(e){}
+          A.showRewardVideoAd().catch(()=>acabar(ganhou)); });
+      });
+    },
+    // as compras pelo Google Play entram na próxima etapa (os produtos precisam existir na Play Console)
+    async purchase(){ try{ flashHint('🛒 As compras chegam numa próxima versão. Por enquanto, use os vídeos.'); }catch(e){} return null; },
+    async queryPurchases(){ return []; },
+  });
 })();
 // Gênese — mundo.js (parte 1 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // detalhe pelo zoom: no meio do caminho (mapa meio afastado) pula sombras, enfeites e partículas miúdas
@@ -877,6 +932,7 @@ const WORLD_KINDS = [
 ];
 function heightFor(kind,u,v,gx,gy){
   if (kind==='branco') return 0;
+  if (CEN[kind]) return CEN[kind].h(u,v,gx,gy);   // cenários prontos (cenarios.js)
   const dx=(u-.5)*2, dy=(v-.5)*2;
   if (kind==='arquipelago'){
     const n=(fbm(gx/19,gy/19,1)-0.5)*2.6+0.5, d2=dx*dx+dy*dy;
@@ -918,6 +974,7 @@ function genRow(kind,plain,y){
       if ((mo>0.55 && hash(x,y,8)<0.78) || hash(x,y,9)<0.05) t=FOREST;
     }
     if ((t===GRASS||t===SAND||t===FOREST) && h>=0.42 && h<0.475 && fbm(gx/16,gy/16,90)>0.6) t=MANGROVE;
+    if (CEN[kind] && CEN[kind].tile) t=CEN[kind].tile(t,h,x/W,y/H,gx,gy,x,y);
     type[i]=t;
   }
 }
@@ -939,14 +996,14 @@ async function generateAsync(kind,sd,plain,prog){
     if (performance.now()-t0>24){ prog(0.4+0.6*k/N); await ldYield(); t0=performance.now(); } }
   prog(1);
 }
-const PREV_COL={[DEEP]:[38,92,140],[SHALLOW]:[86,168,190],[SAND]:[226,206,150],[GRASS]:[128,178,86],[FOREST]:[60,112,52],[MOUNTAIN]:[146,134,120],[SNOW]:[240,244,250],[MANGROVE]:[96,96,60]};
+const PREV_COL={[DEEP]:[38,92,140],[SHALLOW]:[86,168,190],[SAND]:[226,206,150],[GRASS]:[128,178,86],[FOREST]:[60,112,52],[MOUNTAIN]:[146,134,120],[SNOW]:[240,244,250],[MANGROVE]:[96,96,60],[SWAMP]:[84,104,62],[LAVA]:[230,90,30],[ROCK]:[110,104,98],[BURNT]:[70,62,56]};
 function drawPreview(cnv,kind,sd,plain){
   const g=cnv.getContext('2d'), w=cnv.width, h=cnv.height, im=g.createImageData(w,h), old=seed; seed=sd;
   for (let py=0;py<h;py++) for (let px=0;px<w;px++){
     const u=(px+.5)/w, v=(py+.5)/h, gx=u*192, gy=v*120;
     let t, hh;
     if (kind==='branco'){ t=plain?GRASS:DEEP; hh=plain?0.56:0.22; }
-    else { hh=heightFor(kind,u,v,gx,gy); t=classify(hh,-1); if (t===GRASS && fbm(gx/24,gy/24,70)>0.55) t=FOREST; }
+    else { hh=heightFor(kind,u,v,gx,gy); t=classify(hh,-1); if (t===GRASS && fbm(gx/24,gy/24,70)>0.55) t=FOREST; if (CEN[kind] && CEN[kind].tile) t=CEN[kind].tile(t,hh,u,v,gx,gy,px,py); }
     const c=PREV_COL[t]||[0,0,0], m=t<=1?0.75+hh*0.9:0.82+hh*0.3, k=(py*w+px)*4;
     im.data[k]=Math.min(255,c[0]*m); im.data[k+1]=Math.min(255,c[1]*m); im.data[k+2]=Math.min(255,c[2]*m); im.data[k+3]=255;
   }
@@ -1334,7 +1391,7 @@ function coolLava(i){ setType(i,ROCK); const x=i%W, y=(i/W)|0; for(let k=0;k<3;k
 function tick(){
   ticks++;
   if (weapons.length) weaponsTick();
-  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); revoltsYear(); empireYear(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
+  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); revoltsYear(); surrenderYear(); cenYear(); empireYear(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
   eraTick();
   for (let k=burning.length-1;k>=0;k--){
     const i=burning[k];
@@ -2273,8 +2330,8 @@ const KINDS = {
   treefrog:{label:'Perereca', fem:true, emoji:'🐸', speed:7, run:16, hunger:1.6, adult:0.5, age:[5,8], breedCd:16, cap:160, hp:8, wander:2, prey:true, litter:[1,3], size:0.62, crowd:8, ai:1, habitat:'forest', food:'forest', fears:['snake'], desc:'Vive nas árvores e no mangue · bem pequena e colorida'},
   piranha:{label:'Piranhas', fem:true, emoji:'🐟', school:true, speed:12, run:26, hunger:0.9, adult:0.7, age:[5,8], breedCd:22, cap:120, hp:20, wander:4, litter:[1,2], crowd:5, ai:1, habitat:'water', hunts:['fish'], dmg:12, desc:'Vivem na água em cardumes · comem os outros peixes'},
   seal:   {label:'Foca', fem:true, emoji:'🦭', speed:8, run:22, hunger:0.9, adult:1, age:[14,20], breedCd:34, cap:80, hp:60, wander:4, litter:[1,1], crowd:6, ai:1, habitat:'coast', hunts:['fish'], fears:['bear'], dmg:10, desc:'Vive na praia (areia) e no mar · pesca peixes'},
-  bearking:{label:'Urso-Rei das Montanhas', emoji:'🐻', legend:true, speed:11, run:28, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:700, wander:8, size:1.9, ai:1, hunts:['sheep','cow','wolf','bear','fox'], huntsHuman:true, dmg:60, solo:true, desc:'Lendário · urso gigante de gelo · caça lobos, ursos e vacas'},
-  serpent:{label:'Serpente Gigante', fem:true, emoji:'🐍', legend:true, speed:10, run:26, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:500, wander:6, size:2.3, ai:1, habitat:'amphib', hunts:['cow','sheep','seal','rabbit','fox','dog','wolf'], huntsHuman:true, dmg:45, solo:true, desc:'Lendária · serpente enorme dos rios e mangues'},
+  bearking:{label:'Urso-Rei das Montanhas', emoji:'🐻', legend:true, speed:11, run:28, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:700, wander:8, size:1.9, ai:1, hunts:['sheep','cow','wolf','bear','fox'], huntsHuman:true, dmg:60, solo:true, desc:'Lendário · guardião da floresta: ataca quem corta árvores perto dele · hiberna na toca e acorda faminto · deixa pegadas de gelo'},
+  serpent:{label:'Serpente Gigante', fem:true, emoji:'🐍', legend:true, speed:10, run:26, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:500, wander:6, size:2.3, ai:1, habitat:'amphib', hunts:['cow','sheep','seal','rabbit','fox','dog','wolf'], huntsHuman:true, dmg:45, solo:true, desc:'Lendária · nada escondida e dá o bote · afunda barcos · picada venenosa · engole a presa e fica lenta digerindo'},
   grizzly:{label:'Urso Pardo', emoji:'🐻', speed:10, run:27, hunger:1, adult:2, age:[24,32], breedCd:90, cap:14, hp:260, wander:7, litter:[1,2], crowd:1, huntAt:70, ai:1, hunts:['deer','boar','sheep','cow','rabbit','fox'], huntsHuman:true, food:'forest', dmg:32, solo:true, size:1.3, hiber:true, desc:'Especial · enorme e forte · vive em florestas e montanhas · defende seu canto e hiberna'},
   deer:   {label:'Cervo', emoji:'🦌', speed:13, run:36, hunger:2, adult:1.2, age:[14,20], breedCd:30, cap:140, hp:60, wander:4, prey:true, litter:[1,1], crowd:7, ai:1, food:'grass', fears:['wolf','bear','grizzly','croc','human'], fearR:7, desc:'Especial · rápido e elegante · anda em manada e foge de lobos, ursos e caçadores'},
   boar:   {label:'Javali', emoji:'🐗', speed:11, run:29, hunger:1.6, adult:1, age:[12,18], breedCd:34, cap:110, hp:110, wander:4, litter:[1,3], crowd:6, ai:1, food:'forest', fears:['grizzly','bear','wolf','croc'], dmg:18, desc:'Especial · resistente · anda em grupo e contra-ataca quem o ameaça'},
@@ -2486,16 +2543,17 @@ function moveToward(c,tx,ty,sp,dt){
   return true; // preso: desiste do alvo
 }
 
-function hurt(c,amt,cause){ if(!c.alive) return; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
+function hurt(c,amt,cause){ if(!c.alive) return; if (c.state==='digerindo') amt*=1.5; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
 let rebirthQ=[];
 function die(c,cause){
   if (!c.alive) return;
   if (c.kind==='phoenix') rebirthQ.push({x:c.x,y:c.y,t:4,name:c.name});
-  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.fav && c.heroT && /velhice/.test(cause||'')) chalFlag('guardiao'); if (c.lw) dropWeapon(c,cause);
+  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.fav && c.heroT && /velhice/.test(cause||'')) chalFlag('guardiao'); if (c.lw) dropWeapon(c,cause); if (KINDS[c.kind].legend) legendSlain(c);
   for (let k=0;k<6;k++) spawn('trail',c.x+(rnd()-.5)*8,c.y-4,{k:'dust',max:.6});
 }
 
 function thinkAnimal(c,K){
+  if (K.legend && legendThink(c,K)) return;
   if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'&&p.kind!=='grizzly'))){ c.state='fugindo'; c.target=p; alarm(c,p); return; } }
   if (K.hiber){ if (c.state==='hibernando') return; if (c.hunger<35 && c.hp>c.maxHp*0.5 && c.state!=='lutando' && rnd()<0.02){ c.state='hibernando'; c.timer=12+rnd()*14; return; } }
   if (c.state==='comendo') return;
@@ -2574,6 +2632,7 @@ function think(c){
     const KG=v?v.kingdom:null;
     if (v && c.hunger>70 && v.food>=1){ const ci=cellOf(c.x,c.y); if (c.role==='soldado' || (ci>=0 && owner[ci]===v.id)){ v.food-=1; c.hunger=Math.max(0,c.hunger-60); if (c.state==='indo'&&c.task==='comer'){ c.state='vagando'; c.wanderSet=false; } } }
     if (c.state==='lutando' && c.target && c.target.alive && dist(c,c.target)<6*S) return;
+    if (c.state==='caçando' && c.target && c.target.alive && c.target.state==='digerindo') return; // atacando a serpente enquanto ela digere
     if (c.state==='dragao' && c.dragon && c.dragon.alive) return;
     if (c.state==='preso') return;
     const w=nearest(c,'wolf',4*S,o=>o.state==='caçando'&&o.target===c);
@@ -2647,7 +2706,7 @@ function think(c){
     }
     if (c.state==='caçando' && c.target && c.target.alive && dist(c,c.target)<12*S) return;
     // ---- fome ----
-    if (LAWS.bandidos && !c.role && !c.race && c.age>=16 && ((eraMix.sombria>0.5 && c.hunger>65 && rnd()<0.03*eraMix.sombria) || (c.hunger>85 && (!v || v.food<1) && rnd()<0.05) || (hasT(c,'ganancioso') && c.hunger>55 && rnd()<0.04))){ becomeBandit(c); return; }
+    if (LAWS.bandidos && !c.role && !c.race && c.age>=16){ const why=(eraMix.sombria>0.5 && c.hunger>65 && rnd()<0.03*eraMix.sombria)?'sombria':(c.hunger>90 && (v ? v.food<1 : (c.nomad||0)>12) && !(c.freedY && year-c.freedY<10) && rnd()<0.015)?'fome':(hasT(c,'ganancioso') && c.hunger>55 && rnd()<0.04)?'ganancia':null; if (why){ becomeBandit(c,why); return; } }
     if (c.hunger>50){
       if (v && v.food>=1){ goTo(c,(v.cx+0.5)*S+(rnd()-.5)*S,(v.cy+1)*S,'comer'); return; }
       if (c.hunger>65){ const p=nearestOf(c,['sheep','chicken','crab','guaiamu','rabbit','cow'],8*S); if (p){ c.state='caçando'; c.target=p; return; } }
@@ -2689,16 +2748,23 @@ function think(c){
       if ((c.settler||0)>0){
         c.settler-=0.4; c.nomad=(c.nomad||0)+0.6;
         if (c.nomad>3 && c.age>=16 && canFound(c)){ c.settler=0; foundVillage(c); return; }
+        if (c.hunger>75){ c.settler=0; c.leader=null; }   // colono com muita fome desiste e procura uma vila para morar
+        else {
         if (c.state==='indo' && c.task==='explorar') return;
         if (c.leader && c.leader.alive && (c.leader.settler||0)>0){ goTo(c,c.leader.x+(rnd()-.5)*2*S,c.leader.y+(rnd()-.5)*2*S,'explorar'); return; }
         const a=rnd()*Math.PI*2; const x=Math.max(S*4,Math.min(PW-S*4,c.x+Math.cos(a)*8*S)), y=Math.max(S*4,Math.min(PH-S*4,c.y+Math.sin(a)*8*S));
         const ci=cellOf(x,y); if (ci>=0 && type[ci]>1 && type[ci]!==LAVA) goTo(c,x,y,'explorar');
         return;
+        }
       }
-      { const ov=vById.get(owner[cellOf(c.x,c.y)]); if (ov && ov.alive && ov.kingdom.fav && (ov.kingdom.race||undefined)===c.race){ c.village=ov; c.job=null; return; } }
-      let nv=null, nd=12*S;
-      for (const tv of villages){ const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<nd && tv.pop<tv.cap+3 && (tv.kingdom.race||undefined)===c.race){ nd=d; nv=tv; } }
-      if (nv){ c.village=nv; c.job=null; return; }
+      { const ov=vById.get(owner[cellOf(c.x,c.y)]); if (ov && ov.alive && ov.kingdom.fav && (ov.kingdom.race||undefined)===c.race){ c.village=ov; c.job=null; c.nomad=0; return; } }
+      let nv=null, nd=(c.hunger>60?30:12)*S;   // com fome procura vila mais longe
+      const hk=c.homeK&&c.homeK.alive?c.homeK:null;   // prefere voltar para uma vila do reino de onde saiu
+      for (const pass of hk?[hk,null]:[null]){ for (const tv of villages){ if (pass && tv.kingdom!==pass) continue; const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<nd && tv.pop<tv.cap+6 && (tv.kingdom.race||undefined)===c.race){ nd=d; nv=tv; } } if (nv) break; }
+      if (nv){ c.village=nv; c.job=null; c.nomad=0; return; }
+      // com fome e longe de tudo: caminha até a vila do seu povo mais próxima, mesmo que longe
+      if (c.state==='indo' && c.task==='migrar') return;
+      if (c.hunger>60){ let fv=null, fd=1e9; for (const tv of villages){ if (tv.pop>=tv.cap+6 || (tv.kingdom.race||undefined)!==c.race) continue; const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<fd){ fd=d; fv=tv; } } if (fv){ goTo(c,(fv.cx+.5)*S,(fv.cy+.5)*S,'migrar'); return; } }
       c.nomad=(c.nomad||0)+0.4;
       if (c.nomad>5 && c.age>=16 && c.hunger<60 && canFound(c)){ foundVillage(c); return; }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
@@ -2715,18 +2781,20 @@ function attack(a,b){
     const fem=b.kind==='sheep'||b.kind==='chicken'||KINDS[b.kind].fem, KA=KINDS[a.kind];
     die(b, a.kind!=='human'?(fem?'devorada ':'devorado ')+(KA.fem?'pela ':'pelo ')+KA.label.toLowerCase()+' '+a.name:(fem?'caçada por ':'caçado por ')+a.name);
     a.kills++; a.state='comendo'; a.timer=1.4; a.meal=a.kind==='human'?((b.kind==='sheep'||b.kind==='cow')?65:40):(b.kind==='sheep'||b.kind==='cow')?100:85;
+    legendAte(a,b);
     return;
   }
   const KA=KINDS[a.kind];
   const dmg = KA.dmg ? KA.dmg : a.kind==='wolf'?16 : a.race==='orc'?(a.role==='soldado'?22:15) : a.role==='soldado'?(a.maxHp>100?24:17) : a.role==='policial'?14 : 10;
-  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(KGa&&KGa.fav?1.25:1)*(a.lw?1.35:1); b._hitBy=a.id;
+  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(KGa&&KGa.fav?1.25:1)*(a.lw?1.35:1)*(a.poison>0?0.6:1); b._hitBy=a.id;
   if (tla>=2 && (a.role==='soldado'||a.role==='policial') && dist(a,b)>8*U) shots.push({x1:a.x+a.facing*4,y1:a.y-8,x2:b.x,y2:b.y-6,t:time,k:tla});
   hurt(b, dmg2, a.kind!=='human'?'atacado '+(KA.fem?'pela ':'pelo ')+KA.label.toLowerCase()+' '+a.name:(a.role==='soldado'?'morto em batalha por ':'morto por ')+a.name);
+  if (a.kind==='serpent' && b.alive) b.poison=Math.max(b.poison||0,16);
   if (!b.alive){ a.kills++; winFight(a); if (a.kills>=5 && !hasT(a,'veterano')){ addTrait(a,'veterano'); if (a.kind==='human') logEvent('🎖️ '+a.name+' venceu 5 lutas e virou veterano!', '#e8c66a'); }
-    if (a.kind!=='human'){ a.state='comendo'; a.timer=1.6; a.meal=65; } else { a.state='vagando'; a.think=0.05; } }
+    if (a.kind!=='human'){ a.state='comendo'; a.timer=1.6; a.meal=65; legendAte(a,b); } else { a.state='vagando'; a.think=0.05; } }
   else if (b.kind==='human' && a.kind==='human'){ if (b.role==='soldado'){ b.state='combatendo'; b.target=a; } else if (b.state!=='fugindo'){ b.state='fugindo'; b.target=a; } }
   else if (b.kind==='human' && b.state!=='fugindo'){ b.state='lutando'; b.target=a; }
-  else if (b.kind!=='human'){ const KB=KINDS[b.kind]; if ((KB.dmg||b.kind==='wolf') && b.hp>b.maxHp*0.3){ if (!(b.state==='caçando'&&b.target===a)){ b.state='lutando'; b.target=a; } } else { b.state='fugindo'; b.target=a; } }
+  else if (b.kind!=='human' && b.state!=='digerindo'){ if (b.state==='hibernando'){ b.hibCd=60; b.hunger=Math.max(b.hunger,85); } const KB=KINDS[b.kind]; if ((KB.dmg||b.kind==='wolf') && b.hp>b.maxHp*0.3){ if (!(b.state==='caçando'&&b.target===a)){ b.state='lutando'; b.target=a; } } else { b.state='fugindo'; b.target=a; } }
 }
 const FAVOR={[MEADOW]:['wolf','fox','spider','cricket','rabbit'],[SAVANNA]:['cat','dog','sheep','cow','chicken','human'],[SWAMP]:['frog','treefrog','crab','guaiamu','snake']};
 function favored(c){ const i=cellOf(c.x,c.y); if (i<0) return false; const L=FAVOR[type[i]]; return !!(L && L.includes(c.kind)); }
@@ -2764,6 +2832,7 @@ function updateCreature(c,dt){
   if (c.carry && c.carry!=='loot' && c.village && c.village.alive && c.role!=='bandido'){ const v0=c.village; v0[c.carry]=(v0[c.carry]||0)+(c.carryN||1); oreArrived(v0,c.carry); c.carry=null; if (c.state==='indo'&&c.task==='deposit'){ c.state='vagando'; c.wanderSet=false; } }
   c.age+=dt/SEC_PER_YEAR; c.hunger=Math.min(100,c.hunger+K.hunger*dt*(c.tr?c.tr.hun:1)); c.cd-=dt; c.atk-=dt; c.anim+=dt; if (c.faceCd>0) c.faceCd-=dt; if (c.mana>0) c.mana-=dt;
   if (c.hunger>=100) hurt(c,6*dt,'fome');
+  if (c.poison>0){ c.poison-=dt; hurt(c,1.6*dt,'veneno da Serpente Gigante'); if (speed>0 && rnd()<dt*3) mfx.push({x:c.x+(rnd()-.5)*6,y:c.y-8-rnd()*4,vx:0,vy:-10,life:0.6,col:'#8cff5a',r:0.9}); }
   const i=cellOf(c.x,c.y);
   if (i>=0){ const t=type[i], hb=K.habitat;
     if (hb==='water'){ if (t>1) hurt(c,25*dt,'ficou fora da água'); }
@@ -2772,10 +2841,11 @@ function updateCreature(c,dt){
     if (!K.fly){ if (t===LAVA) hurt(c,90*dt,'lava'); if (fire[i]) hurt(c,45*dt,'fogo'); } }
   if (c.alive && c.age>=c.maxAge && !hasT(c,'imortal')) die(c,'velhice');
   if (!c.alive) return;
-  if (c.hp<c.maxHp && c.hunger<60) c.hp=Math.min(c.maxHp,c.hp+2*dt*(c.tr?c.tr.reg:1));
+  if (c.hp<c.maxHp && c.hunger<60 && !(c.poison>0)) c.hp=Math.min(c.maxHp,c.hp+2*dt*(c.tr?c.tr.reg:1));
   if (c.migCd>0) c.migCd-=dt; if (c.tripCd>0) c.tripCd-=dt;
   c.think-=dt; if (c.think<=0){ c.think=0.3+rnd()*0.25; think(c); }
   c.moving=false;
+  if (K.legend && legendUpdate(c,dt,K)) return;
   const t=c.target;
   switch(c.state){
     case 'vagando': case 'parado':
@@ -2855,7 +2925,7 @@ function updateCreature(c,dt){
       c.timer-=dt;
       if (!t||!t.alive){ c.state='vagando'; c.wanderSet=false; break; }
       if (dist(c,t)>2*S) moveToward(c,t.x,t.y,K.speed,dt);
-      else { t.hp=Math.min(t.maxHp,t.hp+22*dt*(hasT(c,'sabio')?1.5:1)); c.facing=t.x>c.x?1:-1; if (rnd()<dt*6) mfx.push({x:t.x+(rnd()-.5)*7,y:t.y-3-rnd()*8,vx:0,vy:-16,life:0.7,col:'#7aff8a',r:0.8}); }
+      else { t.poison=0; t.hp=Math.min(t.maxHp,t.hp+22*dt*(hasT(c,'sabio')?1.5:1)); c.facing=t.x>c.x?1:-1; if (rnd()<dt*6) mfx.push({x:t.x+(rnd()-.5)*7,y:t.y-3-rnd()*8,vx:0,vy:-16,life:0.7,col:'#7aff8a',r:0.8}); }
       if (c.timer<=0){ c.state='vagando'; c.wanderSet=false; c.think=0.05; }
       break;
     case 'flechando':
@@ -2912,7 +2982,7 @@ function updateCreature(c,dt){
       const b=c.tb; if (!b||b.dead){ c.state='vagando'; c.think=0.05; break; }
       const bx=(b.x+0.5)*S, by=(b.y+1.05)*S;
       if (Math.hypot(c.x-bx,c.y-by)>8*U) moveToward(c,bx,by,K.speed,dt);
-      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1)*(b.v.capital?0.6:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
+      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1)*(b.v.capital?0.6:1)*(b.v.kingdom.fav?0.75:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
       break; }
     case 'reproduzindo':
       if (!t||!canBreed(t)||!canBreed(c)){ c.state='vagando'; c.wanderSet=false; break; }
@@ -2972,8 +3042,9 @@ function spawnCreatureAt(kind,cx,cy,role,race,prof){
 function drawCreature(c,alpha){
   const K=KINDS[c.kind];
   if (c.kind==='fish'||K.school) return drawFish(c,alpha);
+  if (c.sub && c.alive) return drawSubmerged(c,alpha);
   const set=c.kind==='human'?humanSet(c):framesFor(c.kind,c.look);
-  const eating=((c.state==='comendo'||c.state==='hibernando')&&c.kind!=='human');
+  const eating=((c.state==='comendo'||c.state==='hibernando'||c.state==='digerindo')&&c.kind!=='human');
   const f=eating?set[2]:K.fly?set[c.moving?((c.anim*9)|0)&1:3]:c.moving?set[((c.anim*7)|0)&1]:(set[3]||set[2]);
   const sc=(0.55+0.45*Math.min(1,c.age/K.adult))*(K.size||1)*(c.race==='orc'?1.15:1)*(c.tr?c.tr.sz:1);
   const bob=c.moving?Math.abs(Math.sin(c.anim*14))*0.8*U*0.5:0;
@@ -3312,6 +3383,7 @@ function techTick(){
   for (const KG of kingdoms){ if (!KG.alive) continue;
     const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (!vs.length) continue;
     let g=0, city=false; for (const v of vs){ g+=v.pop*0.02+v.level*0.04; if (v.level>=3) city=true; for (const b of v.buildings){ if (b.type==='forge') g+=0.08; else if (b.type==='tower') g+=0.12; else if (b.type==='factory') g+=0.15; } }
+    g+=0.1*Math.max(0,vs.length-3);   // reino grande troca ideias entre as vilas e aprende mais rápido
     KG.know=(KG.know||0)+g*1.3*(KG.fav?1.5:1)*(KG.race==='orc'?0.7:1)*(LAWS.tecnologia===false?0:1);
     let t=KG.tech||0;
     while (t<4 && KG.know>=TECH[t+1].need && (t+1<2 || city)) t++;
@@ -3337,7 +3409,7 @@ const kOf=c=>(c.village&&c.village.alive)?c.village.kingdom:null;
 function villageName(){ return syl(2)+['ia','or','ano','el','um','ara','ina','ur'][(rnd()*8)|0]; }
 
 function canFound(c){
-  if (villages.length>=14) return false;
+  if (villages.length>=MAX_VILLAGES) return false;
   const i=cellOf(c.x,c.y); if (i<0||owner[i]) return false;
   const t=type[i]; if (!(isGrassy(t)||t===SAND||t===FOREST)) return false;
   const cx=i%W, cy=(i/W)|0;
@@ -3557,13 +3629,34 @@ function drawCrown(x,y){
   ctx.strokeStyle='#8a5a12'; ctx.lineWidth=0.45; ctx.stroke();
   ctx.fillStyle='#e0483a'; ctx.fillRect(x-0.6,y-1.6,1.2,1.2); ctx.fillStyle='#fff3c4'; ctx.fillRect(x-3.2,y-1,6.4,0.5);
 }
+// nome do reino em cima da casa principal (capital, ou a vila com mais gente)
+// o tamanho fica igual na tela com qualquer zoom: pequeno, mas legível
+function drawKingdomNames(){
+  if (menuOpen) return;
+  const fs=11/zoom, pad=fs*0.45;
+  ctx.font=`600 ${fs}px "Segoe UI",sans-serif`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  for (const KG of kingdoms){ if (!KG.alive) continue;
+    let main=null; for (const v of villages){ if (v.kingdom!==KG || !v.alive) continue;
+      if (!main || (v.capital && !main.capital) || (v.capital===main.capital && v.pop>main.pop)) main=v; }
+    if (!main) continue;
+    const b=main.center, x=(main.cx+0.5)*S;
+    const top=(main.cy+0.92)*S-(!b||b.dead||b.type==='fire'?20:(BSPR[b.type]?BSPR[b.type].fy:14));
+    const y=top-(KG.fav?11:3)-4/zoom;
+    const label=KG.name+((KG.troph&&KG.troph.length)?' '+KG.troph.map(k=>TROPHY_ICO[k]||'🏆').join(''):'');
+    const tw=ctx.measureText(label).width, bw=tw+pad*2, bh=fs*1.4;
+    ctx.fillStyle='rgba(16,18,26,.72)'; ctx.beginPath(); ctx.roundRect(x-bw/2,y-bh+fs*0.32,bw,bh,bh/2); ctx.fill();
+    ctx.strokeStyle=KG.color; ctx.lineWidth=1.3/zoom; ctx.stroke();
+    ctx.fillStyle='#fff6df'; ctx.fillText(label,x,y);
+  }
+  ctx.textAlign='left';
+}
 // ---- revoltas: reinos enormes podem perder vilas distantes ----
 function revoltsYear(){
   for (const KG of [...kingdoms]){
-    const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (vs.length<6) continue;
-    if (rnd()>0.035*(vs.length-5)*(KG.fav?0.6:1)) continue;
+    const vs=villages.filter(v=>v.kingdom===KG&&v.alive); if (vs.length<8) continue;
+    if (rnd()>0.0175*(vs.length-7)*(KG.fav?0.3:1)) continue;   // só reinos bem grandes, e com metade da chance de antes
     const cap=vs.find(v=>v.capital)||vs.reduce((a,b)=>b.pop>a.pop?b:a);
-    let far=null, fd=30; for (const v of vs){ if (v===cap) continue; const d=Math.hypot(v.cx-cap.cx,v.cy-cap.cy); if (d>fd && v.pop>=6){ fd=d; far=v; } }
+    let far=null, fd=30; for (const v of vs){ if (v===cap) continue; const d=Math.hypot(v.cx-cap.cx,v.cy-cap.cy); if (d>fd && v.pop>=6 && v.food<v.pop*2){ fd=d; far=v; } }   // só se revolta a vila distante que está passando fome
     if (!far) continue;
     const chief=creatures.find(c=>c.village===far&&c.alive&&c.age>=16&&c.role!=='bandido');
     const NK=newKingdom(KG.race,far.name,chief?chief.name:far.name); NK.tech=KG.tech||0; NK.know=(KG.know||0)*0.8;
@@ -3573,6 +3666,34 @@ function revoltsYear(){
     if (KG.fav && gameStarted) showBanner('🔥 Revolta em '+far.name, 'uma vila se separou do seu reino', false);
     if (LAWS.guerras) declareWar(NK,KG);
     recomputeTerritory();
+  }
+}
+// ---- rendição: vila pequena perto de um reino muito maior do mesmo povo passa inteira para ele ----
+function surrender(v,KG){
+  const old=v.kingdom, wasCap=v.capital;
+  v.kingdom=KG; v.army=null; v.capital=false; v.plan=null;
+  for (const o of villages) if (o.army===v) o.army=null;
+  for (const c of creatures) if (c.village===v && c.role==='soldado'){ c.role=null; c.maxHp=baseHp(c); c.hp=Math.min(c.hp,c.maxHp); c.state='vagando'; }
+  if (wasCap && v.center && !v.center.dead){ const t=CENTER_BY_LEVEL[v.level]; v.center.type=t; v.center.hp=Math.min(v.center.hp,BDEF[t].hp); v.center.maxHp=BDEF[t].hp; }
+  logEvent('🏳️ A vila '+v.name+' se rendeu ao '+KG.name+'!', KG.color);
+  if (old.fav && gameStarted) showBanner('🏳️ '+v.name+' se rendeu', 'agora pertence ao '+KG.name, false);
+  recomputeTerritory(); checkKingdom(old);
+}
+function surrenderYear(){
+  const popK=new Map(), vsK=new Map();
+  for (const v of villages){ popK.set(v.kingdom,(popK.get(v.kingdom)||0)+v.pop); if (!vsK.has(v.kingdom)) vsK.set(v.kingdom,[]); vsK.get(v.kingdom).push(v); }
+  for (const A of [...kingdoms]) for (const B of [...kingdoms]){
+    if (A===B || !A.alive || !B.alive || (A.race||'h')!==(B.race||'h') || year-B.founded<20) continue;
+    const pA=popK.get(A)||0, pB=popK.get(B)||0, va=vsK.get(A)||[], vb=(vsK.get(B)||[]).filter(v=>v.kingdom===B);
+    if (!va.length || !vb.length || pA<2.5*Math.max(1,pB)) continue;
+    let d=1e9; for (const x of va) for (const y of vb) d=Math.min(d,Math.hypot(x.cx-y.cx,x.cy-y.cy)); if (d>=40) continue;
+    for (const v of vb){
+      if (v.kingdom!==B || v.pop>12) continue;
+      if (v.capital && !(vb.filter(o=>o.kingdom===B).length===1 && pA>=4*Math.max(1,pB))) continue;
+      if (!va.some(x=>Math.hypot(x.cx-v.cx,x.cy-v.cy)<25)) continue;
+      if (rnd()<0.05*(A.fav?2.5:1)*(B.fav?0.4:1)){ surrender(v,A); va.push(v); }
+      if (!B.alive) break;
+    }
   }
 }
 // ---- vitória: o reino protegido domina o mundo ----
@@ -3621,6 +3742,7 @@ function goTo(c,x,y,task){ c.state='indo'; c.task=task; c.tx=x; c.ty=y; }
 function validTask(c){
   if (c.task==='esconder') return c.role==='bandido';
   if (c.task==='explorar') return (c.settler||0)>0;
+  if (c.task==='migrar') return !c.village;
   const v=c.village; if (!v) return false;
   switch(c.task){
     case 'madeira': case 'frutas': return type[c.cellT]===FOREST;
@@ -3755,11 +3877,11 @@ function boltHit(b){
   const t=b.t, by=b.by;
   if (b.kind==='fogo'){ const yy=t.kind==='dragon'?t.y-t.alt-8:t.y-6; flashes.push({x:t.x,y:yy,r:1.2*S,life:0}); for (let k=0;k<5;k++) spawn('spark',t.x+(rnd()-.5)*8,yy); }
   if (t.kind==='dragon'){ dragonHurt(t,b.dmg,by); return; }
-  const isH=t.kind==='human';
+  const isH=t.kind==='human'; t._hitBy=by.id;
   hurt(t,b.dmg,b.kind==='fogo'?(by.race==='orc'?'atingido pela magia do xamã ':'atingido pela magia de ')+by.name:'flechado por '+by.name);
   if (!t.alive && isH && by.alive) winFight(by);
   if (!t.alive){ by.kills++; if (by.prof==='cacador' && !isH && by.alive){ by.carry='food'; by.carryN=(t.kind==='sheep'||t.kind==='cow')?6:3; by.state='vagando'; by.wanderSet=false; by.think=0.05; } return; }
-  if (!isH){ const KB=KINDS[t.kind]; if ((KB.dmg||t.kind==='wolf') && t.hp>t.maxHp*0.3){ t.state='lutando'; t.target=by; } else { t.state='fugindo'; t.target=by; } }
+  if (!isH){ const KB=KINDS[t.kind]; if (t.state==='digerindo') {} else if ((KB.dmg||t.kind==='wolf') && t.hp>t.maxHp*0.3){ t.state='lutando'; t.target=by; } else { t.state='fugindo'; t.target=by; } }
   else if (t.role==='soldado'){ t.state='combatendo'; t.target=by; }
   else if (t.role==='bandido'){ t.state='fugindo'; t.target=by; }
 }
@@ -3803,7 +3925,7 @@ function planVillage(v){
     if (fire[b.i]){ b.hp-=30; if (b.hp<=0){ destroyBuilding(b,null); if (!v.alive) return; } }
     else if (b.hp<b.maxHp) b.hp=Math.min(b.maxHp,b.hp+3);
   }
-  { const nf=v.buildings.reduce((n,b)=>n+(b.type==='farm'&&!(b.blight>year)),0); if (nf && v.food<v.pop*20+20) v.food+=nf*0.08*(1+(v.kingdom.tech||0)*0.15); }
+  { const nf=v.buildings.reduce((n,b)=>n+(b.type==='farm'&&!(b.blight>year)),0); if (nf && v.food<v.pop*20+20) v.food+=nf*0.12*(1+(v.kingdom.tech||0)*0.15)*(v.kingdom.fav?1.3:1); }
   if (v.buildings.some(b=>b.type==='factory')){ v.wood+=0.12; v.stone+=0.12; }
   if (v.level===1 && v.pop>=5 && v.wood>=12){ v.wood-=12; levelUp(v); }
   else if (v.level===2 && v.pop>=8 && v.wood>=15 && v.stone>=15){ v.wood-=15; v.stone-=15; levelUp(v); }
@@ -3843,7 +3965,7 @@ function planVillage(v){
     if (tb && rnd()<0.7) isl=findIsland(tb);
     if (isl){ const esc=creatures.find(c=>c.village===v&&c.alive&&c.role==='policial'); const crew=go.slice(); if (esc && creatures.filter(c=>c.village===v&&c.role==='policial').length>=2) crew.push(esc);
       boardBoat(tb,crew,'colonos',isl); logEvent('⛵ Colonos de '+v.name+' vão até o porto para navegar até outra ilha', v.kingdom.color); }
-    else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.homeK=v.kingdom; c.village=null; c.job=null; c.carry=null; c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
+    else if (go.length>=4){ const lead=go[0]; for (const c of go){ c.homeK=v.kingdom; c.village=null; c.job=null; c.carry=null; c.hunger=Math.min(c.hunger,25); c.settler=40; c.nomad=0; c.leader=lead; c.state='vagando'; c.think=0.05; } lead.leader=null;
       logEvent(`🧭 Um grupo saiu de ${v.name} para fundar uma nova vila`, v.kingdom.color); }
   }
   // famílias: com casa e comida sobrando, um casal da vila pode ter um filho em casa
@@ -3867,7 +3989,7 @@ function planVillage(v){
     else if (v.level===3 && !hasBarracks && v.stone>=10 && v.wood>=6) p=['barracks',6,10];
     else if (need && v.level===2 && v.wood>=6) p=['house',6,0];
     else if (need && v.level===3 && v.stone>=6 && v.wood>=2) p=['stonehouse',2,6];
-    else if (farms.length<Math.min(12,Math.ceil(v.pop/3)) && v.food<v.pop*5 && v.wood>=2) p=['farm',2,0];
+    else if (farms.length<Math.min(12,Math.ceil(v.pop/3)) && v.food<v.pop*8 && v.wood>=2) p=['farm',2,0];
     if (p && saving && !need && p[0]!=='house') p=null;
     if (!p && v.pop>v.cap && v.level>=2 && v.wood>=6) p=v.level===3&&v.stone>=6?['stonehouse',2,6]:['house',6,0];
     if (p && saving && v.level===2 && v.wood-p[1]<15 && v.cap>=v.pop) p=null;
@@ -3887,7 +4009,8 @@ function diplomacy(){
       A.warYears[B.id]=(A.warYears[B.id]||0)+1;
       const weak=Math.min(popA,popB)<5;
       const wy=A.warYears[B.id];
-      if (!mixed && (wy>=4 && rnd()<0.2+0.08*(wy-4)) || !mixed && (weak && wy>=2 && rnd()<0.5)){ makePeace(A,B); r=35; }
+      const lop=Math.max(popA,popB)>=2*Math.max(1,Math.min(popA,popB));   // um lado tem o dobro do povo: quase não aceita paz
+      if (!mixed && ((wy>=4 && rnd()<0.2+0.08*(wy-4)) || (weak && wy>=2 && rnd()<0.5)) && (!lop || rnd()<0.05)){ makePeace(A,B); r=35; }
     } else {
       if (mixed){ const pO=A.race==='orc'?popA:popB, pH=A.race==='orc'?popB:popA; if (LAWS.guerras && d<70 && pO>=8 && pH>=6 && year-A.founded>=5 && year-B.founded>=5){ A.wars.add(B.id); B.wars.add(A.id); A.warYears[B.id]=B.warYears[A.id]=0;
           const O=A.race==='orc'?A:B, Hm=O===A?B:A; logEvent(`👹 O ${O.name} partiu para atacar o ${Hm.name}!`, '#7aa04e'); }
@@ -4078,7 +4201,7 @@ function landPassengers(bt){
   const lead=bt.pass.find(c=>c.alive&&bt.mission==='colonos');
   for (const c of bt.pass){ if (!c.alive) continue;
     c.onBoat=null; c.x=lx+(rnd()-.5)*S*0.8; c.y=ly+(rnd()-.5)*S*0.8; c.tx=c.x; c.ty=c.y; c.state='vagando'; c.wanderSet=false; c.think=0.05;
-    if (bt.mission==='colonos'){ if (c.role==='policial'){ setRole(c,null); c.policeAgain=true; } c.homeK=bt.v.kingdom; c.village=null; c.settler=40; c.nomad=2; c.leader=c===lead?null:lead; }
+    if (bt.mission==='colonos'){ if (c.role==='policial'){ setRole(c,null); c.policeAgain=true; } c.homeK=bt.v.kingdom; c.village=null; c.hunger=Math.min(c.hunger,25); c.settler=40; c.nomad=2; c.leader=c===lead?null:lead; }
     for (let q=0;q<2;q++) spawn('steam',c.x,c.y-4);
   }
   if (bt.mission==='colonos') logEvent('⛵ Os colonos de '+bt.v.name+' desembarcaram numa nova ilha!', bt.v.kingdom.color);
@@ -4211,9 +4334,10 @@ function setRole(c,role){
   if (role==='bandido'){ c.village=null; c.job=null; c.hide=-1; c.state='vagando'; c.loots=0; }
   if (role==='policial'){ c.maxHp=120; c.hp=120; c.arrests=0; c.carry=null; c.job=null; c.state='vagando'; }
 }
-function becomeBandit(c){
+function becomeBandit(c,why){
   const from=c.village; setRole(c,'bandido'); c.carry=null;
-  logEvent(`🦹 ${c.name} passou fome${from?' em '+from.name:''} e virou bandido`, '#b9a6ff');
+  const em=from?' em '+from.name:'';
+  logEvent(why==='sombria'?`🦹 ${c.name} se perdeu na Era Sombria${em} e virou bandido`:why==='ganancia'?`🦹 ${c.name} ficou ${c.sex==='F'?'gananciosa':'ganancioso'}${em} e virou bandido`:`🦹 ${c.name} passou fome${em} e virou bandido`, '#b9a6ff');
 }
 function banditHide(c){
   if (c.hide>=0 && (type[c.hide]===FOREST||type[c.hide]===MANGROVE) && !owner[c.hide]) return c.hide;
@@ -4256,7 +4380,7 @@ function arrest(t,c){
   logEvent(`🚓 O policial ${c.name} prendeu o bandido ${t.name}`, '#6fa8ff');
 }
 function releasePrisoner(c){
-  c.state='vagando'; c.jailed=false; c.wanderSet=false; c.hunger=Math.min(c.hunger,40);
+  c.state='vagando'; c.jailed=false; c.wanderSet=false; c.hunger=Math.min(c.hunger,40); c.freedY=year;   // recomeço: 10 anos sem virar bandido só por fome
   logEvent(`🔓 ${c.name} cumpriu a pena${c.village?' e voltou a viver em '+c.village.name:''}`, '#9fe0a0');
 }
 
@@ -4284,7 +4408,7 @@ function findLair(cx,cy){
   }
   return best;
 }
-function summonDragon(cx,cy,natural,ancient){
+function summonDragon(cx,cy,natural,ancient,quiet){
   if (dragons.filter(d=>d.alive).length>=2){ if (!natural) flashHint('🐉 Já existem 2 dragões neste mundo (é o máximo)'); return false; }
   const lair=findLair(cx,cy);
   if (lair<0){ if (!natural) flashHint('🐉 O dragão precisa de uma montanha por perto para fazer o covil'); return false; }
@@ -4295,6 +4419,7 @@ function summonDragon(cx,cy,natural,ancient){
     hp:1500,maxHp:1500,alive:true,raid:0,hunger:natural?50:40,state:natural?'dormindo':'voltando',target:null,facing:1,anim:rnd()*10,breath:0,bcd:0,kills:0,age:0,think:0,idle:0,rally:0,angry:0,lastLog:-99,clock:0,fade:1.5};
   if (ancient){ d.hp=d.maxHp=3200; }
   dragons.push(d);
+  if (quiet) return true;
   logEvent(ancient?`🐲 ${name} despertou! Um Dragão Ancestral voa sobre o mundo`:natural?`🐉 Um dragão chamado ${name} despertou nas montanhas!`:`🐉 O dragão ${name} chegou e fez seu covil nas montanhas`, '#ff9a5a');
   if (ancient){ shake=Math.max(shake,9); showBanner('🐲 '+name,'O Dragão Ancestral despertou',true,3400); }
   shake=Math.max(shake,5);
@@ -4578,6 +4703,145 @@ function drawDragons(){
   }
 }
 
+
+// ================== PODERES DO URSO-REI E DA SERPENTE GIGANTE ==================
+// Urso-Rei: guardião da floresta (ataca lenhadores perto dele), hiberna na toca e acorda faminto, deixa pegadas de gelo.
+// Serpente: nada escondida e dá o bote, afunda barcos, picada venenosa, engole a presa e fica lenta digerindo.
+// O reino que derrotar um deles ganha troféu, conhecimento e um herói.
+const serpBoat=new WeakMap();   // barco que a serpente está perseguindo (barcos não vão para o save)
+const LEG_BUSY=['hibernando','indo à toca','furioso','emboscando','afundando','digerindo'];
+function legEnd(c){ c.state='vagando'; c.wanderSet=false; c.think=0.05; c.target=null; }
+function findDen(c){
+  const x0=Math.floor(c.x/S), y0=Math.floor(c.y/S); let best=-1, bd=1e9;
+  for (let dy=-22;dy<=22;dy++) for (let dx=-22;dx<=22;dx++){ const x=x0+dx, y=y0+dy; if (x<1||y<1||x>=W-1||y>=H-1) continue;
+    const i=y*W+x, t=type[i]; if (t<=1||t===LAVA||t===MOUNTAIN||bAt[i]) continue;
+    const d=dx*dx+dy*dy; if (d>=bd) continue;
+    if (type[i-1]===MOUNTAIN||type[i+1]===MOUNTAIN||type[i-W]===MOUNTAIN||type[i+W]===MOUNTAIN||type[i-1]===ROCK||type[i+1]===ROCK){ bd=d; best=i; } }
+  return best>=0?best:cellOf(c.x,c.y);
+}
+const inWater=c=>{ const i=cellOf(c.x,c.y); return i>=0 && type[i]<=1; };
+function legendThink(c,K){
+  if (LEG_BUSY.includes(c.state)) return true;
+  if (c.kind==='bearking'){
+    if (c.den==null || c.den<0) c.den=findDen(c);
+    // guardião da floresta: quem corta árvores perto dele vira alvo
+    const lj=nearest(c,'human',9*S,o=>(o.state==='cortando madeira'||(o.state==='indo'&&o.task==='madeira'))&&!o.onBoat);
+    if (lj && c.hp>c.maxHp*0.35){ c.state='furioso'; c.target=lj; c.timer=14;
+      if (!c.guardLog || time-c.guardLog>40){ c.guardLog=time; const KG=kOf(lj); logEvent('🌲 '+c.name+' ficou furioso com os lenhadores'+(KG?' do '+KG.name:'')+' e defende a floresta!','#cfe8ff'); }
+      return true; }
+    // hibernação: de tempos em tempos vai para a toca dormir
+    if ((c.hibCd??(c.hibCd=50+rnd()*40))<=0 && c.hunger<50 && c.state!=='caçando' && c.state!=='lutando'){ const d=c.den;
+      c.state='indo à toca'; c.tx=(d%W+0.5)*S; c.ty=(((d/W)|0)+0.7)*S; c.timer=25; return true; }
+    return false;
+  }
+  if (c.kind==='serpent'){
+    // ataque a barcos que passam perto
+    if ((c.boatCd||0)<=0 && boats.length){ let bt=null, bd=10*S; for (const o of boats){ if (o.state==='cais'||o.state==='embarque') continue; const d=Math.hypot(o.x-c.x,o.y-c.y); if (d<bd){ bd=d; bt=o; } }
+      if (bt){ serpBoat.set(c,bt); c.state='afundando'; c.timer=10; c.boatCd=45+rnd()*30; return true; } }
+    // emboscada: escondida na água, nada até a presa na margem e dá o bote
+    if (c.hunger>40 && inWater(c)){
+      let p=c.hunger>60?nearest(c,'human',7*S,o=>!o.onBoat&&o.state!=='preso'):null;
+      if (!p) p=nearestOf(c,K.hunts,7*S);
+      if (p){ c.state='emboscando'; c.target=p; c.timer=10; return true; } }
+    // prefere ficar na água: volta para o rio ou mangue
+    if ((c.state==='vagando'||c.state==='parado') && !inWater(c) && c.hunger<60 && rnd()<0.15){ const i=findCell(c,t=>t===SHALLOW,8); if (i>=0){ goCell(c,i,'nadando'); return true; } }
+    return false;
+  }
+  return false;
+}
+// chamado antes do "switch" de estados; devolve true quando cuidou do movimento
+function legendUpdate(c,dt,K){
+  if (c.kind==='bearking'){
+    if (c.hibCd>0 && c.state!=='hibernando') c.hibCd-=dt;
+    // pegadas de gelo na grama
+    if (c._px!=null){ c.iceAcc=(c.iceAcc||0)+Math.hypot(c.x-c._px,c.y-c._py); if (c.iceAcc>S*0.9){ c.iceAcc=0; const i=cellOf(c.x,c.y); if (i>=0 && (isGrassy(type[i])||type[i]===BURNT) && !bAt[i]){ frozen.push({i,o:type[i],left:14+rnd()*8}); setType(i,SNOW); } } }
+    c._px=c.x; c._py=c.y;
+  }
+  if (c.kind==='serpent'){
+    if (c.boatCd>0) c.boatCd-=dt;
+    const wasSub=c.sub; c.sub=inWater(c) && ['vagando','parado','emboscando','nadando','afundando'].includes(c.state);
+    if (wasSub && !c.sub && inWater(c)) for (let q=0;q<5;q++) spawn('splash',c.x+(rnd()-.5)*10,c.y,{ty:c.y+3});
+  }
+  const t=c.target;
+  switch (c.state){
+    case 'hibernando':
+      c.timer-=dt; c.hp=Math.min(c.maxHp,c.hp+3*dt); c.hunger=Math.min(c.hunger,40);
+      if (c.timer<=0){ c.hunger=92; c.hibCd=90+rnd()*60; legEnd(c); logEvent('🐻 '+c.name+' acordou da hibernação morrendo de fome!','#cfe8ff'); }
+      return true;
+    case 'indo à toca':
+      c.timer-=dt;
+      if (moveToward(c,c.tx,c.ty,K.speed,dt) || c.timer<=0){ c.state='hibernando'; c.timer=30+rnd()*15; if (onScreen(c.x,c.y)) logEvent('💤 '+c.name+' entrou na toca para hibernar','#cfe8ff'); }
+      return true;
+    case 'furioso':
+      c.timer-=dt;
+      if (!t||!t.alive||c.timer<=0||dist(c,t)>14*S){ legEnd(c); return true; }
+      moveToward(c,t.x,t.y,K.run,dt); if (dist(c,t)<7*U*(K.size||1)) attack(c,t);
+      return true;
+    case 'emboscando':
+      c.timer-=dt;
+      if (!t||!t.alive||c.timer<=0||dist(c,t)>12*S){ legEnd(c); return true; }
+      moveToward(c,t.x,t.y,K.run*1.3,dt);
+      if (dist(c,t)<2.5*S){ c.sub=false; c.state='caçando'; for (let q=0;q<8;q++) spawn('splash',c.x+(rnd()-.5)*12,c.y,{ty:c.y+3}); }
+      return true;
+    case 'afundando': {
+      c.timer-=dt; const bt=serpBoat.get(c);
+      if (!bt||!boats.includes(bt)||c.timer<=0){ serpBoat.delete(c); legEnd(c); return true; }
+      if (Math.abs(bt.x-c.x)>1) c.facing=bt.x>c.x?1:-1;
+      moveToward(c,bt.x,bt.y,K.run,dt);
+      if (Math.hypot(bt.x-c.x,bt.y-c.y)<3*S){ serpSinkBoat(c,bt); serpBoat.delete(c); legEnd(c); }
+      return true; }
+    case 'digerindo':
+      c.timer-=dt; c.moving=false;
+      if ((c.recruit=(c.recruit||0)-dt)<=0){ c.recruit=1; legendCallFighters(c); }
+      if (c.timer<=0) legEnd(c);
+      return true;
+  }
+  return false;
+}
+function serpSinkBoat(c,bt){
+  const k=boats.indexOf(bt); if (k<0) return;
+  for (const o of creatures) if (o.boardBoat===bt) o.boardBoat=null;
+  for (const o of bt.pass){ o.onBoat=null; hurt(o,30,'barco afundado pela '+c.name); }
+  boats.splice(k,1);
+  for (let q=0;q<12;q++) spawn('splash',bt.x+(rnd()-.5)*12,bt.y,{ty:bt.y+4});
+  for (let q=0;q<6;q++) spawn('debris',bt.x,bt.y);
+  logEvent('🐍 '+c.name+' afundou um barco'+(bt.v&&bt.v.kingdom?' do '+bt.v.kingdom.name:'')+'!','#8fd18a');
+}
+// depois de matar: a serpente engole a presa inteira e fica parada digerindo
+function legendAte(a,b){
+  if (a.kind!=='serpent') return;
+  a.state='digerindo'; a.timer=14+rnd()*5; a.target=null; a.hunger=Math.max(0,a.hunger-80);
+  if (b.kind==='human') logEvent('🐍 '+a.name+' engoliu '+b.name+(b.sex==='F'?' inteira!':' inteiro!')+' Ela está lenta, digerindo: é a hora de atacar','#8fd18a');
+}
+// enquanto a serpente digere, os guerreiros das vilas por perto vão atacá-la
+function legendCallFighters(c){
+  for (const o of creatures){ if (o.kind!=='human'||!o.alive||!o.village||o.onBoat||o.state==='preso'||o.role==='bandido') continue;
+    if (Math.hypot(o.x-c.x,o.y-c.y)>11*S) continue;
+    if (o.prof==='cacador'){ if (o.state!=='flechando'){ o.state='flechando'; o.target=c; } }
+    else if (o.prof==='mago'){ if (o.state!=='magia'){ o.state='magia'; o.target=c; } }
+    else if ((o.role==='soldado'||o.heroT) && o.state!=='combatendo' && o.hp>o.maxHp*0.5){ o.state='caçando'; o.target=c; } }
+}
+// recompensa para o reino que derrotar um lendário
+function legendSlain(c){
+  const K=KINDS[c.kind], killer=c._hitBy?creatures.find(o=>o.id===c._hitBy):null;
+  const KG=killer&&killer.kind==='human'?kOf(killer):null;
+  if (!KG) return;
+  KG.troph=(KG.troph||[]).concat(c.kind);
+  KG.know=(KG.know||0)+250;
+  if (killer.alive) makeHero(killer,'derrotou '+(K.fem?'a ':'o ')+K.label);
+  logEvent('🏆 '+(K.fem?'A lendária ':'O lendário ')+c.name+' foi '+(K.fem?'derrotada':'derrotado')+' por '+killer.name+' do '+KG.name+'! O reino ganhou um troféu e muito conhecimento', KG.color);
+  if (gameStarted) showBanner('🏆 '+K.label+' '+(K.fem?'derrotada':'derrotado'), 'pelo '+KG.name, KG.fav);
+}
+const TROPHY_ICO={bearking:'🐻',serpent:'🐍'};
+// serpente escondida debaixo d'água: só a sombra, as ondinhas e os olhos
+function drawSubmerged(c,alpha){
+  const sz=KINDS[c.kind].size||1, r=(time*0.7+c.id*0.17)%1;
+  ctx.globalAlpha=0.28*alpha; ctx.fillStyle='#0d2a1c'; ell(ctx,c.x,c.y-1,9*sz,2.6*sz);
+  ctx.globalAlpha=(1-r)*0.5*alpha; ctx.strokeStyle='#d8f2ff'; ctx.lineWidth=0.6; ctx.beginPath(); ctx.ellipse(c.x,c.y-1,(4+r*8)*sz,(1.2+r*2.4)*sz,0,0,7); ctx.stroke();
+  ctx.globalAlpha=0.9*alpha; ctx.fillStyle='#ffd23a'; ctx.fillRect(c.x+c.facing*7*sz-0.6,c.y-2.2,1.2,0.9); ctx.fillRect(c.x+c.facing*7*sz+(c.facing>0?-2.2:1),c.y-2.2,1.2,0.9);
+  ctx.globalAlpha=1;
+}
+Object.assign(STATE_TXT,{'indo à toca':'Indo para a toca hibernar 💤',furioso:'Furioso: defendendo a floresta 🌲',emboscando:'Nadando escondida, pronta para dar o bote 🌊',afundando:'Indo afundar um barco ⛵',digerindo:'Digerindo a presa: está lenta, hora de atacar! 🐍'});
 // Gênese — desastres.js: desastres especiais do Pacote Cataclismo (Tornado, Vulcão e Praga de Gafanhotos).
 // Tudo anda no tempo do jogo (pausa junto) e tem limite de quantidade para não pesar no celular.
 let tornados=[], volcanos=[], bombs=[], swarms=[];
@@ -5083,6 +5347,142 @@ function drawArcs(){
     ctx.globalAlpha=a; ctx.drawImage(FX.spark,A.x1-7,A.y1-7,14,14); ctx.globalAlpha=1; }
   ctx.globalCompositeOperation='source-over';
 }
+// Gênese — cenarios.js: mundos prontos. Cada cenário é uma regra de altura (h), um retoque de terreno (tile)
+// e um povoamento (gente, bichos, minério). Usa o mesmo gerador do jogo: não pesa nada no app.
+// REGRA: o povoamento só coloca bicho pago se o aparelho COMPROU (MM.owned). Quem não comprou recebe um bicho grátis no lugar.
+let cenario=null, cenWarSet=false;
+const cenBase=(gx,gy)=>(fbm(gx/36,gy/36,1)-0.5)*2.3+0.5;
+const CEN={
+  acude:{name:'Grande Açude', ico:'🏞️', free:true, desc:'Um lago enorme no meio do continente, cheio de peixes e bichos na margem',
+    h(u,v,gx,gy){ const dx=(u-.5)*2, dy=(v-.5)*2, d2=dx*dx+dy*dy;
+      let h=cenBase(gx,gy)*0.7+0.3-d2*0.42;
+      const L=Math.hypot((u-.5)*1.7,(v-.5)*1.7)+(fbm(gx/14,gy/14,33)-0.5)*0.12;
+      if (L<0.26) h=Math.min(h,0.22+L*0.66);              // o lago: fundo no meio, raso na beira
+      else if (L<0.5) h=clamp(h,0.47,0.68);                // margem verde, sem montanha
+      return clamp(h,0,1); },
+    tile(t,h,u,v,gx,gy,x,y){ const L=Math.hypot((u-.5)*1.7,(v-.5)*1.7);
+      if (t===GRASS && L>0.3 && L<0.42 && hash(x,y,21)<0.5) return FOREST;
+      return t; }},
+  guerra:{name:'Dois Reinos em Guerra', ico:'⚔️', free:true, desc:'Montanhas nevadas dividem o mundo; só uma passagem liga os dois povos',
+    h(u,v,gx,gy){ const dx=Math.abs(u-.5)*2, dy=Math.abs(v-.5)*2, e=Math.max(dx*0.95,dy);
+      let h=clamp(cenBase(gx,gy)*0.35+0.42,0.46,0.7)-Math.max(0,e-0.82)*2.2;
+      const dv=Math.abs(v-0.5+0.03*Math.sin(u*13));
+      if (dv<0.07 && e<0.9){ h=Math.max(h,0.97-dv*2.4);
+        if (Math.abs(u-0.5)<0.035) h=0.58; }              // a única passagem, no centro
+      return clamp(h,0,1); }},
+  ilhas:{name:'Ilhas dos Povos', ico:'🏝️', pack:'cen_ilhas', desc:'Várias ilhas, cada uma com seu povo. Barcos e guerras no mar',
+    h(u,v,gx,gy){ return heightFor('arquipelago',u,v,gx,gy); }},
+  pantano:{name:'Pântano Mítico', ico:'🐊', pack:'cen_pantano', desc:'Rios tortos, lama e mata fechada. Um dragão dorme numa ilha do canto',
+    h(u,v,gx,gy){ const dx=(u-.5)*2, dy=(v-.5)*2, d2=dx*dx+dy*dy;
+      let h=cenBase(gx,gy)*0.28+0.46-Math.max(0,d2-0.55)*0.5;
+      const r=Math.abs(fbm(gx/26,gy/26,55)-0.5); if (r<0.022) h=0.36;   // rios sinuosos
+      const di=Math.hypot(u-0.85,(v-0.83)*0.8);
+      if (di<0.075) h=0.62+(0.075-di)/0.075*0.33;          // ilha do dragão (montanha)
+      else if (di<0.12) h=Math.min(h,0.27);                 // canal de água em volta
+      return clamp(h,0,1); },
+    tile(t,h,u,v,gx,gy,x,y){ if (Math.hypot(u-0.85,(v-0.83)*0.8)<0.075) return t;
+      if (t===GRASS||t===FOREST){ const m=fbm(gx/18,gy/18,77); if (m>0.52) return SWAMP; if (hash(x,y,23)<0.62) return FOREST; return GRASS; }
+      return t; }},
+  vulcao:{name:'Vale Vulcânico', ico:'🌋', pack:'cen_vulcao', desc:'Um anel de montanhas guarda um vale rico em ferro, ouro e mithril',
+    h(u,v,gx,gy){ const dx=(u-.5)*2, dy=(v-.5)*2, d2=dx*dx+dy*dy;
+      let h=clamp(cenBase(gx,gy)*0.5+0.4-d2*0.4,0,0.72);
+      const R=Math.hypot((u-.5)*1.5,(v-.5)*1.5)+(fbm(gx/12,gy/12,61)-0.5)*0.08;
+      if (R<0.2) h=0.56;                                     // o vale
+      else if (R<0.3) h=Math.max(h,0.8+(0.05-Math.abs(R-0.25))*1.4);   // o anel de montanhas (sem neve)
+      else if (R<0.36) h=Math.max(h,0.5);
+      if (R>=0.2 && R<0.3 && Math.abs(u-0.5)<0.03 && v>0.5) h=0.58;    // uma trilha para sair do vale
+      return clamp(h,0,1); },
+    tile(t,h,u,v,gx,gy,x,y){ const R=Math.hypot((u-.5)*1.5,(v-.5)*1.5);
+      if (R<0.3 || t<=SAND || t===MOUNTAIN || t===SNOW) return t;
+      const f=fbm(gx/11,gy/11,88);
+      if (R>0.38 && f>0.7) return LAVA;                      // poças de lava, longe do vale
+      if (f>0.6) return ROCK;                                // rocha em volta da lava (nada pega fogo)
+      return hash(x,y,25)<0.45?BURNT:(t===FOREST?GRASS:t); }},
+};
+const CEN_IDS=Object.keys(CEN);
+const cenOk=k=>!MM.isPremium(k)||MM.owned(k);            // bicho pago só para quem comprou
+const cenPick=(paid,free)=>cenOk(paid)?paid:free;
+// pode começar este cenário? (grátis, comprado ou com o vídeo valendo)
+const cenCanStart=id=>!!CEN[id] && (CEN[id].free || MM.has(CEN[id].pack));
+// coloca n criaturas perto da célula (cx,cy), só em lugar bom para elas
+function cenPut(kind,cx,cy,n,r,race){
+  let made=0;
+  for (let k=0;k<n*30 && made<n;k++){
+    const x=Math.round(cx+(rnd()-.5)*2*r), y=Math.round(cy+(rnd()-.5)*2*r);
+    if (x<2||y<2||x>W-3||y>H-3) continue;
+    const i=y*W+x; if (!okCell(kind,type[i])) continue;
+    const c=makeCreature(kind,(x+0.3+rnd()*0.4)*S,(y+0.3+rnd()*0.4)*S);
+    if (race) setRace(c,race);
+    if (kind==='human') c.age=Math.max(c.age,16+rnd()*14);
+    made++;
+  }
+  return made;
+}
+// acha uma célula que satisfaz f perto de (u,v) (frações do mapa)
+function cenFind(u,v,f,maxR){
+  const cx=(u*W)|0, cy=(v*H)|0;
+  for (let r=0;r<(maxR||Math.max(W,H));r++) for (let k=0;k<Math.max(8,r*6);k++){
+    const a=k/Math.max(8,r*6)*Math.PI*2, x=Math.round(cx+Math.cos(a)*r), y=Math.round(cy+Math.sin(a)*r);
+    if (x>=2&&y>=2&&x<W-2&&y<H-2&&f(y*W+x,x,y)) return [x,y];
+  }
+  return null;
+}
+const cenLand=i=>isGrassy(type[i])||type[i]===FOREST;
+function cenOres(u,v,R,counts){
+  for (const [k,n] of counts){ let put=0;
+    for (let t=0;t<n*40 && put<n;t++){ const p=cenFind(u+(rnd()-.5)*R*2,v+(rnd()-.5)*R*2,i=>type[i]>1&&type[i]!==LAVA&&!ore[i],4); if (p){ placeOre(p[1]*W+p[0],k); put++; } } }
+}
+function cenPopulate(id){
+  cenario=id; cenWarSet=false;
+  const C=CEN[id]; if (!C) return;
+  if (id==='acude'){
+    const lake=i=>type[i]<=1;
+    for (let k=0;k<12;k++){ const p=cenFind(0.5+(rnd()-.5)*0.25,0.5+(rnd()-.5)*0.25,lake,12); if (p) cenPut('fish',p[0],p[1],1,1); }
+    const shore=(a)=>cenFind(0.5+Math.cos(a)*0.2,0.5+Math.sin(a)*0.2,i=>cenLand(i),20);
+    const groups=[['sheep',8],['cow',6],['rabbit',8],[cenPick('deer','rabbit'),6],[cenPick('croc','frog'),5],['frog',4],['chicken',5]];
+    groups.forEach(([k,n],g)=>{ const p=shore(g*0.9+rnd()*0.4); if (p) cenPut(k,p[0],p[1],n,3); });
+    const h=cenFind(0.5,0.22,cenLand,30); if (h) cenPut('human',h[0],h[1],12,2);
+  } else if (id==='guerra'){
+    const n=cenFind(0.5,0.26,cenLand,30), s=cenFind(0.5,0.74,cenLand,30);
+    if (n) cenPut('human',n[0],n[1],14,2); if (s) cenPut('human',s[0],s[1],14,2);
+    for (const v of [0.18,0.82]) for (const k of ['sheep','cow','rabbit']){ const p=cenFind(0.2+rnd()*0.6,v,cenLand,20); if (p) cenPut(k,p[0],p[1],4,3); }
+  } else if (id==='ilhas'){
+    // acha as ilhas (pedaços de terra separados) e põe um povo nas maiores
+    const seen=new Uint8Array(W*H), isl=[];
+    for (let i=0;i<W*H;i++){ if (seen[i]||!cenLand(i)) continue;
+      const q=[i]; seen[i]=1; let n=0, sx=0, sy=0;
+      while (q.length){ const j=q.pop(); n++; sx+=j%W; sy+=(j/W)|0;
+        for (const o of [j-1,j+1,j-W,j+W]) if (o>=0&&o<W*H&&!seen[o]&&cenLand(o)){ seen[o]=1; q.push(o); } }
+      if (n>=60) isl.push({n,x:sx/n,y:sy/n}); }
+    isl.sort((a,b)=>b.n-a.n);
+    isl.slice(0,6).forEach((s,k)=>{ const p=cenFind(s.x/W,s.y/H,cenLand,12); if (p){ cenPut('human',p[0],p[1],8,2,k%3===1?'orc':null); cenPut(k%2?'sheep':'cow',p[0],p[1],3,4); } });
+    for (let k=0;k<10;k++){ const p=cenFind(rnd(),rnd(),i=>type[i]===SHALLOW,15); if (p) cenPut('fish',p[0],p[1],1,1); }
+  } else if (id==='pantano'){
+    const any=()=>cenFind(0.15+rnd()*0.6,0.15+rnd()*0.6,i=>cenLand(i)||type[i]===SWAMP,25);
+    for (const [k,n] of [[cenPick('boar','wolf'),6],['bear',4],[cenPick('croc','frog'),6],['snake',4],['frog',6],['treefrog',4],['monkey',4]]){ const p=any(); if (p) cenPut(k,p[0],p[1],n,4); }
+    for (let k=0;k<6;k++){ const p=cenFind(rnd(),rnd(),i=>type[i]===SHALLOW,15); if (p) cenPut(cenPick('croc','frog'),p[0],p[1],1,2); }
+    const h=cenFind(0.3,0.3,i=>isGrassy(type[i]),30); if (h) cenPut('human',h[0],h[1],12,2);
+    // o dragão dorme no covil da ilha do canto
+    const cx=(0.85*W)|0, cy=(0.83*H)|0;
+    if (summonDragon(cx,cy,true,false,true)){ const d=dragons[dragons.length-1]; d.hunger=0; d.idle=SEC_PER_YEAR*15; d.state='dormindo';
+      logEvent('🐉 O dragão '+d.name+' dorme na ilha do canto. Melhor não acordá-lo…','#ff9a5a'); }
+  } else if (id==='vulcao'){
+    const h=cenFind(0.5,0.5,cenLand,20); if (h) cenPut('human',h[0],h[1],12,2);
+    const o=cenFind(0.5,0.85,cenLand,40); if (o) cenPut('human',o[0],o[1],10,2,'orc');
+    for (const [k,n] of [['sheep',6],['bear',3],['rabbit',6]]){ const p=cenFind(0.5+(rnd()-.5)*0.2,0.5+(rnd()-.5)*0.2,cenLand,10); if (p) cenPut(k,p[0],p[1],n,3); }
+    cenOres(0.5,0.5,0.14,[[2,26],[4,8],[5,6],[3,6]]);
+  }
+  logEvent(C.ico+' Cenário: '+C.name,'#ffd98a');
+  setTimeout(()=>{ if (cenario===id) showBanner(C.ico+' '+C.name, C.desc, true, 3600); },900);   // depois que a tela de carregar some
+}
+// uma vez por ano: no Dois Reinos, os dois primeiros reinos humanos nascem inimigos
+function cenYear(){
+  if (cenario!=='guerra' || cenWarSet) return;
+  const popK=K=>villages.filter(v=>v.kingdom===K).reduce((n,v)=>n+v.pop,0);
+  const hs=kingdoms.filter(K=>K.alive&&!K.race&&popK(K)>=8&&year-K.founded>=6); if (hs.length<2) return;   // espera os dois crescerem
+  const [A,B]=hs; A.rel[B.id]=B.rel[A.id]=-30; cenWarSet=true;
+  logEvent('⚔️ O '+A.name+' e o '+B.name+' são inimigos desde sempre','#ff8a6a');
+}
 // Gênese — interface.js (parte 7 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== CIVILIZAÇÕES: DESENHO NA TELA ==================
 function flag(x,y,h,color,ph){
@@ -5190,7 +5590,7 @@ function drawRoadsFarms(x0,y0,x1,y1){
 const eventsEl=document.getElementById('events');
 let events=[];
 let chron=[];
-const HIST_RE=/Desafio concluído|lendária|encontrou as ruínas|é o novo rei|é a nova rainha|novo Chefe Supremo|virou HERÓI|espera um sucessor|fundou o|fundaram a nova|declarou guerra|fizeram as pazes|conquistou|destruiu|destruída|saquearam|chegou ao fim|entrou na Era|Começou a Era|dragão chamado|dragão .* chegou|dragão .* acordou|foi derrotado|meteoro|MITHRIL|encontrou mithril|apareceu no mundo|lendário desbloqueado|virou cidade|virou uma fortaleza|terremoto|desembarcaram numa nova ilha|se uniram contra o dragão|primeir[oa] mag|primeiro xamã/;
+const HIST_RE=/Desafio concluído|se rendeu|lendária|encontrou as ruínas|é o novo rei|é a nova rainha|novo Chefe Supremo|virou HERÓI|espera um sucessor|fundou o|fundaram a nova|declarou guerra|fizeram as pazes|conquistou|destruiu|destruída|saquearam|chegou ao fim|entrou na Era|Começou a Era|dragão chamado|dragão .* chegou|dragão .* acordou|foi derrotado|meteoro|MITHRIL|encontrou mithril|apareceu no mundo|lendário desbloqueado|virou cidade|virou uma fortaleza|terremoto|desembarcaram numa nova ilha|se uniram contra o dragão|primeir[oa] mag|primeiro xamã/;
 function addHistory(txt,color){ chron.push({y:year,txt,color:color||'#fff'}); if (chron.length>600) chron.splice(0,chron.length-600); if (!hpanelEl.classList.contains('hidden')) renderHistory(); }
 function logEvent(txt,color){ if (HIST_RE.test(txt)) addHistory(txt,color); events.unshift({txt,color:color||'#fff',t:performance.now()}); while (events.length>(isTouchUI()?3:5)) events.pop(); renderEvents(); }
 function isTouchUI(){ return document.body.classList.contains('touchui'); }
@@ -5513,7 +5913,7 @@ document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>setSpeed(+b.
 // ===== dicas de primeiros passos (só na primeira vez) =====
 function tutSteps(){ const T=document.body.classList.contains('touchui');
   return [
-    '🖌️ Você é o criador. Abra a aba <b>Terreno</b> e '+(T?'arraste o dedo':'clique e arraste')+' para pintar terra, floresta ou mar.',
+    '🖌️ Você é o criador. Abra a aba ⛰️ <b>Terreno</b> e '+(T?'arraste o dedo':'clique e arraste')+' para pintar terra, floresta ou mar.',
     '🧑 Na aba <b>Pessoas</b>, solte umas 10 pessoas num lugar verde. Elas fundam uma vila, que vira reino com o tempo.',
     '👆 '+(T?'Feche as ferramentas (toque de novo na aba) e <b>toque</b>':'Use 🔍 Inspecionar e <b>clique</b>')+' num bicho ou numa pessoa para ver quem é. Use 🎵 para ligar a música e 🔊 para os efeitos.',
     '📖 O <b>livro</b> lá em cima guarda a história do mundo. Lá dentro ficam os <b>🏆 Desafios</b>, se você quiser metas. Bom jogo!'
@@ -5529,7 +5929,7 @@ document.getElementById('tNext').onclick=()=>{ if (tutI<tutSteps().length-1){ tu
 document.getElementById('tSkip').onclick=endTut;
 function startWorld(kind,sd,plain){
   LD.show(); building=true;
-  setTimeout(async()=>{ parts=[]; meteors=[]; cataQ=[]; rebirthQ=[]; tornados=[]; volcanos=[]; bombs=[]; swarms=[]; waves=[]; blizzards=[]; frozen=[]; ufos=[]; ufoShots=[]; holes=[]; chains=[]; arcs=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
+  setTimeout(async()=>{ parts=[]; meteors=[]; cataQ=[]; rebirthQ=[]; tornados=[]; volcanos=[]; bombs=[]; swarms=[]; waves=[]; blizzards=[]; frozen=[]; ufos=[]; ufoShots=[]; holes=[]; chains=[]; arcs=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); cenario=null; cenWarSet=false; await generateAsync(kind,sd,plain,LD.set); if (CEN[kind]) cenPopulate(kind); yearEl.textContent='Ano 1';
     closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); building=false; LD.hide(false,()=>showTut(false)); },30);
 }
 // ================== MENU INICIAL ==================
@@ -5571,7 +5971,7 @@ function serializeWorld(){
   return {frz:frozen.map(f=>[f.i,f.o,Math.round(f.left)]), app:'genese', v:SAVE_VER, tam:MAP_TAM, seed, year, ticks, era, eraLeft, eraMix, laws:{...LAWS},
     type:b64(type), height:b64(height), wet:b64(wet), ore:b64(ore), oreAmt:b64(oreAmt), oreGone,
     kingdoms:kingdoms.map(flat), villages:villages.map(flat), buildings:buildings.map(flat), creatures:creatures.map(flat), dragons:dragons.map(flat),
-    nextId, nextKid, nextVid, nextDragon, lastDragonYear, chron, ruins, ruinSites, nextSite, weapons, nextW, chal, unlocked:[...unlocked], cam:{x:camX,y:camY,z:zoom}, saved:Date.now()};
+    nextId, nextKid, nextVid, nextDragon, lastDragonYear, chron, ruins, ruinSites, nextSite, weapons, nextW, chal, cen:cenario, cenW:cenWarSet, unlocked:[...unlocked], cam:{x:camX,y:camY,z:zoom}, saved:Date.now()};
 }
 // guarda os jogos no IndexedDB do aparelho (sem o limite de 5 MB); se não houver, usa o localStorage
 const DB={ db:null,
@@ -5664,7 +6064,7 @@ function loadWorld(d){
   nextId=d.nextId; nextKid=d.nextKid; nextVid=d.nextVid; nextDragon=d.nextDragon||1; lastDragonYear=d.lastDragonYear;
   unlocked.clear(); for (const u of d.unlocked||[]) unlocked.add(u);
   chron=d.chron||[]; renderHistory();
-  weapons=d.weapons||[]; nextW=d.nextW||1; chal=d.chal||{done:{},st:{},f:{}}; chal.done=chal.done||{}; chal.st=chal.st||{}; chal.f=chal.f||{};
+  weapons=d.weapons||[]; nextW=d.nextW||1; cenario=CEN[d.cen]?d.cen:null; cenWarSet=!!d.cenW; chal=d.chal||{done:{},st:{},f:{}}; chal.done=chal.done||{}; chal.st=chal.st||{}; chal.f=chal.f||{};
   frozen=(Array.isArray(d.frz)?d.frz:[]).map(a=>({i:a[0],o:a[1],left:a[2]}));
   ruins=d.ruins||[]; ruinSites=d.ruinSites||[]; nextSite=d.nextSite||1; ruinAt=new Map(ruins.map(r=>[r.i,r])); setTimeout(()=>updateFavBar(true),0);
   Object.assign(LAWS,d.laws||{});
@@ -5713,6 +6113,18 @@ function buildWorldScreen(){
     grid.appendChild(b);
     drawPreview(c,K.id,wChoice.seed,wChoice.plain);
   }
+  // cenários prontos: os pagos mostram o cadeado; tocar num trancado abre a oferta da loja
+  const cg=document.getElementById('wCen'); cg.innerHTML='';
+  for (const id of CEN_IDS){ const C=CEN[id], can=cenCanStart(id), own=C.free||MM.owned(C.pack);
+    const b=document.createElement('button'); b.className='wopt'+(id===wChoice.kind?' on':'')+(can?'':' locked');
+    const c=document.createElement('canvas'); c.width=160; c.height=100; b.appendChild(c);
+    const t=document.createElement('b'); t.textContent=C.ico+' '+C.name; b.appendChild(t);
+    const d=document.createElement('span'); d.textContent=C.desc; b.appendChild(d);
+    if (!C.free){ const l=document.createElement('i'); l.className='wlock'+(own?'':can?' trial':''); l.textContent=own?'✔ Seu':can?'⏱ Liberado':'🔒 Pago'; b.appendChild(l); }
+    b.onclick=()=>{ if (!cenCanStart(id)){ MM.offer(C.pack,C.name,C.ico); return; } wChoice.kind=id; buildWorldScreen(); };
+    cg.appendChild(b); drawPreview(c,id,wChoice.seed,false);
+  }
+  document.getElementById('wNote').textContent=CEN[wChoice.kind]?'Este cenário já começa com povos, bichos e uma história para acompanhar.':'O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.';
   const sz=document.getElementById('wSize'); sz.innerHTML='';
   for (const k in MAP_SIZES){ const b=document.createElement('button'); b.textContent=MAP_SIZES[k][2]; b.className=k===wChoice.tam?'on':''; b.title=MAP_SIZES[k][0]+' × '+MAP_SIZES[k][1]+' quadrados'; b.onclick=()=>{ wChoice.tam=k; buildWorldScreen(); }; if (k==='gg' && !MM.owned('mapa_gigante')){ b.textContent='🔒 '+MAP_SIZES[k][2]; b.classList.add('premSize'); b.onclick=()=>MM.openShop(); } sz.appendChild(b); }
   const pb=document.getElementById('wPlainBox'); pb.style.display=wChoice.kind==='branco'?'':'none';
@@ -5720,6 +6132,7 @@ function buildWorldScreen(){
 }
 document.getElementById('wReroll').onclick=()=>{ wChoice.seed=(rnd()*1e9)|0; buildWorldScreen(); };
 document.getElementById('wGo').onclick=()=>{
+  if (CEN[wChoice.kind] && !cenCanStart(wChoice.kind)){ const C=CEN[wChoice.kind]; MM.offer(C.pack,C.name,C.ico); return; }
   if (wChoice.tam!==MAP_TAM){
     // outro tamanho: o jogo recarrega já no tamanho novo e cria o mundo escolhido
     LD.show();
@@ -6046,10 +6459,11 @@ let uiTimer=0;
 // ---------- conteúdo especial: aviso, cronômetro de 4 minutos e Loja Divina ----------
 function toolEmoji(t){ return t.spawn?(KINDS[t.spawn].emoji||'✨'):t.id==='dragon2'?'🐲':t.id==='volcano'?'🌋':t.id==='blackhole'?'🕳️':(t.ico||'✨'); }
 function offerTool(t){ MM.offer(t.id,t.name,toolEmoji(t)); }
-MM.onChange=()=>{ if (window.__uiReady) buildTools(); updateTrialChip(); };
+MM.onChange=()=>{ if (window.__uiReady) buildTools(); updateTrialChip(); if (menuOpen && !document.getElementById('mWorld').classList.contains('hidden')) buildWorldScreen(); };
 MM.onUnlocked=(id,name,trial)=>{
   SND.play('pop');
-  if (trial){ const t=TOOLS.find(x=>x.id===id); if (t){ tool=t; buildTools(); } showBanner('▶ '+name+' liberado!','Use à vontade por 4 minutos',true,3200); }
+  if (trial && /^cen_/.test(id)){ const k=CEN_IDS.find(c=>CEN[c].pack===id); if (k){ wChoice.kind=k; if (menuOpen) buildWorldScreen(); } showBanner('▶ '+name+' liberado!','Toque em Criar mundo nos próximos 4 minutos',true,3200); }
+  else if (trial){ const t=TOOLS.find(x=>x.id===id); if (t){ tool=t; buildTools(); } showBanner('▶ '+name+' liberado!','Use à vontade por 4 minutos',true,3200); }
   else { showBanner('🛒 Obrigado!',name+' é seu para sempre',true,3400); celebrateFx(); }
   updateTrialChip();
 };
@@ -6192,6 +6606,7 @@ function render(dt){
   drawDragons();
   drawWeapons(); drawLeaders(); drawFavs();
   drawBolts();
+  drawKingdomNames();
   if (menuOpen) drawMenuClouds(dt);
   if (skyFlash>0.01){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='rgba(225,235,255,'+(skyFlash*0.45)+')'; ctx.fillRect(0,0,vw,vh); ctx.restore(); }
   if (!menuOpen && (eraMix.seca>0.01 || eraMix.sombria>0.01)){
@@ -6270,8 +6685,10 @@ function frame(now){
 resize(); fit(); clampCam(); buildTools();
 setTimeout(async()=>{
   const novo=HASHP.get('novo');
-  if (novo && WORLD_KINDS.some(k=>k.id===novo)){
+  if (novo && CEN[novo]) for (let k=0;k<30 && !MM.pronto;k++) await new Promise(r=>setTimeout(r,100));   // espera a loja conferir as compras
+  if (novo && (WORLD_KINDS.some(k=>k.id===novo) || (CEN[novo] && cenCanStart(novo)))){
     await generateAsync(novo, +HASHP.get('seed')||undefined, HASHP.get('plano')==='1', LD.set);
+    if (CEN[novo]) cenPopulate(novo);
     gameStarted=true; fit(); clampCam();
     try{ history.replaceState(null,'',location.pathname+location.search+(MAP_TAM!=='m'?'#tam='+MAP_TAM:'')); }catch(e){}
   } else {

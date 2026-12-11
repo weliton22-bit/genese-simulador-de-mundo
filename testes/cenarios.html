@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gênese — teste dos cenários</title>
+<style>
+body{font:14px system-ui,sans-serif;background:#16181f;color:#e8e2d0;margin:16px}
+h1{font:700 20px Georgia,serif;color:#ffd98a}
+table{border-collapse:collapse;width:100%;max-width:980px}td,th{border:1px solid #333;padding:5px 8px;text-align:left;vertical-align:top}
+.ok{color:#9fe0a0}.no{color:#ff8a6a;font-weight:700}.run{color:#ffd98a}
+iframe{width:420px;height:300px;border:1px solid #333;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>🗺️ Teste dos cenários prontos</h1>
+<p>Cria cada cenário e confere o terreno, o povo e que nada pago aparece para quem não comprou. Abra pelo servidor local. Atenção: apaga as compras de teste deste navegador.</p>
+<p id="sum" class="run">Rodando…</p>
+<table><thead><tr><th>Teste</th><th>Resultado</th><th>Detalhes</th></tr></thead><tbody id="tb"></tbody></table>
+<iframe id="fr"></iframe>
+<script>
+const results=[];
+function row(name,ok,det){ results.push({name,ok,det}); const tr=document.createElement('tr'); tr.innerHTML='<td>'+name+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'✔ passou':'✘ falhou')+'</td><td>'+det+'</td>'; document.getElementById('tb').appendChild(tr); }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function openGame(){
+  return new Promise(res=>{ const fr=document.getElementById('fr'); fr.onload=async()=>{ const w=fr.contentWindow; w.__errs=[]; w.addEventListener('error',e=>w.__errs.push(e.message+' (linha '+e.lineno+')')); for(let k=0;k<40&&!w.eval('MM.pronto');k++) await wait(100); await wait(300); res(w); }; fr.src='../index.html?teste='+Math.random(); });
+}
+// cria o cenário direto (sem a tela) e espera terminar
+const MAKE=`(async function(id){ startWorld(id,4242); for(let k=0;k<100&&(building||!creatures.length);k++) await new Promise(r=>setTimeout(r,100)); await new Promise(r=>setTimeout(r,400)); speed=0; })`;
+const PAID=`creatures.filter(c=>c.alive&&MM.isPremium(c.kind)&&!MM.owned(c.kind)).map(c=>c.kind)`;
+const CHECK={
+  acude:`(function(){ const mid=type[(H>>1)*W+(W>>1)]; const f=creatures.filter(c=>c.kind==='fish').length; return {ok:mid<=1&&f>=5, det:'centro é água: '+(mid<=1)+' · cardumes '+f}; })()`,
+  guerra:`(function(){ let snow=0; for(let x=0;x<W;x++){ const t=type[(H>>1)*W+x]; if(t===SNOW||t===MOUNTAIN) snow++; } const pass=isGrassy(type[(H>>1)*W+(W>>1)])||type[(H>>1)*W+(W>>1)]===FOREST; const n=creatures.filter(c=>c.kind==='human'&&c.y<PH/2).length, s=creatures.filter(c=>c.kind==='human'&&c.y>PH/2).length;
+    return {ok:snow>W*0.6&&pass&&n>=10&&s>=10, det:'montanha na linha do meio: '+snow+'/'+W+' · passagem livre: '+pass+' · povo norte '+n+' · sul '+s}; })()`,
+  ilhas:`(function(){ const h=creatures.filter(c=>c.kind==='human'), o=h.filter(c=>c.race==='orc').length; return {ok:h.length>=24&&o>=4, det:'pessoas '+h.length+' · orcs '+o}; })()`,
+  pantano:`(function(){ let sw=0; for(let i=0;i<W*H;i++) if(type[i]===SWAMP) sw++; const d=dragons[0]; return {ok:sw>200&&!!d&&d.state==='dormindo', det:'pântano '+sw+' células · dragão '+(d?d.name+' '+d.state:'nenhum')}; })()`,
+  vulcao:`(function(){ let lava=0, mi=0, fe=0; for(let i=0;i<W*H;i++){ if(type[i]===LAVA) lava++; if(ore[i]===5) mi++; if(ore[i]===2) fe++; } const hu=creatures.filter(c=>c.kind==='human').length; return {ok:lava>0&&mi>=3&&fe>=10&&hu>=15, det:'lava '+lava+' · mithril '+mi+' · ferro '+fe+' · pessoas '+hu}; })()`,
+};
+async function buy(w,pid){ const p=w.eval(`MM.purchaseProduct('${pid}')`); for(let k=0;k<20;k++){ await wait(100); const b=w.document.querySelector('#shopLayer [data-a=y]'); if (b){ b.click(); break; } } return await p; }
+(async()=>{
+  // 1) sem nenhuma compra
+  for (const id of Object.keys(CHECK)){
+    const w=await openGame(); w.eval('MM._reset()'); await wait(200);
+    try{ await w.eval(MAKE)(id); const r=w.eval(CHECK[id]), paid=w.eval(PAID);
+      row('Cenário "'+id+'" sem compras',r.ok&&!paid.length&&!w.__errs.length,r.det+' · bichos pagos no mapa: '+(paid.length?paid.join(','):'nenhum')+(w.__errs.length?' · erro: '+w.__errs[0]:''));
+      if (id==='vulcao'||id==='guerra'){ w.eval(`(function(){ for(let y=0;y<30;y++){ for(let k=0;k<240;k++){ updateCreatures(1/12); tick(); } chalTick(); } })()`);
+        const info=w.eval(`'ano '+year+' · '+villages.length+' vilas · '+(pop.human||0)+' pessoas · '+kingdoms.map(K=>K.name+' '+Object.values(K.rel).join(',')).join(' | ')`);
+        row('Cenário "'+id+'" roda 30 anos',!w.__errs.length&&(id!=='guerra'||w.eval('cenWarSet&&chron.some(e=>/declarou guerra/.test(e.txt))')),info+(w.__errs.length?' · erro: '+w.__errs[0]:'')); }
+    }catch(e){ row('Cenário "'+id+'"',false,e.message); }
+  }
+  // 2) trancado: cenário pago não começa sem compra; grátis começa
+  { const w=await openGame(); w.eval('MM._reset()'); await wait(200);
+    const r=w.eval(`({p:cenCanStart('pantano'),v:cenCanStart('vulcao'),i:cenCanStart('ilhas'),a:cenCanStart('acude'),g:cenCanStart('guerra')})`);
+    w.eval(`openMenu('mWorld'); wChoice.kind='pantano'; document.getElementById('wGo').click()`); await wait(400);
+    const offered=!!w.document.querySelector('#shopLayer.show'), started=w.eval('building||gameStarted');
+    row('Cenário pago fica trancado sem compra',!r.p&&!r.v&&!r.i&&r.a&&r.g&&offered&&!started,'pântano '+r.p+' · vulcão '+r.v+' · ilhas '+r.i+' · açude '+r.a+' · guerra '+r.g+' · abriu a oferta: '+offered+' · começou: '+started); }
+  // 3) com o Pacote Fauna comprado: bichos pagos aparecem; com o pacote de cenários, o pântano começa
+  { const w=await openGame(); w.eval('MM._reset()'); await wait(200);
+    const okF=await buy(w,'pacote_fauna'); await w.eval(MAKE)('acude');
+    const n=w.eval(`creatures.filter(c=>c.kind==='croc'||c.kind==='deer').length`);
+    row('Com Pacote Fauna, o Açude ganha crocodilos e cervos',okF&&n>0,'comprou: '+okF+' · crocodilos+cervos: '+n);
+    const okC=await buy(w,'pacote_cenarios');
+    row('Com Cenários Lendários, os pagos começam',okC&&w.eval(`cenCanStart('pantano')&&cenCanStart('vulcao')&&cenCanStart('ilhas')`),'comprou: '+okC);
+    w.eval('MM._reset()'); }
+  // 4) salvar e abrir guarda o cenário
+  { const w=await openGame(); await w.eval(MAKE)('guerra');
+    const r=w.eval(`(function(){ const d=JSON.parse(JSON.stringify(serializeWorld())); cenario=null; loadWorld(d); return cenario; })()`);
+    row('Salvar e abrir lembra o cenário',r==='guerra','cenário depois de abrir: '+r); }
+  const fail=results.filter(r=>!r.ok).length;
+  const sum=document.getElementById('sum'); sum.className=fail?'no':'ok'; sum.textContent=fail?('✘ '+fail+' de '+results.length+' falharam'):('✔ Todos os '+results.length+' testes passaram');
+  window.__result={total:results.length,fail,results};
+})();
+</script>
+</body>
+</html>

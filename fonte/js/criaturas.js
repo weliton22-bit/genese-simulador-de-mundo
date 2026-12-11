@@ -349,8 +349,8 @@ const KINDS = {
   treefrog:{label:'Perereca', fem:true, emoji:'🐸', speed:7, run:16, hunger:1.6, adult:0.5, age:[5,8], breedCd:16, cap:160, hp:8, wander:2, prey:true, litter:[1,3], size:0.62, crowd:8, ai:1, habitat:'forest', food:'forest', fears:['snake'], desc:'Vive nas árvores e no mangue · bem pequena e colorida'},
   piranha:{label:'Piranhas', fem:true, emoji:'🐟', school:true, speed:12, run:26, hunger:0.9, adult:0.7, age:[5,8], breedCd:22, cap:120, hp:20, wander:4, litter:[1,2], crowd:5, ai:1, habitat:'water', hunts:['fish'], dmg:12, desc:'Vivem na água em cardumes · comem os outros peixes'},
   seal:   {label:'Foca', fem:true, emoji:'🦭', speed:8, run:22, hunger:0.9, adult:1, age:[14,20], breedCd:34, cap:80, hp:60, wander:4, litter:[1,1], crowd:6, ai:1, habitat:'coast', hunts:['fish'], fears:['bear'], dmg:10, desc:'Vive na praia (areia) e no mar · pesca peixes'},
-  bearking:{label:'Urso-Rei das Montanhas', emoji:'🐻', legend:true, speed:11, run:28, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:700, wander:8, size:1.9, ai:1, hunts:['sheep','cow','wolf','bear','fox'], huntsHuman:true, dmg:60, solo:true, desc:'Lendário · urso gigante de gelo · caça lobos, ursos e vacas'},
-  serpent:{label:'Serpente Gigante', fem:true, emoji:'🐍', legend:true, speed:10, run:26, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:500, wander:6, size:2.3, ai:1, habitat:'amphib', hunts:['cow','sheep','seal','rabbit','fox','dog','wolf'], huntsHuman:true, dmg:45, solo:true, desc:'Lendária · serpente enorme dos rios e mangues'},
+  bearking:{label:'Urso-Rei das Montanhas', emoji:'🐻', legend:true, speed:11, run:28, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:700, wander:8, size:1.9, ai:1, hunts:['sheep','cow','wolf','bear','fox'], huntsHuman:true, dmg:60, solo:true, desc:'Lendário · guardião da floresta: ataca quem corta árvores perto dele · hiberna na toca e acorda faminto · deixa pegadas de gelo'},
+  serpent:{label:'Serpente Gigante', fem:true, emoji:'🐍', legend:true, speed:10, run:26, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:500, wander:6, size:2.3, ai:1, habitat:'amphib', hunts:['cow','sheep','seal','rabbit','fox','dog','wolf'], huntsHuman:true, dmg:45, solo:true, desc:'Lendária · nada escondida e dá o bote · afunda barcos · picada venenosa · engole a presa e fica lenta digerindo'},
   grizzly:{label:'Urso Pardo', emoji:'🐻', speed:10, run:27, hunger:1, adult:2, age:[24,32], breedCd:90, cap:14, hp:260, wander:7, litter:[1,2], crowd:1, huntAt:70, ai:1, hunts:['deer','boar','sheep','cow','rabbit','fox'], huntsHuman:true, food:'forest', dmg:32, solo:true, size:1.3, hiber:true, desc:'Especial · enorme e forte · vive em florestas e montanhas · defende seu canto e hiberna'},
   deer:   {label:'Cervo', emoji:'🦌', speed:13, run:36, hunger:2, adult:1.2, age:[14,20], breedCd:30, cap:140, hp:60, wander:4, prey:true, litter:[1,1], crowd:7, ai:1, food:'grass', fears:['wolf','bear','grizzly','croc','human'], fearR:7, desc:'Especial · rápido e elegante · anda em manada e foge de lobos, ursos e caçadores'},
   boar:   {label:'Javali', emoji:'🐗', speed:11, run:29, hunger:1.6, adult:1, age:[12,18], breedCd:34, cap:110, hp:110, wander:4, litter:[1,3], crowd:6, ai:1, food:'forest', fears:['grizzly','bear','wolf','croc'], dmg:18, desc:'Especial · resistente · anda em grupo e contra-ataca quem o ameaça'},
@@ -562,16 +562,17 @@ function moveToward(c,tx,ty,sp,dt){
   return true; // preso: desiste do alvo
 }
 
-function hurt(c,amt,cause){ if(!c.alive) return; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
+function hurt(c,amt,cause){ if(!c.alive) return; if (c.state==='digerindo') amt*=1.5; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
 let rebirthQ=[];
 function die(c,cause){
   if (!c.alive) return;
   if (c.kind==='phoenix') rebirthQ.push({x:c.x,y:c.y,t:4,name:c.name});
-  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.fav && c.heroT && /velhice/.test(cause||'')) chalFlag('guardiao'); if (c.lw) dropWeapon(c,cause);
+  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.fav && c.heroT && /velhice/.test(cause||'')) chalFlag('guardiao'); if (c.lw) dropWeapon(c,cause); if (KINDS[c.kind].legend) legendSlain(c);
   for (let k=0;k<6;k++) spawn('trail',c.x+(rnd()-.5)*8,c.y-4,{k:'dust',max:.6});
 }
 
 function thinkAnimal(c,K){
+  if (K.legend && legendThink(c,K)) return;
   if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'&&p.kind!=='grizzly'))){ c.state='fugindo'; c.target=p; alarm(c,p); return; } }
   if (K.hiber){ if (c.state==='hibernando') return; if (c.hunger<35 && c.hp>c.maxHp*0.5 && c.state!=='lutando' && rnd()<0.02){ c.state='hibernando'; c.timer=12+rnd()*14; return; } }
   if (c.state==='comendo') return;
@@ -650,6 +651,7 @@ function think(c){
     const KG=v?v.kingdom:null;
     if (v && c.hunger>70 && v.food>=1){ const ci=cellOf(c.x,c.y); if (c.role==='soldado' || (ci>=0 && owner[ci]===v.id)){ v.food-=1; c.hunger=Math.max(0,c.hunger-60); if (c.state==='indo'&&c.task==='comer'){ c.state='vagando'; c.wanderSet=false; } } }
     if (c.state==='lutando' && c.target && c.target.alive && dist(c,c.target)<6*S) return;
+    if (c.state==='caçando' && c.target && c.target.alive && c.target.state==='digerindo') return; // atacando a serpente enquanto ela digere
     if (c.state==='dragao' && c.dragon && c.dragon.alive) return;
     if (c.state==='preso') return;
     const w=nearest(c,'wolf',4*S,o=>o.state==='caçando'&&o.target===c);
@@ -723,7 +725,7 @@ function think(c){
     }
     if (c.state==='caçando' && c.target && c.target.alive && dist(c,c.target)<12*S) return;
     // ---- fome ----
-    if (LAWS.bandidos && !c.role && !c.race && c.age>=16 && ((eraMix.sombria>0.5 && c.hunger>65 && rnd()<0.03*eraMix.sombria) || (c.hunger>85 && (!v || v.food<1) && rnd()<0.05) || (hasT(c,'ganancioso') && c.hunger>55 && rnd()<0.04))){ becomeBandit(c); return; }
+    if (LAWS.bandidos && !c.role && !c.race && c.age>=16){ const why=(eraMix.sombria>0.5 && c.hunger>65 && rnd()<0.03*eraMix.sombria)?'sombria':(c.hunger>90 && (v ? v.food<1 : (c.nomad||0)>12) && !(c.freedY && year-c.freedY<10) && rnd()<0.015)?'fome':(hasT(c,'ganancioso') && c.hunger>55 && rnd()<0.04)?'ganancia':null; if (why){ becomeBandit(c,why); return; } }
     if (c.hunger>50){
       if (v && v.food>=1){ goTo(c,(v.cx+0.5)*S+(rnd()-.5)*S,(v.cy+1)*S,'comer'); return; }
       if (c.hunger>65){ const p=nearestOf(c,['sheep','chicken','crab','guaiamu','rabbit','cow'],8*S); if (p){ c.state='caçando'; c.target=p; return; } }
@@ -765,16 +767,23 @@ function think(c){
       if ((c.settler||0)>0){
         c.settler-=0.4; c.nomad=(c.nomad||0)+0.6;
         if (c.nomad>3 && c.age>=16 && canFound(c)){ c.settler=0; foundVillage(c); return; }
+        if (c.hunger>75){ c.settler=0; c.leader=null; }   // colono com muita fome desiste e procura uma vila para morar
+        else {
         if (c.state==='indo' && c.task==='explorar') return;
         if (c.leader && c.leader.alive && (c.leader.settler||0)>0){ goTo(c,c.leader.x+(rnd()-.5)*2*S,c.leader.y+(rnd()-.5)*2*S,'explorar'); return; }
         const a=rnd()*Math.PI*2; const x=Math.max(S*4,Math.min(PW-S*4,c.x+Math.cos(a)*8*S)), y=Math.max(S*4,Math.min(PH-S*4,c.y+Math.sin(a)*8*S));
         const ci=cellOf(x,y); if (ci>=0 && type[ci]>1 && type[ci]!==LAVA) goTo(c,x,y,'explorar');
         return;
+        }
       }
-      { const ov=vById.get(owner[cellOf(c.x,c.y)]); if (ov && ov.alive && ov.kingdom.fav && (ov.kingdom.race||undefined)===c.race){ c.village=ov; c.job=null; return; } }
-      let nv=null, nd=12*S;
-      for (const tv of villages){ const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<nd && tv.pop<tv.cap+3 && (tv.kingdom.race||undefined)===c.race){ nd=d; nv=tv; } }
-      if (nv){ c.village=nv; c.job=null; return; }
+      { const ov=vById.get(owner[cellOf(c.x,c.y)]); if (ov && ov.alive && ov.kingdom.fav && (ov.kingdom.race||undefined)===c.race){ c.village=ov; c.job=null; c.nomad=0; return; } }
+      let nv=null, nd=(c.hunger>60?30:12)*S;   // com fome procura vila mais longe
+      const hk=c.homeK&&c.homeK.alive?c.homeK:null;   // prefere voltar para uma vila do reino de onde saiu
+      for (const pass of hk?[hk,null]:[null]){ for (const tv of villages){ if (pass && tv.kingdom!==pass) continue; const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<nd && tv.pop<tv.cap+6 && (tv.kingdom.race||undefined)===c.race){ nd=d; nv=tv; } } if (nv) break; }
+      if (nv){ c.village=nv; c.job=null; c.nomad=0; return; }
+      // com fome e longe de tudo: caminha até a vila do seu povo mais próxima, mesmo que longe
+      if (c.state==='indo' && c.task==='migrar') return;
+      if (c.hunger>60){ let fv=null, fd=1e9; for (const tv of villages){ if (tv.pop>=tv.cap+6 || (tv.kingdom.race||undefined)!==c.race) continue; const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<fd){ fd=d; fv=tv; } } if (fv){ goTo(c,(fv.cx+.5)*S,(fv.cy+.5)*S,'migrar'); return; } }
       c.nomad=(c.nomad||0)+0.4;
       if (c.nomad>5 && c.age>=16 && c.hunger<60 && canFound(c)){ foundVillage(c); return; }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
@@ -791,18 +800,20 @@ function attack(a,b){
     const fem=b.kind==='sheep'||b.kind==='chicken'||KINDS[b.kind].fem, KA=KINDS[a.kind];
     die(b, a.kind!=='human'?(fem?'devorada ':'devorado ')+(KA.fem?'pela ':'pelo ')+KA.label.toLowerCase()+' '+a.name:(fem?'caçada por ':'caçado por ')+a.name);
     a.kills++; a.state='comendo'; a.timer=1.4; a.meal=a.kind==='human'?((b.kind==='sheep'||b.kind==='cow')?65:40):(b.kind==='sheep'||b.kind==='cow')?100:85;
+    legendAte(a,b);
     return;
   }
   const KA=KINDS[a.kind];
   const dmg = KA.dmg ? KA.dmg : a.kind==='wolf'?16 : a.race==='orc'?(a.role==='soldado'?22:15) : a.role==='soldado'?(a.maxHp>100?24:17) : a.role==='policial'?14 : 10;
-  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(KGa&&KGa.fav?1.25:1)*(a.lw?1.35:1); b._hitBy=a.id;
+  const KGa=a.kind==='human'?kOf(a):null, tla=KGa?(KGa.tech||0):0, dmg2=(dmg+(KGa?(KGa.arms||0)*3:0))*(a.tr?a.tr.dmg:1)*[1,1,1.3,1.6,2][tla]*(KGa&&KGa.fav?1.25:1)*(a.lw?1.35:1)*(a.poison>0?0.6:1); b._hitBy=a.id;
   if (tla>=2 && (a.role==='soldado'||a.role==='policial') && dist(a,b)>8*U) shots.push({x1:a.x+a.facing*4,y1:a.y-8,x2:b.x,y2:b.y-6,t:time,k:tla});
   hurt(b, dmg2, a.kind!=='human'?'atacado '+(KA.fem?'pela ':'pelo ')+KA.label.toLowerCase()+' '+a.name:(a.role==='soldado'?'morto em batalha por ':'morto por ')+a.name);
+  if (a.kind==='serpent' && b.alive) b.poison=Math.max(b.poison||0,16);
   if (!b.alive){ a.kills++; winFight(a); if (a.kills>=5 && !hasT(a,'veterano')){ addTrait(a,'veterano'); if (a.kind==='human') logEvent('🎖️ '+a.name+' venceu 5 lutas e virou veterano!', '#e8c66a'); }
-    if (a.kind!=='human'){ a.state='comendo'; a.timer=1.6; a.meal=65; } else { a.state='vagando'; a.think=0.05; } }
+    if (a.kind!=='human'){ a.state='comendo'; a.timer=1.6; a.meal=65; legendAte(a,b); } else { a.state='vagando'; a.think=0.05; } }
   else if (b.kind==='human' && a.kind==='human'){ if (b.role==='soldado'){ b.state='combatendo'; b.target=a; } else if (b.state!=='fugindo'){ b.state='fugindo'; b.target=a; } }
   else if (b.kind==='human' && b.state!=='fugindo'){ b.state='lutando'; b.target=a; }
-  else if (b.kind!=='human'){ const KB=KINDS[b.kind]; if ((KB.dmg||b.kind==='wolf') && b.hp>b.maxHp*0.3){ if (!(b.state==='caçando'&&b.target===a)){ b.state='lutando'; b.target=a; } } else { b.state='fugindo'; b.target=a; } }
+  else if (b.kind!=='human' && b.state!=='digerindo'){ if (b.state==='hibernando'){ b.hibCd=60; b.hunger=Math.max(b.hunger,85); } const KB=KINDS[b.kind]; if ((KB.dmg||b.kind==='wolf') && b.hp>b.maxHp*0.3){ if (!(b.state==='caçando'&&b.target===a)){ b.state='lutando'; b.target=a; } } else { b.state='fugindo'; b.target=a; } }
 }
 const FAVOR={[MEADOW]:['wolf','fox','spider','cricket','rabbit'],[SAVANNA]:['cat','dog','sheep','cow','chicken','human'],[SWAMP]:['frog','treefrog','crab','guaiamu','snake']};
 function favored(c){ const i=cellOf(c.x,c.y); if (i<0) return false; const L=FAVOR[type[i]]; return !!(L && L.includes(c.kind)); }
@@ -840,6 +851,7 @@ function updateCreature(c,dt){
   if (c.carry && c.carry!=='loot' && c.village && c.village.alive && c.role!=='bandido'){ const v0=c.village; v0[c.carry]=(v0[c.carry]||0)+(c.carryN||1); oreArrived(v0,c.carry); c.carry=null; if (c.state==='indo'&&c.task==='deposit'){ c.state='vagando'; c.wanderSet=false; } }
   c.age+=dt/SEC_PER_YEAR; c.hunger=Math.min(100,c.hunger+K.hunger*dt*(c.tr?c.tr.hun:1)); c.cd-=dt; c.atk-=dt; c.anim+=dt; if (c.faceCd>0) c.faceCd-=dt; if (c.mana>0) c.mana-=dt;
   if (c.hunger>=100) hurt(c,6*dt,'fome');
+  if (c.poison>0){ c.poison-=dt; hurt(c,1.6*dt,'veneno da Serpente Gigante'); if (speed>0 && rnd()<dt*3) mfx.push({x:c.x+(rnd()-.5)*6,y:c.y-8-rnd()*4,vx:0,vy:-10,life:0.6,col:'#8cff5a',r:0.9}); }
   const i=cellOf(c.x,c.y);
   if (i>=0){ const t=type[i], hb=K.habitat;
     if (hb==='water'){ if (t>1) hurt(c,25*dt,'ficou fora da água'); }
@@ -848,10 +860,11 @@ function updateCreature(c,dt){
     if (!K.fly){ if (t===LAVA) hurt(c,90*dt,'lava'); if (fire[i]) hurt(c,45*dt,'fogo'); } }
   if (c.alive && c.age>=c.maxAge && !hasT(c,'imortal')) die(c,'velhice');
   if (!c.alive) return;
-  if (c.hp<c.maxHp && c.hunger<60) c.hp=Math.min(c.maxHp,c.hp+2*dt*(c.tr?c.tr.reg:1));
+  if (c.hp<c.maxHp && c.hunger<60 && !(c.poison>0)) c.hp=Math.min(c.maxHp,c.hp+2*dt*(c.tr?c.tr.reg:1));
   if (c.migCd>0) c.migCd-=dt; if (c.tripCd>0) c.tripCd-=dt;
   c.think-=dt; if (c.think<=0){ c.think=0.3+rnd()*0.25; think(c); }
   c.moving=false;
+  if (K.legend && legendUpdate(c,dt,K)) return;
   const t=c.target;
   switch(c.state){
     case 'vagando': case 'parado':
@@ -931,7 +944,7 @@ function updateCreature(c,dt){
       c.timer-=dt;
       if (!t||!t.alive){ c.state='vagando'; c.wanderSet=false; break; }
       if (dist(c,t)>2*S) moveToward(c,t.x,t.y,K.speed,dt);
-      else { t.hp=Math.min(t.maxHp,t.hp+22*dt*(hasT(c,'sabio')?1.5:1)); c.facing=t.x>c.x?1:-1; if (rnd()<dt*6) mfx.push({x:t.x+(rnd()-.5)*7,y:t.y-3-rnd()*8,vx:0,vy:-16,life:0.7,col:'#7aff8a',r:0.8}); }
+      else { t.poison=0; t.hp=Math.min(t.maxHp,t.hp+22*dt*(hasT(c,'sabio')?1.5:1)); c.facing=t.x>c.x?1:-1; if (rnd()<dt*6) mfx.push({x:t.x+(rnd()-.5)*7,y:t.y-3-rnd()*8,vx:0,vy:-16,life:0.7,col:'#7aff8a',r:0.8}); }
       if (c.timer<=0){ c.state='vagando'; c.wanderSet=false; c.think=0.05; }
       break;
     case 'flechando':
@@ -988,7 +1001,7 @@ function updateCreature(c,dt){
       const b=c.tb; if (!b||b.dead){ c.state='vagando'; c.think=0.05; break; }
       const bx=(b.x+0.5)*S, by=(b.y+1.05)*S;
       if (Math.hypot(c.x-bx,c.y-by)>8*U) moveToward(c,bx,by,K.speed,dt);
-      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1)*(b.v.capital?0.6:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
+      else if (c.atk<=0){ c.atk=0.9; b.hp-=(c.race==='orc'?26:c.maxHp>100?22:15)*((b.v.kingdom.tech||0)>=4&&b.v.level>=2?0.4:1)*(b.v.capital?0.6:1)*(b.v.kingdom.fav?0.75:1); if (c.race==='orc' && c.village && b.v.food>=1 && b.v.kingdom.race!=='orc'){ b.v.food-=1; c.village.food+=1; } spawn('spark',bx+(rnd()-.5)*8,by-6); spawn('trail',bx,by-4,{k:'dust',max:.5}); if (b.hp<=0) destroyBuilding(b,kOf(c)); }
       break; }
     case 'reproduzindo':
       if (!t||!canBreed(t)||!canBreed(c)){ c.state='vagando'; c.wanderSet=false; break; }
@@ -1048,8 +1061,9 @@ function spawnCreatureAt(kind,cx,cy,role,race,prof){
 function drawCreature(c,alpha){
   const K=KINDS[c.kind];
   if (c.kind==='fish'||K.school) return drawFish(c,alpha);
+  if (c.sub && c.alive) return drawSubmerged(c,alpha);
   const set=c.kind==='human'?humanSet(c):framesFor(c.kind,c.look);
-  const eating=((c.state==='comendo'||c.state==='hibernando')&&c.kind!=='human');
+  const eating=((c.state==='comendo'||c.state==='hibernando'||c.state==='digerindo')&&c.kind!=='human');
   const f=eating?set[2]:K.fly?set[c.moving?((c.anim*9)|0)&1:3]:c.moving?set[((c.anim*7)|0)&1]:(set[3]||set[2]);
   const sc=(0.55+0.45*Math.min(1,c.age/K.adult))*(K.size||1)*(c.race==='orc'?1.15:1)*(c.tr?c.tr.sz:1);
   const bob=c.moving?Math.abs(Math.sin(c.anim*14))*0.8*U*0.5:0;

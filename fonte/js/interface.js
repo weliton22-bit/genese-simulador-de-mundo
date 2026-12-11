@@ -105,7 +105,7 @@ function drawRoadsFarms(x0,y0,x1,y1){
 const eventsEl=document.getElementById('events');
 let events=[];
 let chron=[];
-const HIST_RE=/Desafio concluído|lendária|encontrou as ruínas|é o novo rei|é a nova rainha|novo Chefe Supremo|virou HERÓI|espera um sucessor|fundou o|fundaram a nova|declarou guerra|fizeram as pazes|conquistou|destruiu|destruída|saquearam|chegou ao fim|entrou na Era|Começou a Era|dragão chamado|dragão .* chegou|dragão .* acordou|foi derrotado|meteoro|MITHRIL|encontrou mithril|apareceu no mundo|lendário desbloqueado|virou cidade|virou uma fortaleza|terremoto|desembarcaram numa nova ilha|se uniram contra o dragão|primeir[oa] mag|primeiro xamã/;
+const HIST_RE=/Desafio concluído|se rendeu|lendária|encontrou as ruínas|é o novo rei|é a nova rainha|novo Chefe Supremo|virou HERÓI|espera um sucessor|fundou o|fundaram a nova|declarou guerra|fizeram as pazes|conquistou|destruiu|destruída|saquearam|chegou ao fim|entrou na Era|Começou a Era|dragão chamado|dragão .* chegou|dragão .* acordou|foi derrotado|meteoro|MITHRIL|encontrou mithril|apareceu no mundo|lendário desbloqueado|virou cidade|virou uma fortaleza|terremoto|desembarcaram numa nova ilha|se uniram contra o dragão|primeir[oa] mag|primeiro xamã/;
 function addHistory(txt,color){ chron.push({y:year,txt,color:color||'#fff'}); if (chron.length>600) chron.splice(0,chron.length-600); if (!hpanelEl.classList.contains('hidden')) renderHistory(); }
 function logEvent(txt,color){ if (HIST_RE.test(txt)) addHistory(txt,color); events.unshift({txt,color:color||'#fff',t:performance.now()}); while (events.length>(isTouchUI()?3:5)) events.pop(); renderEvents(); }
 function isTouchUI(){ return document.body.classList.contains('touchui'); }
@@ -428,7 +428,7 @@ document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>setSpeed(+b.
 // ===== dicas de primeiros passos (só na primeira vez) =====
 function tutSteps(){ const T=document.body.classList.contains('touchui');
   return [
-    '🖌️ Você é o criador. Abra a aba <b>Terreno</b> e '+(T?'arraste o dedo':'clique e arraste')+' para pintar terra, floresta ou mar.',
+    '🖌️ Você é o criador. Abra a aba ⛰️ <b>Terreno</b> e '+(T?'arraste o dedo':'clique e arraste')+' para pintar terra, floresta ou mar.',
     '🧑 Na aba <b>Pessoas</b>, solte umas 10 pessoas num lugar verde. Elas fundam uma vila, que vira reino com o tempo.',
     '👆 '+(T?'Feche as ferramentas (toque de novo na aba) e <b>toque</b>':'Use 🔍 Inspecionar e <b>clique</b>')+' num bicho ou numa pessoa para ver quem é. Use 🎵 para ligar a música e 🔊 para os efeitos.',
     '📖 O <b>livro</b> lá em cima guarda a história do mundo. Lá dentro ficam os <b>🏆 Desafios</b>, se você quiser metas. Bom jogo!'
@@ -444,7 +444,7 @@ document.getElementById('tNext').onclick=()=>{ if (tutI<tutSteps().length-1){ tu
 document.getElementById('tSkip').onclick=endTut;
 function startWorld(kind,sd,plain){
   LD.show(); building=true;
-  setTimeout(async()=>{ parts=[]; meteors=[]; cataQ=[]; rebirthQ=[]; tornados=[]; volcanos=[]; bombs=[]; swarms=[]; waves=[]; blizzards=[]; frozen=[]; ufos=[]; ufoShots=[]; holes=[]; chains=[]; arcs=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
+  setTimeout(async()=>{ parts=[]; meteors=[]; cataQ=[]; rebirthQ=[]; tornados=[]; volcanos=[]; bombs=[]; swarms=[]; waves=[]; blizzards=[]; frozen=[]; ufos=[]; ufoShots=[]; holes=[]; chains=[]; arcs=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); cenario=null; cenWarSet=false; await generateAsync(kind,sd,plain,LD.set); if (CEN[kind]) cenPopulate(kind); yearEl.textContent='Ano 1';
     closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); building=false; LD.hide(false,()=>showTut(false)); },30);
 }
 // ================== MENU INICIAL ==================
@@ -486,7 +486,7 @@ function serializeWorld(){
   return {frz:frozen.map(f=>[f.i,f.o,Math.round(f.left)]), app:'genese', v:SAVE_VER, tam:MAP_TAM, seed, year, ticks, era, eraLeft, eraMix, laws:{...LAWS},
     type:b64(type), height:b64(height), wet:b64(wet), ore:b64(ore), oreAmt:b64(oreAmt), oreGone,
     kingdoms:kingdoms.map(flat), villages:villages.map(flat), buildings:buildings.map(flat), creatures:creatures.map(flat), dragons:dragons.map(flat),
-    nextId, nextKid, nextVid, nextDragon, lastDragonYear, chron, ruins, ruinSites, nextSite, weapons, nextW, chal, unlocked:[...unlocked], cam:{x:camX,y:camY,z:zoom}, saved:Date.now()};
+    nextId, nextKid, nextVid, nextDragon, lastDragonYear, chron, ruins, ruinSites, nextSite, weapons, nextW, chal, cen:cenario, cenW:cenWarSet, unlocked:[...unlocked], cam:{x:camX,y:camY,z:zoom}, saved:Date.now()};
 }
 // guarda os jogos no IndexedDB do aparelho (sem o limite de 5 MB); se não houver, usa o localStorage
 const DB={ db:null,
@@ -579,7 +579,7 @@ function loadWorld(d){
   nextId=d.nextId; nextKid=d.nextKid; nextVid=d.nextVid; nextDragon=d.nextDragon||1; lastDragonYear=d.lastDragonYear;
   unlocked.clear(); for (const u of d.unlocked||[]) unlocked.add(u);
   chron=d.chron||[]; renderHistory();
-  weapons=d.weapons||[]; nextW=d.nextW||1; chal=d.chal||{done:{},st:{},f:{}}; chal.done=chal.done||{}; chal.st=chal.st||{}; chal.f=chal.f||{};
+  weapons=d.weapons||[]; nextW=d.nextW||1; cenario=CEN[d.cen]?d.cen:null; cenWarSet=!!d.cenW; chal=d.chal||{done:{},st:{},f:{}}; chal.done=chal.done||{}; chal.st=chal.st||{}; chal.f=chal.f||{};
   frozen=(Array.isArray(d.frz)?d.frz:[]).map(a=>({i:a[0],o:a[1],left:a[2]}));
   ruins=d.ruins||[]; ruinSites=d.ruinSites||[]; nextSite=d.nextSite||1; ruinAt=new Map(ruins.map(r=>[r.i,r])); setTimeout(()=>updateFavBar(true),0);
   Object.assign(LAWS,d.laws||{});
@@ -628,6 +628,18 @@ function buildWorldScreen(){
     grid.appendChild(b);
     drawPreview(c,K.id,wChoice.seed,wChoice.plain);
   }
+  // cenários prontos: os pagos mostram o cadeado; tocar num trancado abre a oferta da loja
+  const cg=document.getElementById('wCen'); cg.innerHTML='';
+  for (const id of CEN_IDS){ const C=CEN[id], can=cenCanStart(id), own=C.free||MM.owned(C.pack);
+    const b=document.createElement('button'); b.className='wopt'+(id===wChoice.kind?' on':'')+(can?'':' locked');
+    const c=document.createElement('canvas'); c.width=160; c.height=100; b.appendChild(c);
+    const t=document.createElement('b'); t.textContent=C.ico+' '+C.name; b.appendChild(t);
+    const d=document.createElement('span'); d.textContent=C.desc; b.appendChild(d);
+    if (!C.free){ const l=document.createElement('i'); l.className='wlock'+(own?'':can?' trial':''); l.textContent=own?'✔ Seu':can?'⏱ Liberado':'🔒 Pago'; b.appendChild(l); }
+    b.onclick=()=>{ if (!cenCanStart(id)){ MM.offer(C.pack,C.name,C.ico); return; } wChoice.kind=id; buildWorldScreen(); };
+    cg.appendChild(b); drawPreview(c,id,wChoice.seed,false);
+  }
+  document.getElementById('wNote').textContent=CEN[wChoice.kind]?'Este cenário já começa com povos, bichos e uma história para acompanhar.':'O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.';
   const sz=document.getElementById('wSize'); sz.innerHTML='';
   for (const k in MAP_SIZES){ const b=document.createElement('button'); b.textContent=MAP_SIZES[k][2]; b.className=k===wChoice.tam?'on':''; b.title=MAP_SIZES[k][0]+' × '+MAP_SIZES[k][1]+' quadrados'; b.onclick=()=>{ wChoice.tam=k; buildWorldScreen(); }; if (k==='gg' && !MM.owned('mapa_gigante')){ b.textContent='🔒 '+MAP_SIZES[k][2]; b.classList.add('premSize'); b.onclick=()=>MM.openShop(); } sz.appendChild(b); }
   const pb=document.getElementById('wPlainBox'); pb.style.display=wChoice.kind==='branco'?'':'none';
@@ -635,6 +647,7 @@ function buildWorldScreen(){
 }
 document.getElementById('wReroll').onclick=()=>{ wChoice.seed=(rnd()*1e9)|0; buildWorldScreen(); };
 document.getElementById('wGo').onclick=()=>{
+  if (CEN[wChoice.kind] && !cenCanStart(wChoice.kind)){ const C=CEN[wChoice.kind]; MM.offer(C.pack,C.name,C.ico); return; }
   if (wChoice.tam!==MAP_TAM){
     // outro tamanho: o jogo recarrega já no tamanho novo e cria o mundo escolhido
     LD.show();
@@ -961,10 +974,11 @@ let uiTimer=0;
 // ---------- conteúdo especial: aviso, cronômetro de 4 minutos e Loja Divina ----------
 function toolEmoji(t){ return t.spawn?(KINDS[t.spawn].emoji||'✨'):t.id==='dragon2'?'🐲':t.id==='volcano'?'🌋':t.id==='blackhole'?'🕳️':(t.ico||'✨'); }
 function offerTool(t){ MM.offer(t.id,t.name,toolEmoji(t)); }
-MM.onChange=()=>{ if (window.__uiReady) buildTools(); updateTrialChip(); };
+MM.onChange=()=>{ if (window.__uiReady) buildTools(); updateTrialChip(); if (menuOpen && !document.getElementById('mWorld').classList.contains('hidden')) buildWorldScreen(); };
 MM.onUnlocked=(id,name,trial)=>{
   SND.play('pop');
-  if (trial){ const t=TOOLS.find(x=>x.id===id); if (t){ tool=t; buildTools(); } showBanner('▶ '+name+' liberado!','Use à vontade por 4 minutos',true,3200); }
+  if (trial && /^cen_/.test(id)){ const k=CEN_IDS.find(c=>CEN[c].pack===id); if (k){ wChoice.kind=k; if (menuOpen) buildWorldScreen(); } showBanner('▶ '+name+' liberado!','Toque em Criar mundo nos próximos 4 minutos',true,3200); }
+  else if (trial){ const t=TOOLS.find(x=>x.id===id); if (t){ tool=t; buildTools(); } showBanner('▶ '+name+' liberado!','Use à vontade por 4 minutos',true,3200); }
   else { showBanner('🛒 Obrigado!',name+' é seu para sempre',true,3400); celebrateFx(); }
   updateTrialChip();
 };

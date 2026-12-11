@@ -7,6 +7,11 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// chave de envio ao Google Play: fica fora do git, na pasta chave-android/
+def chaveProps = new Properties()
+def chaveArq = rootProject.file('../chave-android/key.properties')
+if (chaveArq.exists()) { chaveArq.withInputStream { chaveProps.load(it) } }
+
 android {
     namespace = "com.genesestudio.simulador"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,8 +27,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (chaveArq.exists()) {
+                storeFile file(chaveProps['storeFile'])
+                storePassword chaveProps['storePassword']
+                keyAlias chaveProps['keyAlias']
+                keyPassword chaveProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (chaveArq.exists()) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

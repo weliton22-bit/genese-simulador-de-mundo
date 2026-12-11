@@ -4,4 +4,6 @@
     <string name="title_activity_main">Gênese</string>
     <string name="package_name">com.genesestudio.simulador</string>
     <string name="custom_url_scheme">com.genesestudio.simulador</string>
+    <!-- ID do aplicativo no AdMob (não é o ID do bloco de anúncios) -->
+    <string name="admob_app_id">ca-app-pub-4088582325433997~9159682323</string>
 </resources>

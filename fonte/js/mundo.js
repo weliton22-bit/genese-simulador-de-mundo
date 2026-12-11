@@ -100,6 +100,7 @@ const WORLD_KINDS = [
 ];
 function heightFor(kind,u,v,gx,gy){
   if (kind==='branco') return 0;
+  if (CEN[kind]) return CEN[kind].h(u,v,gx,gy);   // cenários prontos (cenarios.js)
   const dx=(u-.5)*2, dy=(v-.5)*2;
   if (kind==='arquipelago'){
     const n=(fbm(gx/19,gy/19,1)-0.5)*2.6+0.5, d2=dx*dx+dy*dy;
@@ -141,6 +142,7 @@ function genRow(kind,plain,y){
       if ((mo>0.55 && hash(x,y,8)<0.78) || hash(x,y,9)<0.05) t=FOREST;
     }
     if ((t===GRASS||t===SAND||t===FOREST) && h>=0.42 && h<0.475 && fbm(gx/16,gy/16,90)>0.6) t=MANGROVE;
+    if (CEN[kind] && CEN[kind].tile) t=CEN[kind].tile(t,h,x/W,y/H,gx,gy,x,y);
     type[i]=t;
   }
 }
@@ -162,14 +164,14 @@ async function generateAsync(kind,sd,plain,prog){
     if (performance.now()-t0>24){ prog(0.4+0.6*k/N); await ldYield(); t0=performance.now(); } }
   prog(1);
 }
-const PREV_COL={[DEEP]:[38,92,140],[SHALLOW]:[86,168,190],[SAND]:[226,206,150],[GRASS]:[128,178,86],[FOREST]:[60,112,52],[MOUNTAIN]:[146,134,120],[SNOW]:[240,244,250],[MANGROVE]:[96,96,60]};
+const PREV_COL={[DEEP]:[38,92,140],[SHALLOW]:[86,168,190],[SAND]:[226,206,150],[GRASS]:[128,178,86],[FOREST]:[60,112,52],[MOUNTAIN]:[146,134,120],[SNOW]:[240,244,250],[MANGROVE]:[96,96,60],[SWAMP]:[84,104,62],[LAVA]:[230,90,30],[ROCK]:[110,104,98],[BURNT]:[70,62,56]};
 function drawPreview(cnv,kind,sd,plain){
   const g=cnv.getContext('2d'), w=cnv.width, h=cnv.height, im=g.createImageData(w,h), old=seed; seed=sd;
   for (let py=0;py<h;py++) for (let px=0;px<w;px++){
     const u=(px+.5)/w, v=(py+.5)/h, gx=u*192, gy=v*120;
     let t, hh;
     if (kind==='branco'){ t=plain?GRASS:DEEP; hh=plain?0.56:0.22; }
-    else { hh=heightFor(kind,u,v,gx,gy); t=classify(hh,-1); if (t===GRASS && fbm(gx/24,gy/24,70)>0.55) t=FOREST; }
+    else { hh=heightFor(kind,u,v,gx,gy); t=classify(hh,-1); if (t===GRASS && fbm(gx/24,gy/24,70)>0.55) t=FOREST; if (CEN[kind] && CEN[kind].tile) t=CEN[kind].tile(t,hh,u,v,gx,gy,px,py); }
     const c=PREV_COL[t]||[0,0,0], m=t<=1?0.75+hh*0.9:0.82+hh*0.3, k=(py*w+px)*4;
     im.data[k]=Math.min(255,c[0]*m); im.data[k+1]=Math.min(255,c[1]*m); im.data[k+2]=Math.min(255,c[2]*m); im.data[k+3]=255;
   }
@@ -557,7 +559,7 @@ function coolLava(i){ setType(i,ROCK); const x=i%W, y=(i/W)|0; for(let k=0;k<3;k
 function tick(){
   ticks++;
   if (weapons.length) weaponsTick();
-  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); revoltsYear(); empireYear(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
+  if (ticks%TICKS_PER_YEAR===0){ year++; yearEl.textContent='Ano '+year; diplomacy(); revoltsYear(); surrenderYear(); cenYear(); empireYear(); dragonYear(); checkUnlocks(); eraYear(); biomeLife(); regrowOre(); rareMeteorYear(); ruinsYear(); updateEraBtn(); }
   eraTick();
   for (let k=burning.length-1;k>=0;k--){
     const i=burning[k];
