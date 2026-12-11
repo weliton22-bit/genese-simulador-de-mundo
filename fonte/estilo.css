@@ -12,6 +12,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-tap-highl
 button{font:inherit;color:var(--text);background:#2d313e;border:1px solid var(--line2);border-radius:7px;padding:5px 10px;cursor:pointer;transition:background .12s}
 button:hover{background:#3a3f50}
 button.on{border-color:var(--accent);background:#4a3d22;color:#ffe2a6}
+#musBtn.off{opacity:.45;filter:grayscale(1)}
 #year{display:flex;align-items:center;min-width:86px;justify-content:center;font-family:Georgia,serif}
 #info{display:none;align-items:center;color:#ffe2a6;min-width:240px}
 #info.show{display:flex}

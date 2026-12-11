@@ -73,7 +73,7 @@ const LINKS=`(function(){ const C=new Set(creatures), V=new Set(villages), K=new
       }catch(e){ row('Abre save antigo (versão 1)',false,e.message); }
       // toque no celular abre o bicho
       try{
-        const r=await w.eval(`(async function(){ document.body.classList.add('touchui'); document.body.classList.remove('toolsOpen'); select(null); const c=creatures.find(o=>o.alive&&o.kind==='sheep')||creatures.find(o=>o.alive&&o.kind!=='human'); if(!c) return {ok:false,why:'sem bicho'};
+        const r=await w.eval(`(async function(){ document.body.classList.add('touchui'); document.body.classList.remove('toolsOpen'); select(null); let c=creatures.find(o=>o.alive&&o.kind==='sheep')||creatures.find(o=>o.alive&&o.kind!=='human'); if(!c){ /* os bichos podem ter sumido no mundo: cria uma ovelha para o teste */ for(let k=0;k<200000&&!c;k++){ const x=5+((rnd()*(W-10))|0), y=5+((rnd()*(H-10))|0); if(isGrassy(type[y*W+x])){ spawnCreatureAt('sheep',x,y); c=creatures.find(o=>o.alive&&o.kind==='sheep'); } } } if(!c) return {ok:false,why:'sem bicho'};
           zoom=2; camX=c.x-vw/zoom/2; camY=c.y-vh/zoom/2; clampCam(); const cv=document.querySelector('canvas'), sx=(c.x-camX)*zoom+6, sy=(c.y-6-camY)*zoom+6;
           const ev=t=>new PointerEvent(t,{clientX:sx,clientY:sy,pointerId:5,pointerType:'touch',bubbles:true,cancelable:true,buttons:t==='pointerup'?0:1});
           cv.dispatchEvent(ev('pointerdown')); cv.dispatchEvent(ev('pointerup')); await new Promise(r=>setTimeout(r,80)); return {ok:!!selected && Math.hypot(selected.x-c.x,selected.y-c.y)<14, k:selected?selected.kind:''}; })()`);

@@ -27,6 +27,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-tap-highl
 button{font:inherit;color:var(--text);background:#2d313e;border:1px solid var(--line2);border-radius:7px;padding:5px 10px;cursor:pointer;transition:background .12s}
 button:hover{background:#3a3f50}
 button.on{border-color:var(--accent);background:#4a3d22;color:#ffe2a6}
+#musBtn.off{opacity:.45;filter:grayscale(1)}
 #year{display:flex;align-items:center;min-width:86px;justify-content:center;font-family:Georgia,serif}
 #info{display:none;align-items:center;color:#ffe2a6;min-width:240px}
 #info.show{display:flex}
@@ -284,7 +285,7 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 
 <div class="top">
   <div class="box title">GÊNESE <small>simulador de mundo</small></div>
-  <div class="box speed bookBox"><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="sndBtn" title="Ligar ou desligar o som">🔇</button></div>
+  <div class="box speed bookBox"><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="musBtn" title="Ligar ou desligar a música">🎵</button><button id="sndBtn" title="Ligar ou desligar os efeitos sonoros">🔇</button></div>
   <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️ Opções</button></div>
   <div class="box speed" id="speed">
     <button data-s="0" title="Pausar (Espaço)">⏸ Pausa</button>
@@ -353,6 +354,8 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 
 <script>
 // Gênese — mundo.js (parte 1 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
+// detalhe pelo zoom: no meio do caminho (mapa meio afastado) pula sombras, enfeites e partículas miúdas
+let lodMid=false;
 // cria um desenho em alta resolução (usado por todos os arquivos)
 function mk4(w,h,fx,fy,draw){ const c=document.createElement('canvas'); c.width=w*4; c.height=h*4; const g=c.getContext('2d'); g.scale(4,4); draw(g); return {c,w,h,fx,fy}; }
 "use strict";
@@ -989,8 +992,10 @@ function updateParts(dt){
     if (dead){ parts[k]=parts[parts.length-1]; parts.pop(); }
   }
 }
+const LOD_SKIP={dust:1,blood:1,heart:1,spark:1,splash:1};
 function drawParts(){
   for (const p of parts){
+    if (lodMid && LOD_SKIP[p.k]) continue;
     const a=1-p.life/p.max;
     switch(p.k){
       case 'smoke': ctx.globalAlpha=a*0.55; ctx.drawImage(FX.smoke,p.x-p.s,p.y-p.s,p.s*2,p.s*2); break;
@@ -1019,7 +1024,8 @@ const WOODEN=new Set(['tent','house','farm','hall','port','barracks','fire']);
 const SND=(()=>{
   let ac=null, master=null, noiseBuf=null, on=false, voices=0, rainNode=null, rainGain=null, rainUntil=0;
   const last={};
-  try{ on=localStorage.getItem('genese_som')==='1'; }catch(e){}
+  let mus=true; // música ligada por padrão (começa no primeiro toque, regra dos navegadores)
+  try{ on=localStorage.getItem('genese_som')==='1'; const m=localStorage.getItem('genese_musica'); if (m!==null) mus=m==='1'; }catch(e){}
   function init(){
     if (ac) return true;
     const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return false;
@@ -1033,6 +1039,64 @@ const SND=(()=>{
   function noise(t,dur,type,freq,peak,a,q){ const n=ac.createBufferSource(); n.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; if (q) f.Q.value=q; const g=ac.createGain(); env(g,t,a||0.005,peak,dur); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+(a||0.005)+dur+0.25); return f; }
   function tone(t,type,f0,f1,dur,peak,a,filt){ const o=ac.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if (f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=ac.createGain(); env(g,t,a||0.01,peak,dur); let node=o; if (filt){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filt; o.connect(f); node=f; } node.connect(g); g.connect(master); o.start(t); o.stop(t+(a||0.01)+dur+0.25); return o; }
   function vib(o,t,rate,depth,dur){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=rate; lg.gain.value=depth; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.5); }
+  // ===== MÚSICA: acordes lentos e filtrados, arpejo suave e melodia pentatônica (estilo clássico calmo) =====
+  const MUS_VOL=0.5, mf=m=>440*Math.pow(2,(m-69)/12);
+  // progressão em dó maior: C · Am · F · G · C · Em · F · G (cada acorde ~8 s)
+  const CHORDS=[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,59],[48,55,60,64],[40,47,52,55],[41,48,53,57],[43,50,55,62]];
+  const PENTA=[67,69,72,74,76,79,81,84]; // sol, lá, dó, ré, mi... (pentatônica de dó)
+  const STEP=0.5, PER_CHORD=16;
+  let mIn=null, mOut=null, mTimer=null, mNext=0, mStep=0, mNote=3;
+  function musInit(){
+    if (mIn) return;
+    mIn=ac.createGain(); mOut=ac.createGain(); mOut.gain.value=0.0001; mOut.connect(ac.destination);
+    const soft=ac.createBiquadFilter(); soft.type='lowpass'; soft.frequency.value=3200; mIn.connect(soft); soft.connect(mOut);
+    // eco suave, como numa sala de concerto
+    const dl=ac.createDelay(1.5), fb=ac.createGain(), lp=ac.createBiquadFilter(), wet=ac.createGain();
+    dl.delayTime.value=0.47; fb.gain.value=0.38; lp.type='lowpass'; lp.frequency.value=1800; wet.gain.value=0.45;
+    mIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(mOut);
+  }
+  function mNoteAt(t,midi,type,peak,a,hold,rel,cut){
+    const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=mf(midi);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+a); g.gain.setValueAtTime(peak,t+a+hold); g.gain.linearRampToValueAtTime(0,t+a+hold+rel);
+    let node=o; if (cut){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=cut; o.connect(f); node=f; }
+    node.connect(g); g.connect(mIn); o.start(t); o.stop(t+a+hold+rel+0.1);
+  }
+  function mPluck(t,midi,peak,dec){ // nota tipo harpa/piano: ataque rápido e som que vai sumindo
+    const o=ac.createOscillator(), o2=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o2.type='sine'; o.frequency.value=mf(midi); o2.frequency.value=mf(midi+12);
+    const g2=ac.createGain(); g2.gain.value=0.25; o2.connect(g2); g2.connect(g); o.connect(g);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+    g.connect(mIn); o.start(t); o2.start(t); o.stop(t+dec+0.05); o2.stop(t+dec+0.05);
+  }
+  function mSchedule(t){
+    const ci=Math.floor(mStep/PER_CHORD)%CHORDS.length, ch=CHORDS[ci], s=mStep%PER_CHORD, dur=STEP*PER_CHORD;
+    if (s===0){ // acorde longo (cordas suaves) e baixo
+      mNoteAt(t,ch[0]-12,'sine',0.10,1.2,dur-1.2,2.5);
+      for (let k=1;k<ch.length;k++) mNoteAt(t+k*0.06,ch[k],'triangle',0.032,2.6,dur-2.4,3,900);
+    }
+    // arpejo quebrado (padrão clássico), às vezes descansa
+    const pat=[0,2,1,3,2,1,3,2], n=ch[pat[s%8]]+12;
+    if (s%2===0 || Math.random()<0.55) mPluck(t,n,s%8===0?0.05:0.034,1.8);
+    // melodia calma na pentatônica: poucas notas, passo a passo
+    if (s%2===0 && Math.random()<(s===0?0.7:0.32)){
+      mNote=Math.max(0,Math.min(PENTA.length-1,mNote+[-2,-1,-1,1,1,2][(Math.random()*6)|0]));
+      mPluck(t+0.02,PENTA[mNote],0.06,2.8);
+    }
+    mStep++;
+  }
+  function musStart(){
+    if (!mus || !ac) return; musInit();
+    if (mTimer) return;
+    mOut.gain.cancelScheduledValues(ac.currentTime); mOut.gain.setValueAtTime(Math.max(0.0001,mOut.gain.value),ac.currentTime); mOut.gain.linearRampToValueAtTime(MUS_VOL,ac.currentTime+4);
+    mNext=Math.max(mNext,ac.currentTime+0.15);
+    mTimer=setInterval(()=>{ if (!ac||ac.state!=='running') return; if (mNext<ac.currentTime) mNext=ac.currentTime+0.05; while (mNext<ac.currentTime+1.2){ mSchedule(mNext); mNext+=STEP; } },250);
+  }
+  function musStop(){
+    if (!mOut) return; clearInterval(mTimer); mTimer=null;
+    mOut.gain.cancelScheduledValues(ac.currentTime); mOut.gain.setValueAtTime(mOut.gain.value,ac.currentTime); mOut.gain.linearRampToValueAtTime(0.0001,ac.currentTime+1.5);
+  }
+  // app em segundo plano: silencia tudo; ao voltar, retoma
+  document.addEventListener('visibilitychange',()=>{ if (!ac) return; if (document.hidden) ac.suspend(); else if (on||mus) ac.resume(); });
+
   const A={
     thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime; voice(2.2); noise(t,0.12,'highpass',1800,0.9,0.002); noise(t+0.03,1.9,'lowpass',260,1.1,0.05); noise(t+0.25,1.2,'lowpass',120,0.9,0.1); },
     boom(){ if (!ok('boom',0.3)) return; const t=ac.currentTime; voice(1.6); tone(t,'sine',90,30,1.0,0.9,0.005); noise(t,1.4,'lowpass',400,1,0.005); },
@@ -1042,31 +1106,23 @@ const SND=(()=>{
     rain(){ if (!on||!ac||ac.state!=='running') return; rainUntil=ac.currentTime+0.35;
       if (!rainNode){ rainNode=ac.createBufferSource(); rainNode.buffer=noiseBuf; rainNode.loop=true; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2600; f.Q.value=0.6; rainGain=ac.createGain(); rainGain.gain.value=0.0001; rainGain.gain.exponentialRampToValueAtTime(0.35,ac.currentTime+0.3); rainNode.connect(f); f.connect(rainGain); rainGain.connect(master); rainNode.start();
         const chk=setInterval(()=>{ if (!ac||ac.currentTime>rainUntil){ clearInterval(chk); if (rainGain){ rainGain.gain.setTargetAtTime(0.0001,ac.currentTime,0.25); const n=rainNode; setTimeout(()=>{ try{ n.stop(); }catch(e){} },1200); } rainNode=null; rainGain=null; } },200); } },
-    // ----- animais (tocam quando você toca no bicho) -----
-    cow(){ const t=ac.currentTime; voice(1.3); const o=tone(t,'sawtooth',140,105,1.2,0.45,0.15,700); vib(o,t,5,4,1.2); tone(t,'sawtooth',280,210,1.2,0.08,0.15,900); },
-    sheep(){ const t=ac.currentTime; voice(0.9); const o=tone(t,'sawtooth',330,290,0.8,0.3,0.05,1400); vib(o,t,11,18,0.8); },
-    frog(){ const t=ac.currentTime; voice(0.7); for (let k=0;k<3;k++){ const o=tone(t+k*0.15,'square',150,110,0.1,0.25,0.005,800); vib(o,t+k*0.15,40,30,0.1); } },
-    treefrog(){ const t=ac.currentTime; voice(0.5); for (let k=0;k<4;k++) tone(t+k*0.09,'square',900,700,0.05,0.15,0.003,2600); },
-    crab(){ const t=ac.currentTime; voice(0.5); for (let k=0;k<5;k++) noise(t+k*0.07+Math.random()*0.02,0.025,'highpass',3500,0.5,0.001); },
-    chicken(){ const t=ac.currentTime; voice(0.8); for (let k=0;k<3;k++) tone(t+k*0.13,'square',620+k*40,880,0.08,0.18,0.004,2000); tone(t+0.42,'square',700,1100,0.22,0.18,0.01,2200); },
-    dog(){ const t=ac.currentTime; voice(0.6); for (let k=0;k<2;k++){ tone(t+k*0.22,'sawtooth',380,170,0.13,0.4,0.004,1300); noise(t+k*0.22,0.08,'bandpass',900,0.3,0.002,1.5); } },
-    cat(){ const t=ac.currentTime; voice(0.8); const o=ac.createOscillator(); o.type='triangle'; o.frequency.setValueAtTime(480,t); o.frequency.linearRampToValueAtTime(820,t+0.25); o.frequency.linearRampToValueAtTime(540,t+0.65); const g=ac.createGain(); env(g,t,0.06,0.3,0.6); o.connect(g); g.connect(master); o.start(t); o.stop(t+0.8); },
-    cricket(){ const t=ac.currentTime; voice(0.6); for (let k=0;k<6;k++) tone(t+k*0.07,'sine',4600,4500,0.035,0.12,0.002); },
-    wolf(){ const t=ac.currentTime; voice(1.8); const o=ac.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(330,t); o.frequency.linearRampToValueAtTime(620,t+0.5); o.frequency.linearRampToValueAtTime(420,t+1.6); const g=ac.createGain(); env(g,t,0.25,0.3,1.4); vib(o,t,5,6,1.7); o.connect(g); g.connect(master); o.start(t); o.stop(t+1.8); },
-    rabbit(){ const t=ac.currentTime; voice(0.3); tone(t,'sine',900,1300,0.06,0.12,0.003); tone(t+0.1,'sine',950,1350,0.06,0.1,0.003); },
   };
   A.win=()=>{ if (!ok('win',1)) return; const t=ac.currentTime; voice(1.4); [523,659,784,1047].forEach((f,k)=>tone(t+k*0.11,'triangle',f,f,0.5,0.28,0.01)); };
-  A.guaiamu=A.crab; A.fox=A.dog;
   return {
     get on(){ return on; },
     toggle(){ if (!init()) return false; on=!on; if (on) ac.resume(); try{ localStorage.setItem('genese_som',on?'1':'0'); }catch(e){} if (on){ last.pop=0; setTimeout(()=>A.pop(),60); } return on; },
-    wake(){ if (on && init() && ac.state!=='running') ac.resume(); },
-    play(name){ if (!A[name]) return; if (['cow','sheep','frog','treefrog','crab','chicken','dog','cat','cricket','wolf','rabbit','guaiamu','fox'].includes(name)){ if (!ok('animal',0.4)) return; } A[name](); },
+    wake(){ if ((on||mus) && init()){ if (ac.state!=='running') ac.resume(); if (mus) musStart(); } },
+    get music(){ return mus; },
+    toggleMusic(){ if (!init()) return false; mus=!mus; try{ localStorage.setItem('genese_musica',mus?'1':'0'); }catch(e){} if (mus){ ac.resume(); musStart(); } else musStop(); return mus; },
+    play(name){ if (!A[name]) return; A[name](); },
     has(name){ return !!A[name]; },
   };
 })();
 function onScreen(px,py){ return px>camX-20 && px<camX+vw/zoom+20 && py>camY-20 && py<camY+vh/zoom+20; }
-function updateSndBtn(){ document.getElementById('sndBtn').textContent=SND.on?'🔊':'🔇'; document.getElementById('sndBtn').classList.toggle('on',SND.on); }
+function updateSndBtn(){
+  const b=document.getElementById('sndBtn'); b.textContent=SND.on?'🔊':'🔇'; b.classList.toggle('on',SND.on); b.title=SND.on?'Efeitos sonoros ligados (tocar para desligar)':'Efeitos sonoros desligados (tocar para ligar)';
+  const m=document.getElementById('musBtn'); if (m){ m.classList.toggle('on',SND.music); m.classList.toggle('off',!SND.music); m.title=SND.music?'Música ligada (tocar para desligar)':'Música desligada (tocar para ligar)'; }
+}
 function lightningAt(cx,cy){
   if (onScreen((cx+0.5)*S,(cy+0.5)*S)) SND.play('thunder');
   if (cx<0||cy<0||cx>=W||cy>=H) return;
@@ -1854,6 +1910,29 @@ function crowded(c,r,max){
   return false;
 }
 const WOLF_PREY=['sheep','chicken','rabbit','cow'];
+// caminho em linha reta livre (para viagens longas não ficarem presas na água)
+function lineOK(c,x,y){ const d=Math.hypot(x-c.x,y-c.y), n=Math.ceil(d/(S*0.5)); for (let k=1;k<=n;k++) if (!canWalk(c,c.x+(x-c.x)*k/n,c.y+(y-c.y)*k/n)) return false; return true; }
+// ---- bandos: ovelhas, galinhas e vacas andam juntas; lobos andam em matilha ----
+const HERD={sheep:1,chicken:1,cow:1,wolf:1};
+function herdMates(c,rad,fn){
+  const bx0=clamp(((c.x-rad)/BK)|0,0,BW-1), bx1=clamp(((c.x+rad)/BK)|0,0,BW-1), by0=clamp(((c.y-rad)/BK)|0,0,BH-1), by1=clamp(((c.y+rad)/BK)|0,0,BH-1);
+  for (let by=by0;by<=by1;by++) for (let bx=bx0;bx<=bx1;bx++) for (const o of buckets[by*BW+bx]){ if (o===c||!o.alive||o.kind!==c.kind||o.onBoat) continue; const dx=o.x-c.x, dy=o.y-c.y; if (dx*dx+dy*dy<rad*rad) fn(o); }
+}
+function herdCenter(c,rad){ let n=0,sx=0,sy=0; herdMates(c,rad,o=>{ n++; sx+=o.x; sy+=o.y; }); return n?{x:(sx+c.x)/(n+1),y:(sy+c.y)/(n+1),n}:null; }
+// um avista o perigo e o bando todo foge junto
+function alarm(c,pred){ if (!HERD[c.kind]) return; herdMates(c,5*S,o=>{ if (o.state!=='fugindo'&&o.state!=='lutando'&&o.state!=='caçando'){ o.state='fugindo'; o.target=pred; } }); }
+// o bando (ou a matilha) muda de lugar junto
+function migrate(c){
+  const wolf=c.kind==='wolf';
+  for (let k=0;k<10;k++){
+    const a=rnd()*Math.PI*2, r=((wolf?18:12)+rnd()*(wolf?16:10))*S, x=c.x+Math.cos(a)*r, y=c.y+Math.sin(a)*r, i=cellOf(x,y);
+    if (i<0 || !canWalk(c,x,y) || (!wolf && !isGrassy(type[i])) || !lineOK(c,x,y)) continue;
+    const cd=150+rnd()*150; c.migCd=cd; c.state='migrando'; c.tx=x; c.ty=y; c.timer=60;
+    herdMates(c,7*S,o=>{ o.migCd=cd; if (o.state==='vagando'||o.state==='parado'){ let ox=x+(o.x-c.x)*0.6, oy=y+(o.y-c.y)*0.6; if (!canWalk(o,ox,oy)){ ox=x; oy=y; } o.state='migrando'; o.tx=ox; o.ty=oy; o.timer=60; o.pause=0; } });
+    return true;
+  }
+  c.migCd=60; return false;
+}
 function preyOk(c,K){ const L=c.kind==='wolf'?WOLF_PREY:K.hunts; if (!L||K.food||K.legend) return true; return L.reduce((n,k)=>n+pop[k],0) >= pop[c.kind]*4; }
 function canBreed(c){ const K=KINDS[c.kind]; return c.alive && (c.kind==='human'||preyOk(c,K)) && c.role!=='bandido' && c.state!=='preso' && c.age>=K.adult && c.cd<=0 && c.hunger<45 && pop[c.kind]<K.cap && c.hp>c.maxHp*0.5 && (c.kind==='human' || !crowded(c,4*S,K.crowd||8)); }
 function goCell(c,i,state){ c.state=state; c.tx=(i%W+0.2+0.6*rnd())*S; c.ty=(((i/W)|0)+0.2+0.6*rnd())*S; c.cellT=i; }
@@ -1885,8 +1964,9 @@ function die(c,cause){
 }
 
 function thinkAnimal(c,K){
-  if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'))){ c.state='fugindo'; c.target=p; return; } }
+  if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'))){ c.state='fugindo'; c.target=p; alarm(c,p); return; } }
   if (c.state==='comendo') return;
+  if (c.state==='migrando' && c.hunger<50) return;
   if ((c.state==='caçando'||c.state==='lutando') && c.target && c.target.alive && dist(c,c.target)<16*S) return;
   if (K.ai==='dog' && dogThink(c,K)) return;
   if (c.hunger>45){
@@ -1916,8 +1996,9 @@ function think(c){
   if (!canWalk(c,c.x,c.y)){ const i=findCell(c,t=>okCell(c.kind,t),5); if(i>=0) goCell(c,i,'nadando'); return; }
   if (K.ai){ thinkAnimal(c,K); return; }
   if (c.kind==='sheep'){
-    const w=nearestOf(c,['wolf','bear'],5*S); if (w){ c.state='fugindo'; c.target=w; return; }
+    const w=nearestOf(c,['wolf','bear'],5*S); if (w){ c.state='fugindo'; c.target=w; alarm(c,w); return; }
     if (c.state==='comendo') return;
+    if (c.state==='migrando' && c.hunger<50) return;
     if (c.hunger>45){
       const here=cellOf(c.x,c.y);
       if (isGrassy(type[here])){ c.state='comendo'; c.timer=1.6; c.meal=55; return; }
@@ -1928,8 +2009,9 @@ function think(c){
     if (canBreed(c)){ const m=nearest(c,'sheep',6*S,o=>o.sex!==c.sex&&canBreed(o)); if (m){ c.state='reproduzindo'; c.target=m; return; } }
   } else if (K.prey){
     const pred = c.kind==='chicken' ? nearestOf(c,['wolf','fox','snake','dog'],4*S) : null;
-    if (pred){ c.state='fugindo'; c.target=pred; return; }
+    if (pred){ c.state='fugindo'; c.target=pred; alarm(c,pred); return; }
     if (c.state==='comendo') return;
+    if (c.state==='migrando' && c.hunger<50) return;
     if (c.hunger>45){
       const foodOk = c.kind==='chicken' ? (t=>isGrassy(t)) : (t=>okCell(c.kind,t));
       const here=cellOf(c.x,c.y);
@@ -1941,11 +2023,15 @@ function think(c){
     if (canBreed(c)){ const m=nearest(c,c.kind,6*S,o=>o.sex!==c.sex&&canBreed(o)); if (m){ c.state='reproduzindo'; c.target=m; return; } }
   } else if (c.kind==='wolf'){
     if (c.state==='comendo') return;
+    if (c.state==='migrando' && c.hunger<55) return;
     if (c.state==='caçando' && c.target && c.target.alive && dist(c,c.target)<16*S) return;
     if (c.hunger>40){
       let p=nearestOf(c,WOLF_PREY.filter(k=>pop[k]>=8),(c.hunger>60?30:12)*S);
       if (!p && c.hunger>70) p=nearest(c,'human',10*S);
-      if (p){ c.state='caçando'; c.target=p; return; }
+      if (p){ c.state='caçando'; c.target=p;
+        // a matilha caça junto
+        if (p.kind!=='human') herdMates(c,6*S,o=>{ if (o.hunger>30 && (o.state==='vagando'||o.state==='parado'||o.state==='migrando')){ o.state='caçando'; o.target=p; } });
+        return; }
     } else {
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
       if (canBreed(c)){ const m=nearest(c,'wolf',10*S,o=>o.sex!==c.sex&&canBreed(o)); if (m){ c.state='reproduzindo'; c.target=m; return; } }
@@ -1960,6 +2046,12 @@ function think(c){
     const w=nearest(c,'wolf',4*S,o=>o.state==='caçando'&&o.target===c);
     if (w){ c.state = ((c.hp<45&&!hasT(c,'corajoso'))||hasT(c,'covarde')) ? 'fugindo' : 'lutando'; c.target=w; return; }
     if (c.state==='fugindo' && c.target && c.target.alive && dist(c,c.target)<7*S) return;
+    // ---- ferido: volta para casa e descansa até sarar ----
+    if (v && c.state==='descansando'){ if (c.hp<c.maxHp*0.9 && c.hunger<80) return; c.state='vagando'; c.wanderSet=false; }
+    if (v && c.role!=='bandido' && c.hp<c.maxHp*0.4 && c.hunger<80 && c.state!=='combatendo' && !(c.state==='indo'&&c.task==='casa')){
+      const bs=v.buildings.filter(b=>b.type!=='farm'), b=bs.length?bs[(rnd()*bs.length)|0]:null;
+      goTo(c, b?(b.x+0.5)*S:(v.cx+0.5)*S, b?(b.y+1.15)*S:(v.cy+1)*S, 'casa'); return; }
+    if (v && c.state==='indo' && c.task==='casa' && c.hp<c.maxHp*0.9 && c.hunger<80) return;
     // ---- polícia ----
     if (c.role==='policial'){
       if (c.state==='combatendo' && c.target && c.target.alive && dist(c,c.target)<10*S) return;
@@ -1971,7 +2063,7 @@ function think(c){
       if (!(c.hunger>80 && !v)){
         if (c.state==='patrulhando' && rnd()<0.9) return;
         let tx,ty;
-        if (v){ const bs=v.buildings; if (bs.length && rnd()<0.7){ const b2=bs[(rnd()*bs.length)|0]; tx=(b2.x+0.5)*S+(rnd()-.5)*S*1.6; ty=(b2.y+1.2)*S+(rnd()-.5)*S; } else { const a=rnd()*7, r=rnd()*RADIUS_BY_LEVEL[v.level]*S; tx=(v.cx+.5)*S+Math.cos(a)*r; ty=(v.cy+.5)*S+Math.sin(a)*r; } }
+        if (v){ const bs=v.buildings; if (bs.length && rnd()<0.45){ const b2=bs[(rnd()*bs.length)|0]; tx=(b2.x+0.5)*S+(rnd()-.5)*S*1.6; ty=(b2.y+1.2)*S+(rnd()-.5)*S; } else { const a=rnd()*7, r=(rnd()<0.65?0.85+rnd()*0.3:rnd())*RADIUS_BY_LEVEL[v.level]*S; tx=(v.cx+.5)*S+Math.cos(a)*r; ty=(v.cy+.5)*S+Math.sin(a)*r; } }
         else { const a=rnd()*7, r=(2+rnd()*4)*S; tx=c.x+Math.cos(a)*r; ty=c.y+Math.sin(a)*r; }
         if (canWalk(c,tx,ty)){ c.state='patrulhando'; c.tx=tx; c.ty=ty; }
         return;
@@ -2052,6 +2144,7 @@ function think(c){
       }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
       if (canBreed(c) && roomOrFood(v)){ const m=nearest(c,'human',10*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v); if (m){ c.state='reproduzindo'; c.target=m; return; } }
+      if (planTrip(c,v)) return;
     } else {
       // ---- bandido sem nada para fazer: fica perto do esconderijo ----
       if (c.role==='bandido'){
@@ -2143,6 +2236,7 @@ function updateCreature(c,dt){
   if (c.alive && c.age>=c.maxAge && !hasT(c,'imortal')) die(c,'velhice');
   if (!c.alive) return;
   if (c.hp<c.maxHp && c.hunger<60) c.hp=Math.min(c.maxHp,c.hp+2*dt*(c.tr?c.tr.reg:1));
+  if (c.migCd>0) c.migCd-=dt; if (c.tripCd>0) c.tripCd-=dt;
   c.think-=dt; if (c.think<=0){ c.think=0.3+rnd()*0.25; think(c); }
   c.moving=false;
   const t=c.target;
@@ -2151,14 +2245,26 @@ function updateCreature(c,dt){
       if (c.pause>0){ c.pause-=dt; c.state='parado'; break; }
       c.state='vagando';
       if (!c.wanderSet){
+        if (HERD[c.kind] && !c.village && c.hunger<60 && (c.migCd||0)<=0 && rnd()<0.06 && migrate(c)) break;
+        let hc=HERD[c.kind] && !c.village ? herdCenter(c,(c.kind==='wolf'?10:8)*S) : null;
+        if (hc && Math.hypot(hc.x-c.x,hc.y-c.y)<(c.kind==='wolf'?4:3)*S) hc=null; // perto do bando: anda livre; longe: volta para o grupo
+        if (hc && hc.n>=(K.crowd||8)-2) hc=null; // bando cheio: os de fora se espalham e formam um bando novo (senão não nascem filhotes)
         for (let k=0;k<8;k++){
           const hv=c.village&&c.village.alive?c.village:null;
-          const a=rnd()*Math.PI*2, r=hv?(rnd()*RADIUS_BY_LEVEL[hv.level]*0.6+0.5)*S:(0.5+rnd())*K.wander*S, ox=hv?(hv.cx+0.5)*S:c.x, oy=hv?(hv.cy+0.5)*S:c.y, x=ox+Math.cos(a)*r, y=oy+Math.sin(a)*r;
+          const a=rnd()*Math.PI*2, r=hv?(rnd()*RADIUS_BY_LEVEL[hv.level]*0.6+0.5)*S:hc?(1+rnd()*1.5)*S:(0.5+rnd())*K.wander*S, ox=hv?(hv.cx+0.5)*S:hc?hc.x:c.x, oy=hv?(hv.cy+0.5)*S:hc?hc.y:c.y, x=ox+Math.cos(a)*r, y=oy+Math.sin(a)*r;
           if (canWalk(c,x,y)){ c.tx=x; c.ty=y; c.wanderSet=true; break; }
         }
         if (!c.wanderSet){ c.pause=1; break; }
       }
-      if (moveToward(c,c.tx,c.ty,K.speed*0.6,dt)){ c.wanderSet=false; c.pause=2+rnd()*2; } // espera 2-4 s antes de sortear outro destino
+      if (moveToward(c,c.tx,c.ty,K.speed*0.6,dt)){ c.wanderSet=false; c.pause=1+rnd()*1.5; } // espera 1-2,5 s antes de sortear outro destino
+      break;
+    case 'migrando':
+      c.timer-=dt;
+      if (moveToward(c,c.tx,c.ty,K.speed*0.75,dt) || c.timer<=0){ c.state='parado'; c.pause=1+rnd()*2; c.wanderSet=false; }
+      break;
+    case 'descansando':
+      c.timer-=dt; c.hp=Math.min(c.maxHp,c.hp+6*dt*(c.tr?c.tr.reg:1));
+      if (c.hp>=c.maxHp*0.9 || c.timer<=0){ c.state='vagando'; c.wanderSet=false; c.think=0.05; }
       break;
     case 'procurando comida': case 'nadando':
       if (moveToward(c,c.tx,c.ty,c.state==='nadando'?K.speed*0.7:K.speed,dt)){ c.think=0; if(c.state==='nadando') c.state='vagando'; }
@@ -2320,13 +2426,14 @@ function drawCreature(c,alpha){
   const f=eating?set[2]:c.moving?set[((c.anim*7)|0)&1]:(set[3]||set[2]);
   const sc=(0.55+0.45*Math.min(1,c.age/K.adult))*(K.size||1)*(c.race==='orc'?1.15:1)*(c.tr?c.tr.sz:1);
   const bob=c.moving?Math.abs(Math.sin(c.anim*14))*0.8*U*0.5:0;
-  ctx.globalAlpha=0.6*alpha;
-  const sw=f.w*0.75*sc;
-  ctx.drawImage(FX.shadow,c.x-sw/2,c.y-sw*0.18,sw,sw*0.36);
+  if (!lodMid){ ctx.globalAlpha=0.6*alpha;
+    const sw=f.w*0.75*sc;
+    ctx.drawImage(FX.shadow,c.x-sw/2,c.y-sw*0.18,sw,sw*0.36); }
   ctx.globalAlpha=alpha;
   ctx.save(); ctx.translate(c.x,c.y-bob); ctx.scale(c.facing*sc,sc);
   ctx.drawImage(f.c,-f.fx,-f.fy,f.w,f.h);
   ctx.restore();
+  if (lodMid) return;
   if (c.kind==='human' && alpha>0.5) drawGear(c,sc);
   if (c.role==='soldado' && alpha>0.5){ const KG=kOf(c); if (KG && KG.arms>=4){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.2*Math.sin(time*5+c.id); ctx.drawImage(FX.mithGlow,c.x+c.facing*4*sc-6,c.y-16*sc-6,12,12); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; } }
   if (hasT(c,'imortal') && alpha>0.5){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.25+0.15*Math.sin(time*3+c.id); ctx.drawImage(FX.magicGlow||FX.fireGlow,c.x-10*sc,c.y-22*sc,20*sc,20*sc); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }
@@ -2849,6 +2956,27 @@ function pickJob(v){
   if (!farms) return r<0.6?'madeira':'pedra';
   return r<0.4?'madeira':r<0.7?'pedra':'fazenda';
 }
+// ---- passeios e viagens: quem está à toa sai para conhecer o mundo ----
+function planTrip(c,v){
+  if ((c.tripCd||0)>0 || c.hunger>45 || c.age<8 || c.role || c.hp<c.maxHp*0.7) return false;
+  if (v.food<v.pop*2 || rnd()<0.5){ c.tripCd=6+rnd()*6; return false; }
+  const KG=v.kingdom, opts=[], adult=c.age>=14;
+  if (adult) for (const tv of villages){
+    if (tv===v || !tv.alive) continue;
+    if (tv.kingdom!==KG && (KG.wars.has(tv.kingdom.id) || (tv.kingdom.race||'')!==(KG.race||''))) continue;
+    const x=(tv.cx+0.5)*S+(rnd()-.5)*2*S, y=(tv.cy+1)*S, d=Math.hypot(x-c.x,y-c.y);
+    if (d>10*S && d<48*S && canWalk(c,x,y) && lineOK(c,x,y)) opts.push(['visita',x,y,3]);
+  }
+  if (adult && c.hp>c.maxHp*0.85) for (const r of ruins){
+    const x=(r.x+0.5)*S+(rnd()-.5)*2*S, y=(r.y+1.4)*S, d=Math.hypot(x-c.x,y-c.y);
+    if (d>8*S && d<40*S && canWalk(c,x,y) && lineOK(c,x,y)) opts.push(['ruina',x,y,2]);
+  }
+  for (let k=0;k<6;k++){ const a=rnd()*Math.PI*2, R=RADIUS_BY_LEVEL[v.level]*(0.9+rnd()*(adult?0.9:0.4))*S, x=(v.cx+.5)*S+Math.cos(a)*R, y=(v.cy+.5)*S+Math.sin(a)*R; if (canWalk(c,x,y) && lineOK(c,x,y)){ opts.push(['passeio',x,y,3]); break; } }
+  if (!opts.length){ c.tripCd=12; return false; }
+  let tot=0; for (const o of opts) tot+=o[3];
+  let r=rnd()*tot, pick=opts[0]; for (const o of opts){ r-=o[3]; if (r<=0){ pick=o; break; } }
+  c.tripKind=pick[0]; c.job=null; goTo(c,pick[1],pick[2],'passeio'); return true;
+}
 function goTo(c,x,y,task){ c.state='indo'; c.task=task; c.tx=x; c.ty=y; }
 function validTask(c){
   if (c.task==='esconder') return c.role==='bandido';
@@ -2866,6 +2994,8 @@ function validTask(c){
     case 'forja': return c.prof==='ferreiro';
     case 'curar': return c.prof==='curandeiro' && !!(c.target&&c.target.alive);
     case 'estudar': return c.prof==='mago';
+    case 'passeio': return c.hunger<75 && c.hp>c.maxHp*0.4;
+    case 'casa': return c.hp<c.maxHp*0.9;
   }
   if (c.task==='explorar') return (c.settler||0)>0;
   return false;
@@ -2884,6 +3014,8 @@ function arrive(c){
     case 'construir': if (v.plan) c.state='construindo'; break;
     case 'comer': if (v.food>=1){ v.food-=1; c.hunger=Math.max(0,c.hunger-60); } break;
     case 'estudar': c.state='parado'; c.pause=3+rnd()*3; break;
+    case 'passeio': c.state='parado'; c.pause=3+rnd()*4; c.tripCd=60+rnd()*80; break;
+    case 'casa': c.state='descansando'; c.timer=25; break;
     case 'deposit': if (c.carry){ v[c.carry]=(v[c.carry]||0)+(c.carryN||1); oreArrived(v,c.carry); c.carry=null; } break;
   }
 }
@@ -3194,7 +3326,7 @@ function updateCaravans(dt){
 function drawCaravans(){
   for (const cv of caravans){
     const x=cv.x, y=cv.y, f=cv.facing, col=cv.from.kingdom.color, bob=Math.abs(Math.sin(cv.anim*8))*0.6;
-    ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-13,y-2.5,26,5); ctx.globalAlpha=1;
+    if (!lodMid){ ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-13,y-2.5,26,5); ctx.globalAlpha=1; }
     // boi
     const ox=x+f*11;
     ctx.fillStyle='#7a5432'; ell(ctx,ox,y-5-bob,4.6,2.6); ell(ctx,ox+f*4.6,y-6.4-bob,1.9,1.6);
@@ -3810,7 +3942,7 @@ function flag(x,y,h,color,ph){
 function drawBuilding(b){
   const x=(b.x+0.5)*S, y=(b.y+0.92)*S, col=b.v.kingdom.color;
   if (b.type==='fire'){
-    ctx.globalAlpha=0.5; ctx.drawImage(FX.shadow,x-8,y-3,16,5); ctx.globalAlpha=1;
+    if (!lodMid){ ctx.globalAlpha=0.5; ctx.drawImage(FX.shadow,x-8,y-3,16,5); ctx.globalAlpha=1; }
     ctx.fillStyle='#5a3a22'; ctx.save(); ctx.translate(x,y-1.5); ctx.rotate(0.4); ctx.fillRect(-5,-1,10,2); ctx.rotate(-0.8); ctx.fillRect(-5,-1,10,2); ctx.restore();
     ctx.fillStyle='#8d8378'; for (let k=0;k<7;k++){ const a=k/7*Math.PI*2; ell(ctx,x+Math.cos(a)*5.5,y-1.5+Math.sin(a)*2.2,1.2,0.9); }
     ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.6+0.2*Math.sin(time*9+b.x); ctx.drawImage(FX.fireGlow,x-14,y-18,28,28); ctx.globalCompositeOperation='source-over';
@@ -3824,7 +3956,7 @@ function drawBuilding(b){
     if (!orc && (b.type==='house'||b.type==='stonehouse')){ if (tl>=4 && (b.type==='stonehouse'||b.i%3===0)) sp=BSPR.sky; else if (tl>=3) sp=BSPR.apart; else if (tl>=2) sp=BSPR.brick; }
     if ((sp===BSPR.brick && rnd()<0.025) ) spawn('smoke',x+4.6,y-sp.fy+1,{s:1.6*U});
     if (b.type==='factory' && rnd()<0.12) spawn('smoke',x+(rnd()<0.5?6.5:10.7),y-sp.fy+1,{s:2.6*U});
-    ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-sp.w*0.5+2,y-3,sp.w,6); ctx.globalAlpha=1;
+    if (!lodMid){ ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-sp.w*0.5+2,y-3,sp.w,6); ctx.globalAlpha=1; }
     ctx.drawImage(sp.c,x-sp.fx,y-sp.fy,sp.w,sp.h);
     if (b.type==='tower'){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.25*Math.sin(time*3+b.x); ctx.drawImage(orc?FX.greenGlow:FX.magicGlow,x-11,y-sp.fy-11,22,22); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; if (rnd()<0.04) mfx.push({x:x+(rnd()-.5)*8,y:y-sp.fy,vx:0,vy:-12,life:0.9,col:orc?'#9aff6a':'#c9a7ff',r:0.8}); }
     if (b.type==='forge'){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35+0.2*Math.sin(time*11+b.y); ctx.drawImage(FX.fireGlow,x-11,y-10,12,12); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; if (rnd()<0.05) spawn('smoke',x+5,y-17,{s:1.4*U}); }
@@ -4196,7 +4328,7 @@ function tutSteps(){ const T=document.body.classList.contains('touchui');
   return [
     '🖌️ Você é o criador. Abra a aba <b>Terreno</b> e '+(T?'arraste o dedo':'clique e arraste')+' para pintar terra, floresta ou mar.',
     '🧑 Na aba <b>Pessoas</b>, solte umas 10 pessoas num lugar verde. Elas fundam uma vila, que vira reino com o tempo.',
-    '👆 '+(T?'Feche as ferramentas (toque de novo na aba) e <b>toque</b>':'Use 🔍 Inspecionar e <b>clique</b>')+' num bicho ou numa pessoa para ver quem é. Com o som 🔊 ligado, os bichos fazem barulho!',
+    '👆 '+(T?'Feche as ferramentas (toque de novo na aba) e <b>toque</b>':'Use 🔍 Inspecionar e <b>clique</b>')+' num bicho ou numa pessoa para ver quem é. Use 🎵 para ligar a música e 🔊 para os efeitos.',
     '📖 O <b>livro</b> lá em cima guarda a história do mundo. Lá dentro ficam os <b>🏆 Desafios</b>, se você quiser metas. Bom jogo!'
   ]; }
 let tutI=0;
@@ -4497,7 +4629,6 @@ function select(c){
   selected=c||null; follow=false; if (c) selectVillage(null);
   document.getElementById('pFollow').textContent='🎥 Seguir com a câmera';
   panelEl.classList.toggle('hidden',!selected); setFavBtn();
-  if (selected && selected.kind!=='human') SND.play(selected.kind);
   if (selected){ const ic=selected.kind==='dragon'?dragonIcon(selected.look):creatureIcon(selected.kind,selected.look,selected.role,selected.race,selected.prof), pc=document.getElementById('pIcon').getContext('2d'); pc.clearRect(0,0,92,92); pc.drawImage(ic,0,0,92,92); updatePanel(); }
 }
 document.getElementById('pClose').onclick=()=>select(null);
@@ -4577,6 +4708,10 @@ document.getElementById('pAddTrait').onchange=e=>{ const t=e.target.value; if (t
 function stateText(c){
   if (!c.alive) return '💀 Morreu: '+c.cause;
   if (c.state==='nadando' && KINDS[c.kind].habitat) return 'Voltando para o seu lugar';
+  if (c.state==='indo' && c.task==='passeio') return ({visita:'Viajando para visitar outra vila 🧳',ruina:'Indo explorar ruínas distantes 🧭',passeio:'Passeando pelos arredores 🚶'})[c.tripKind]||'Passeando 🚶';
+  if (c.state==='indo' && c.task==='casa') return 'Ferido, voltando para casa 🩹';
+  if (c.state==='descansando') return 'Descansando em casa para sarar 🏠';
+  if (c.state==='migrando') return c.kind==='wolf'?'Percorrendo o território com a matilha 🐺':'Mudando de pasto com o bando';
   if (c.state==='indo') return {esconder:'Fugindo para o esconderijo',pesca:'Indo pescar',frutas:'Indo colher frutas',madeira:'Indo cortar madeira',pedra:'Indo buscar pedra',minerio:'Indo minerar',fazenda:'Indo para a plantação',construir:'Indo construir',comer:'Indo comer na vila',forja:'Indo para a forja',curar:'Indo cuidar de um ferido',estudar:'Indo estudar na torre',deposit:'Levando recursos para a vila'}[c.task]||'Andando';
   return STATE_TXT[c.state]||c.state;
 }
@@ -4658,6 +4793,7 @@ function updateCard(){
 }
 const hpanelEl=document.getElementById('hpanel');
 document.getElementById('sndBtn').onclick=()=>{ SND.toggle(); updateSndBtn(); };
+document.getElementById('musBtn').onclick=()=>{ SND.toggleMusic(); updateSndBtn(); };
 addEventListener('pointerdown',()=>SND.wake(),{capture:true});
 updateSndBtn();
 function renderHistory(){
@@ -4716,6 +4852,7 @@ function drawMenuClouds(dt){
   ctx.globalAlpha=1;
 }
 function render(dt){
+  lodMid=zoom<0.6;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#14325a'; ctx.fillRect(0,0,vw,vh);
   const sx=shake?(rnd()-.5)*shake:0, sy=shake?(rnd()-.5)*shake:0;

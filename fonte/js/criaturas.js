@@ -458,6 +458,29 @@ function crowded(c,r,max){
   return false;
 }
 const WOLF_PREY=['sheep','chicken','rabbit','cow'];
+// caminho em linha reta livre (para viagens longas não ficarem presas na água)
+function lineOK(c,x,y){ const d=Math.hypot(x-c.x,y-c.y), n=Math.ceil(d/(S*0.5)); for (let k=1;k<=n;k++) if (!canWalk(c,c.x+(x-c.x)*k/n,c.y+(y-c.y)*k/n)) return false; return true; }
+// ---- bandos: ovelhas, galinhas e vacas andam juntas; lobos andam em matilha ----
+const HERD={sheep:1,chicken:1,cow:1,wolf:1};
+function herdMates(c,rad,fn){
+  const bx0=clamp(((c.x-rad)/BK)|0,0,BW-1), bx1=clamp(((c.x+rad)/BK)|0,0,BW-1), by0=clamp(((c.y-rad)/BK)|0,0,BH-1), by1=clamp(((c.y+rad)/BK)|0,0,BH-1);
+  for (let by=by0;by<=by1;by++) for (let bx=bx0;bx<=bx1;bx++) for (const o of buckets[by*BW+bx]){ if (o===c||!o.alive||o.kind!==c.kind||o.onBoat) continue; const dx=o.x-c.x, dy=o.y-c.y; if (dx*dx+dy*dy<rad*rad) fn(o); }
+}
+function herdCenter(c,rad){ let n=0,sx=0,sy=0; herdMates(c,rad,o=>{ n++; sx+=o.x; sy+=o.y; }); return n?{x:(sx+c.x)/(n+1),y:(sy+c.y)/(n+1),n}:null; }
+// um avista o perigo e o bando todo foge junto
+function alarm(c,pred){ if (!HERD[c.kind]) return; herdMates(c,5*S,o=>{ if (o.state!=='fugindo'&&o.state!=='lutando'&&o.state!=='caçando'){ o.state='fugindo'; o.target=pred; } }); }
+// o bando (ou a matilha) muda de lugar junto
+function migrate(c){
+  const wolf=c.kind==='wolf';
+  for (let k=0;k<10;k++){
+    const a=rnd()*Math.PI*2, r=((wolf?18:12)+rnd()*(wolf?16:10))*S, x=c.x+Math.cos(a)*r, y=c.y+Math.sin(a)*r, i=cellOf(x,y);
+    if (i<0 || !canWalk(c,x,y) || (!wolf && !isGrassy(type[i])) || !lineOK(c,x,y)) continue;
+    const cd=150+rnd()*150; c.migCd=cd; c.state='migrando'; c.tx=x; c.ty=y; c.timer=60;
+    herdMates(c,7*S,o=>{ o.migCd=cd; if (o.state==='vagando'||o.state==='parado'){ let ox=x+(o.x-c.x)*0.6, oy=y+(o.y-c.y)*0.6; if (!canWalk(o,ox,oy)){ ox=x; oy=y; } o.state='migrando'; o.tx=ox; o.ty=oy; o.timer=60; o.pause=0; } });
+    return true;
+  }
+  c.migCd=60; return false;
+}
 function preyOk(c,K){ const L=c.kind==='wolf'?WOLF_PREY:K.hunts; if (!L||K.food||K.legend) return true; return L.reduce((n,k)=>n+pop[k],0) >= pop[c.kind]*4; }
 function canBreed(c){ const K=KINDS[c.kind]; return c.alive && (c.kind==='human'||preyOk(c,K)) && c.role!=='bandido' && c.state!=='preso' && c.age>=K.adult && c.cd<=0 && c.hunger<45 && pop[c.kind]<K.cap && c.hp>c.maxHp*0.5 && (c.kind==='human' || !crowded(c,4*S,K.crowd||8)); }
 function goCell(c,i,state){ c.state=state; c.tx=(i%W+0.2+0.6*rnd())*S; c.ty=(((i/W)|0)+0.2+0.6*rnd())*S; c.cellT=i; }
@@ -489,8 +512,9 @@ function die(c,cause){
 }
 
 function thinkAnimal(c,K){
-  if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'))){ c.state='fugindo'; c.target=p; return; } }
+  if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'))){ c.state='fugindo'; c.target=p; alarm(c,p); return; } }
   if (c.state==='comendo') return;
+  if (c.state==='migrando' && c.hunger<50) return;
   if ((c.state==='caçando'||c.state==='lutando') && c.target && c.target.alive && dist(c,c.target)<16*S) return;
   if (K.ai==='dog' && dogThink(c,K)) return;
   if (c.hunger>45){
@@ -520,8 +544,9 @@ function think(c){
   if (!canWalk(c,c.x,c.y)){ const i=findCell(c,t=>okCell(c.kind,t),5); if(i>=0) goCell(c,i,'nadando'); return; }
   if (K.ai){ thinkAnimal(c,K); return; }
   if (c.kind==='sheep'){
-    const w=nearestOf(c,['wolf','bear'],5*S); if (w){ c.state='fugindo'; c.target=w; return; }
+    const w=nearestOf(c,['wolf','bear'],5*S); if (w){ c.state='fugindo'; c.target=w; alarm(c,w); return; }
     if (c.state==='comendo') return;
+    if (c.state==='migrando' && c.hunger<50) return;
     if (c.hunger>45){
       const here=cellOf(c.x,c.y);
       if (isGrassy(type[here])){ c.state='comendo'; c.timer=1.6; c.meal=55; return; }
@@ -532,8 +557,9 @@ function think(c){
     if (canBreed(c)){ const m=nearest(c,'sheep',6*S,o=>o.sex!==c.sex&&canBreed(o)); if (m){ c.state='reproduzindo'; c.target=m; return; } }
   } else if (K.prey){
     const pred = c.kind==='chicken' ? nearestOf(c,['wolf','fox','snake','dog'],4*S) : null;
-    if (pred){ c.state='fugindo'; c.target=pred; return; }
+    if (pred){ c.state='fugindo'; c.target=pred; alarm(c,pred); return; }
     if (c.state==='comendo') return;
+    if (c.state==='migrando' && c.hunger<50) return;
     if (c.hunger>45){
       const foodOk = c.kind==='chicken' ? (t=>isGrassy(t)) : (t=>okCell(c.kind,t));
       const here=cellOf(c.x,c.y);
@@ -545,11 +571,15 @@ function think(c){
     if (canBreed(c)){ const m=nearest(c,c.kind,6*S,o=>o.sex!==c.sex&&canBreed(o)); if (m){ c.state='reproduzindo'; c.target=m; return; } }
   } else if (c.kind==='wolf'){
     if (c.state==='comendo') return;
+    if (c.state==='migrando' && c.hunger<55) return;
     if (c.state==='caçando' && c.target && c.target.alive && dist(c,c.target)<16*S) return;
     if (c.hunger>40){
       let p=nearestOf(c,WOLF_PREY.filter(k=>pop[k]>=8),(c.hunger>60?30:12)*S);
       if (!p && c.hunger>70) p=nearest(c,'human',10*S);
-      if (p){ c.state='caçando'; c.target=p; return; }
+      if (p){ c.state='caçando'; c.target=p;
+        // a matilha caça junto
+        if (p.kind!=='human') herdMates(c,6*S,o=>{ if (o.hunger>30 && (o.state==='vagando'||o.state==='parado'||o.state==='migrando')){ o.state='caçando'; o.target=p; } });
+        return; }
     } else {
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
       if (canBreed(c)){ const m=nearest(c,'wolf',10*S,o=>o.sex!==c.sex&&canBreed(o)); if (m){ c.state='reproduzindo'; c.target=m; return; } }
@@ -564,6 +594,12 @@ function think(c){
     const w=nearest(c,'wolf',4*S,o=>o.state==='caçando'&&o.target===c);
     if (w){ c.state = ((c.hp<45&&!hasT(c,'corajoso'))||hasT(c,'covarde')) ? 'fugindo' : 'lutando'; c.target=w; return; }
     if (c.state==='fugindo' && c.target && c.target.alive && dist(c,c.target)<7*S) return;
+    // ---- ferido: volta para casa e descansa até sarar ----
+    if (v && c.state==='descansando'){ if (c.hp<c.maxHp*0.9 && c.hunger<80) return; c.state='vagando'; c.wanderSet=false; }
+    if (v && c.role!=='bandido' && c.hp<c.maxHp*0.4 && c.hunger<80 && c.state!=='combatendo' && !(c.state==='indo'&&c.task==='casa')){
+      const bs=v.buildings.filter(b=>b.type!=='farm'), b=bs.length?bs[(rnd()*bs.length)|0]:null;
+      goTo(c, b?(b.x+0.5)*S:(v.cx+0.5)*S, b?(b.y+1.15)*S:(v.cy+1)*S, 'casa'); return; }
+    if (v && c.state==='indo' && c.task==='casa' && c.hp<c.maxHp*0.9 && c.hunger<80) return;
     // ---- polícia ----
     if (c.role==='policial'){
       if (c.state==='combatendo' && c.target && c.target.alive && dist(c,c.target)<10*S) return;
@@ -575,7 +611,7 @@ function think(c){
       if (!(c.hunger>80 && !v)){
         if (c.state==='patrulhando' && rnd()<0.9) return;
         let tx,ty;
-        if (v){ const bs=v.buildings; if (bs.length && rnd()<0.7){ const b2=bs[(rnd()*bs.length)|0]; tx=(b2.x+0.5)*S+(rnd()-.5)*S*1.6; ty=(b2.y+1.2)*S+(rnd()-.5)*S; } else { const a=rnd()*7, r=rnd()*RADIUS_BY_LEVEL[v.level]*S; tx=(v.cx+.5)*S+Math.cos(a)*r; ty=(v.cy+.5)*S+Math.sin(a)*r; } }
+        if (v){ const bs=v.buildings; if (bs.length && rnd()<0.45){ const b2=bs[(rnd()*bs.length)|0]; tx=(b2.x+0.5)*S+(rnd()-.5)*S*1.6; ty=(b2.y+1.2)*S+(rnd()-.5)*S; } else { const a=rnd()*7, r=(rnd()<0.65?0.85+rnd()*0.3:rnd())*RADIUS_BY_LEVEL[v.level]*S; tx=(v.cx+.5)*S+Math.cos(a)*r; ty=(v.cy+.5)*S+Math.sin(a)*r; } }
         else { const a=rnd()*7, r=(2+rnd()*4)*S; tx=c.x+Math.cos(a)*r; ty=c.y+Math.sin(a)*r; }
         if (canWalk(c,tx,ty)){ c.state='patrulhando'; c.tx=tx; c.ty=ty; }
         return;
@@ -656,6 +692,7 @@ function think(c){
       }
       if (c.state==='reproduzindo' && c.target && canBreed(c.target) && canBreed(c)) return;
       if (canBreed(c) && roomOrFood(v)){ const m=nearest(c,'human',10*S,o=>o.sex!==c.sex&&canBreed(o)&&o.village===v); if (m){ c.state='reproduzindo'; c.target=m; return; } }
+      if (planTrip(c,v)) return;
     } else {
       // ---- bandido sem nada para fazer: fica perto do esconderijo ----
       if (c.role==='bandido'){
@@ -747,6 +784,7 @@ function updateCreature(c,dt){
   if (c.alive && c.age>=c.maxAge && !hasT(c,'imortal')) die(c,'velhice');
   if (!c.alive) return;
   if (c.hp<c.maxHp && c.hunger<60) c.hp=Math.min(c.maxHp,c.hp+2*dt*(c.tr?c.tr.reg:1));
+  if (c.migCd>0) c.migCd-=dt; if (c.tripCd>0) c.tripCd-=dt;
   c.think-=dt; if (c.think<=0){ c.think=0.3+rnd()*0.25; think(c); }
   c.moving=false;
   const t=c.target;
@@ -755,14 +793,26 @@ function updateCreature(c,dt){
       if (c.pause>0){ c.pause-=dt; c.state='parado'; break; }
       c.state='vagando';
       if (!c.wanderSet){
+        if (HERD[c.kind] && !c.village && c.hunger<60 && (c.migCd||0)<=0 && rnd()<0.06 && migrate(c)) break;
+        let hc=HERD[c.kind] && !c.village ? herdCenter(c,(c.kind==='wolf'?10:8)*S) : null;
+        if (hc && Math.hypot(hc.x-c.x,hc.y-c.y)<(c.kind==='wolf'?4:3)*S) hc=null; // perto do bando: anda livre; longe: volta para o grupo
+        if (hc && hc.n>=(K.crowd||8)-2) hc=null; // bando cheio: os de fora se espalham e formam um bando novo (senão não nascem filhotes)
         for (let k=0;k<8;k++){
           const hv=c.village&&c.village.alive?c.village:null;
-          const a=rnd()*Math.PI*2, r=hv?(rnd()*RADIUS_BY_LEVEL[hv.level]*0.6+0.5)*S:(0.5+rnd())*K.wander*S, ox=hv?(hv.cx+0.5)*S:c.x, oy=hv?(hv.cy+0.5)*S:c.y, x=ox+Math.cos(a)*r, y=oy+Math.sin(a)*r;
+          const a=rnd()*Math.PI*2, r=hv?(rnd()*RADIUS_BY_LEVEL[hv.level]*0.6+0.5)*S:hc?(1+rnd()*1.5)*S:(0.5+rnd())*K.wander*S, ox=hv?(hv.cx+0.5)*S:hc?hc.x:c.x, oy=hv?(hv.cy+0.5)*S:hc?hc.y:c.y, x=ox+Math.cos(a)*r, y=oy+Math.sin(a)*r;
           if (canWalk(c,x,y)){ c.tx=x; c.ty=y; c.wanderSet=true; break; }
         }
         if (!c.wanderSet){ c.pause=1; break; }
       }
-      if (moveToward(c,c.tx,c.ty,K.speed*0.6,dt)){ c.wanderSet=false; c.pause=2+rnd()*2; } // espera 2-4 s antes de sortear outro destino
+      if (moveToward(c,c.tx,c.ty,K.speed*0.6,dt)){ c.wanderSet=false; c.pause=1+rnd()*1.5; } // espera 1-2,5 s antes de sortear outro destino
+      break;
+    case 'migrando':
+      c.timer-=dt;
+      if (moveToward(c,c.tx,c.ty,K.speed*0.75,dt) || c.timer<=0){ c.state='parado'; c.pause=1+rnd()*2; c.wanderSet=false; }
+      break;
+    case 'descansando':
+      c.timer-=dt; c.hp=Math.min(c.maxHp,c.hp+6*dt*(c.tr?c.tr.reg:1));
+      if (c.hp>=c.maxHp*0.9 || c.timer<=0){ c.state='vagando'; c.wanderSet=false; c.think=0.05; }
       break;
     case 'procurando comida': case 'nadando':
       if (moveToward(c,c.tx,c.ty,c.state==='nadando'?K.speed*0.7:K.speed,dt)){ c.think=0; if(c.state==='nadando') c.state='vagando'; }
@@ -924,13 +974,14 @@ function drawCreature(c,alpha){
   const f=eating?set[2]:c.moving?set[((c.anim*7)|0)&1]:(set[3]||set[2]);
   const sc=(0.55+0.45*Math.min(1,c.age/K.adult))*(K.size||1)*(c.race==='orc'?1.15:1)*(c.tr?c.tr.sz:1);
   const bob=c.moving?Math.abs(Math.sin(c.anim*14))*0.8*U*0.5:0;
-  ctx.globalAlpha=0.6*alpha;
-  const sw=f.w*0.75*sc;
-  ctx.drawImage(FX.shadow,c.x-sw/2,c.y-sw*0.18,sw,sw*0.36);
+  if (!lodMid){ ctx.globalAlpha=0.6*alpha;
+    const sw=f.w*0.75*sc;
+    ctx.drawImage(FX.shadow,c.x-sw/2,c.y-sw*0.18,sw,sw*0.36); }
   ctx.globalAlpha=alpha;
   ctx.save(); ctx.translate(c.x,c.y-bob); ctx.scale(c.facing*sc,sc);
   ctx.drawImage(f.c,-f.fx,-f.fy,f.w,f.h);
   ctx.restore();
+  if (lodMid) return;
   if (c.kind==='human' && alpha>0.5) drawGear(c,sc);
   if (c.role==='soldado' && alpha>0.5){ const KG=kOf(c); if (KG && KG.arms>=4){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.2*Math.sin(time*5+c.id); ctx.drawImage(FX.mithGlow,c.x+c.facing*4*sc-6,c.y-16*sc-6,12,12); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; } }
   if (hasT(c,'imortal') && alpha>0.5){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.25+0.15*Math.sin(time*3+c.id); ctx.drawImage(FX.magicGlow||FX.fireGlow,c.x-10*sc,c.y-22*sc,20*sc,20*sc); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }

@@ -9,7 +9,7 @@ function flag(x,y,h,color,ph){
 function drawBuilding(b){
   const x=(b.x+0.5)*S, y=(b.y+0.92)*S, col=b.v.kingdom.color;
   if (b.type==='fire'){
-    ctx.globalAlpha=0.5; ctx.drawImage(FX.shadow,x-8,y-3,16,5); ctx.globalAlpha=1;
+    if (!lodMid){ ctx.globalAlpha=0.5; ctx.drawImage(FX.shadow,x-8,y-3,16,5); ctx.globalAlpha=1; }
     ctx.fillStyle='#5a3a22'; ctx.save(); ctx.translate(x,y-1.5); ctx.rotate(0.4); ctx.fillRect(-5,-1,10,2); ctx.rotate(-0.8); ctx.fillRect(-5,-1,10,2); ctx.restore();
     ctx.fillStyle='#8d8378'; for (let k=0;k<7;k++){ const a=k/7*Math.PI*2; ell(ctx,x+Math.cos(a)*5.5,y-1.5+Math.sin(a)*2.2,1.2,0.9); }
     ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.6+0.2*Math.sin(time*9+b.x); ctx.drawImage(FX.fireGlow,x-14,y-18,28,28); ctx.globalCompositeOperation='source-over';
@@ -23,7 +23,7 @@ function drawBuilding(b){
     if (!orc && (b.type==='house'||b.type==='stonehouse')){ if (tl>=4 && (b.type==='stonehouse'||b.i%3===0)) sp=BSPR.sky; else if (tl>=3) sp=BSPR.apart; else if (tl>=2) sp=BSPR.brick; }
     if ((sp===BSPR.brick && rnd()<0.025) ) spawn('smoke',x+4.6,y-sp.fy+1,{s:1.6*U});
     if (b.type==='factory' && rnd()<0.12) spawn('smoke',x+(rnd()<0.5?6.5:10.7),y-sp.fy+1,{s:2.6*U});
-    ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-sp.w*0.5+2,y-3,sp.w,6); ctx.globalAlpha=1;
+    if (!lodMid){ ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-sp.w*0.5+2,y-3,sp.w,6); ctx.globalAlpha=1; }
     ctx.drawImage(sp.c,x-sp.fx,y-sp.fy,sp.w,sp.h);
     if (b.type==='tower'){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.25*Math.sin(time*3+b.x); ctx.drawImage(orc?FX.greenGlow:FX.magicGlow,x-11,y-sp.fy-11,22,22); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; if (rnd()<0.04) mfx.push({x:x+(rnd()-.5)*8,y:y-sp.fy,vx:0,vy:-12,life:0.9,col:orc?'#9aff6a':'#c9a7ff',r:0.8}); }
     if (b.type==='forge'){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35+0.2*Math.sin(time*11+b.y); ctx.drawImage(FX.fireGlow,x-11,y-10,12,12); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; if (rnd()<0.05) spawn('smoke',x+5,y-17,{s:1.4*U}); }
@@ -395,7 +395,7 @@ function tutSteps(){ const T=document.body.classList.contains('touchui');
   return [
     '🖌️ Você é o criador. Abra a aba <b>Terreno</b> e '+(T?'arraste o dedo':'clique e arraste')+' para pintar terra, floresta ou mar.',
     '🧑 Na aba <b>Pessoas</b>, solte umas 10 pessoas num lugar verde. Elas fundam uma vila, que vira reino com o tempo.',
-    '👆 '+(T?'Feche as ferramentas (toque de novo na aba) e <b>toque</b>':'Use 🔍 Inspecionar e <b>clique</b>')+' num bicho ou numa pessoa para ver quem é. Com o som 🔊 ligado, os bichos fazem barulho!',
+    '👆 '+(T?'Feche as ferramentas (toque de novo na aba) e <b>toque</b>':'Use 🔍 Inspecionar e <b>clique</b>')+' num bicho ou numa pessoa para ver quem é. Use 🎵 para ligar a música e 🔊 para os efeitos.',
     '📖 O <b>livro</b> lá em cima guarda a história do mundo. Lá dentro ficam os <b>🏆 Desafios</b>, se você quiser metas. Bom jogo!'
   ]; }
 let tutI=0;
@@ -696,7 +696,6 @@ function select(c){
   selected=c||null; follow=false; if (c) selectVillage(null);
   document.getElementById('pFollow').textContent='🎥 Seguir com a câmera';
   panelEl.classList.toggle('hidden',!selected); setFavBtn();
-  if (selected && selected.kind!=='human') SND.play(selected.kind);
   if (selected){ const ic=selected.kind==='dragon'?dragonIcon(selected.look):creatureIcon(selected.kind,selected.look,selected.role,selected.race,selected.prof), pc=document.getElementById('pIcon').getContext('2d'); pc.clearRect(0,0,92,92); pc.drawImage(ic,0,0,92,92); updatePanel(); }
 }
 document.getElementById('pClose').onclick=()=>select(null);
@@ -776,6 +775,10 @@ document.getElementById('pAddTrait').onchange=e=>{ const t=e.target.value; if (t
 function stateText(c){
   if (!c.alive) return '💀 Morreu: '+c.cause;
   if (c.state==='nadando' && KINDS[c.kind].habitat) return 'Voltando para o seu lugar';
+  if (c.state==='indo' && c.task==='passeio') return ({visita:'Viajando para visitar outra vila 🧳',ruina:'Indo explorar ruínas distantes 🧭',passeio:'Passeando pelos arredores 🚶'})[c.tripKind]||'Passeando 🚶';
+  if (c.state==='indo' && c.task==='casa') return 'Ferido, voltando para casa 🩹';
+  if (c.state==='descansando') return 'Descansando em casa para sarar 🏠';
+  if (c.state==='migrando') return c.kind==='wolf'?'Percorrendo o território com a matilha 🐺':'Mudando de pasto com o bando';
   if (c.state==='indo') return {esconder:'Fugindo para o esconderijo',pesca:'Indo pescar',frutas:'Indo colher frutas',madeira:'Indo cortar madeira',pedra:'Indo buscar pedra',minerio:'Indo minerar',fazenda:'Indo para a plantação',construir:'Indo construir',comer:'Indo comer na vila',forja:'Indo para a forja',curar:'Indo cuidar de um ferido',estudar:'Indo estudar na torre',deposit:'Levando recursos para a vila'}[c.task]||'Andando';
   return STATE_TXT[c.state]||c.state;
 }
@@ -857,6 +860,7 @@ function updateCard(){
 }
 const hpanelEl=document.getElementById('hpanel');
 document.getElementById('sndBtn').onclick=()=>{ SND.toggle(); updateSndBtn(); };
+document.getElementById('musBtn').onclick=()=>{ SND.toggleMusic(); updateSndBtn(); };
 addEventListener('pointerdown',()=>SND.wake(),{capture:true});
 updateSndBtn();
 function renderHistory(){

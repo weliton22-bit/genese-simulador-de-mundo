@@ -20,6 +20,7 @@ function drawMenuClouds(dt){
   ctx.globalAlpha=1;
 }
 function render(dt){
+  lodMid=zoom<0.6;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle='#14325a'; ctx.fillRect(0,0,vw,vh);
   const sx=shake?(rnd()-.5)*shake:0, sy=shake?(rnd()-.5)*shake:0;

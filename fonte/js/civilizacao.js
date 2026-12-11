@@ -472,6 +472,27 @@ function pickJob(v){
   if (!farms) return r<0.6?'madeira':'pedra';
   return r<0.4?'madeira':r<0.7?'pedra':'fazenda';
 }
+// ---- passeios e viagens: quem está à toa sai para conhecer o mundo ----
+function planTrip(c,v){
+  if ((c.tripCd||0)>0 || c.hunger>45 || c.age<8 || c.role || c.hp<c.maxHp*0.7) return false;
+  if (v.food<v.pop*2 || rnd()<0.5){ c.tripCd=6+rnd()*6; return false; }
+  const KG=v.kingdom, opts=[], adult=c.age>=14;
+  if (adult) for (const tv of villages){
+    if (tv===v || !tv.alive) continue;
+    if (tv.kingdom!==KG && (KG.wars.has(tv.kingdom.id) || (tv.kingdom.race||'')!==(KG.race||''))) continue;
+    const x=(tv.cx+0.5)*S+(rnd()-.5)*2*S, y=(tv.cy+1)*S, d=Math.hypot(x-c.x,y-c.y);
+    if (d>10*S && d<48*S && canWalk(c,x,y) && lineOK(c,x,y)) opts.push(['visita',x,y,3]);
+  }
+  if (adult && c.hp>c.maxHp*0.85) for (const r of ruins){
+    const x=(r.x+0.5)*S+(rnd()-.5)*2*S, y=(r.y+1.4)*S, d=Math.hypot(x-c.x,y-c.y);
+    if (d>8*S && d<40*S && canWalk(c,x,y) && lineOK(c,x,y)) opts.push(['ruina',x,y,2]);
+  }
+  for (let k=0;k<6;k++){ const a=rnd()*Math.PI*2, R=RADIUS_BY_LEVEL[v.level]*(0.9+rnd()*(adult?0.9:0.4))*S, x=(v.cx+.5)*S+Math.cos(a)*R, y=(v.cy+.5)*S+Math.sin(a)*R; if (canWalk(c,x,y) && lineOK(c,x,y)){ opts.push(['passeio',x,y,3]); break; } }
+  if (!opts.length){ c.tripCd=12; return false; }
+  let tot=0; for (const o of opts) tot+=o[3];
+  let r=rnd()*tot, pick=opts[0]; for (const o of opts){ r-=o[3]; if (r<=0){ pick=o; break; } }
+  c.tripKind=pick[0]; c.job=null; goTo(c,pick[1],pick[2],'passeio'); return true;
+}
 function goTo(c,x,y,task){ c.state='indo'; c.task=task; c.tx=x; c.ty=y; }
 function validTask(c){
   if (c.task==='esconder') return c.role==='bandido';
@@ -489,6 +510,8 @@ function validTask(c){
     case 'forja': return c.prof==='ferreiro';
     case 'curar': return c.prof==='curandeiro' && !!(c.target&&c.target.alive);
     case 'estudar': return c.prof==='mago';
+    case 'passeio': return c.hunger<75 && c.hp>c.maxHp*0.4;
+    case 'casa': return c.hp<c.maxHp*0.9;
   }
   if (c.task==='explorar') return (c.settler||0)>0;
   return false;
@@ -507,6 +530,8 @@ function arrive(c){
     case 'construir': if (v.plan) c.state='construindo'; break;
     case 'comer': if (v.food>=1){ v.food-=1; c.hunger=Math.max(0,c.hunger-60); } break;
     case 'estudar': c.state='parado'; c.pause=3+rnd()*3; break;
+    case 'passeio': c.state='parado'; c.pause=3+rnd()*4; c.tripCd=60+rnd()*80; break;
+    case 'casa': c.state='descansando'; c.timer=25; break;
     case 'deposit': if (c.carry){ v[c.carry]=(v[c.carry]||0)+(c.carryN||1); oreArrived(v,c.carry); c.carry=null; } break;
   }
 }
@@ -817,7 +842,7 @@ function updateCaravans(dt){
 function drawCaravans(){
   for (const cv of caravans){
     const x=cv.x, y=cv.y, f=cv.facing, col=cv.from.kingdom.color, bob=Math.abs(Math.sin(cv.anim*8))*0.6;
-    ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-13,y-2.5,26,5); ctx.globalAlpha=1;
+    if (!lodMid){ ctx.globalAlpha=0.55; ctx.drawImage(FX.shadow,x-13,y-2.5,26,5); ctx.globalAlpha=1; }
     // boi
     const ox=x+f*11;
     ctx.fillStyle='#7a5432'; ell(ctx,ox,y-5-bob,4.6,2.6); ell(ctx,ox+f*4.6,y-6.4-bob,1.9,1.6);

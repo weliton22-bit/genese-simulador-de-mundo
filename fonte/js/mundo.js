@@ -1,4 +1,6 @@
 // Gênese — mundo.js (parte 1 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
+// detalhe pelo zoom: no meio do caminho (mapa meio afastado) pula sombras, enfeites e partículas miúdas
+let lodMid=false;
 // cria um desenho em alta resolução (usado por todos os arquivos)
 function mk4(w,h,fx,fy,draw){ const c=document.createElement('canvas'); c.width=w*4; c.height=h*4; const g=c.getContext('2d'); g.scale(4,4); draw(g); return {c,w,h,fx,fy}; }
 "use strict";
@@ -635,8 +637,10 @@ function updateParts(dt){
     if (dead){ parts[k]=parts[parts.length-1]; parts.pop(); }
   }
 }
+const LOD_SKIP={dust:1,blood:1,heart:1,spark:1,splash:1};
 function drawParts(){
   for (const p of parts){
+    if (lodMid && LOD_SKIP[p.k]) continue;
     const a=1-p.life/p.max;
     switch(p.k){
       case 'smoke': ctx.globalAlpha=a*0.55; ctx.drawImage(FX.smoke,p.x-p.s,p.y-p.s,p.s*2,p.s*2); break;

@@ -3,7 +3,8 @@
 const SND=(()=>{
   let ac=null, master=null, noiseBuf=null, on=false, voices=0, rainNode=null, rainGain=null, rainUntil=0;
   const last={};
-  try{ on=localStorage.getItem('genese_som')==='1'; }catch(e){}
+  let mus=true; // música ligada por padrão (começa no primeiro toque, regra dos navegadores)
+  try{ on=localStorage.getItem('genese_som')==='1'; const m=localStorage.getItem('genese_musica'); if (m!==null) mus=m==='1'; }catch(e){}
   function init(){
     if (ac) return true;
     const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return false;
@@ -17,6 +18,64 @@ const SND=(()=>{
   function noise(t,dur,type,freq,peak,a,q){ const n=ac.createBufferSource(); n.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; if (q) f.Q.value=q; const g=ac.createGain(); env(g,t,a||0.005,peak,dur); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+(a||0.005)+dur+0.25); return f; }
   function tone(t,type,f0,f1,dur,peak,a,filt){ const o=ac.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if (f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=ac.createGain(); env(g,t,a||0.01,peak,dur); let node=o; if (filt){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filt; o.connect(f); node=f; } node.connect(g); g.connect(master); o.start(t); o.stop(t+(a||0.01)+dur+0.25); return o; }
   function vib(o,t,rate,depth,dur){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=rate; lg.gain.value=depth; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.5); }
+  // ===== MÚSICA: acordes lentos e filtrados, arpejo suave e melodia pentatônica (estilo clássico calmo) =====
+  const MUS_VOL=0.5, mf=m=>440*Math.pow(2,(m-69)/12);
+  // progressão em dó maior: C · Am · F · G · C · Em · F · G (cada acorde ~8 s)
+  const CHORDS=[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,59],[48,55,60,64],[40,47,52,55],[41,48,53,57],[43,50,55,62]];
+  const PENTA=[67,69,72,74,76,79,81,84]; // sol, lá, dó, ré, mi... (pentatônica de dó)
+  const STEP=0.5, PER_CHORD=16;
+  let mIn=null, mOut=null, mTimer=null, mNext=0, mStep=0, mNote=3;
+  function musInit(){
+    if (mIn) return;
+    mIn=ac.createGain(); mOut=ac.createGain(); mOut.gain.value=0.0001; mOut.connect(ac.destination);
+    const soft=ac.createBiquadFilter(); soft.type='lowpass'; soft.frequency.value=3200; mIn.connect(soft); soft.connect(mOut);
+    // eco suave, como numa sala de concerto
+    const dl=ac.createDelay(1.5), fb=ac.createGain(), lp=ac.createBiquadFilter(), wet=ac.createGain();
+    dl.delayTime.value=0.47; fb.gain.value=0.38; lp.type='lowpass'; lp.frequency.value=1800; wet.gain.value=0.45;
+    mIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(mOut);
+  }
+  function mNoteAt(t,midi,type,peak,a,hold,rel,cut){
+    const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=mf(midi);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+a); g.gain.setValueAtTime(peak,t+a+hold); g.gain.linearRampToValueAtTime(0,t+a+hold+rel);
+    let node=o; if (cut){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=cut; o.connect(f); node=f; }
+    node.connect(g); g.connect(mIn); o.start(t); o.stop(t+a+hold+rel+0.1);
+  }
+  function mPluck(t,midi,peak,dec){ // nota tipo harpa/piano: ataque rápido e som que vai sumindo
+    const o=ac.createOscillator(), o2=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o2.type='sine'; o.frequency.value=mf(midi); o2.frequency.value=mf(midi+12);
+    const g2=ac.createGain(); g2.gain.value=0.25; o2.connect(g2); g2.connect(g); o.connect(g);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+    g.connect(mIn); o.start(t); o2.start(t); o.stop(t+dec+0.05); o2.stop(t+dec+0.05);
+  }
+  function mSchedule(t){
+    const ci=Math.floor(mStep/PER_CHORD)%CHORDS.length, ch=CHORDS[ci], s=mStep%PER_CHORD, dur=STEP*PER_CHORD;
+    if (s===0){ // acorde longo (cordas suaves) e baixo
+      mNoteAt(t,ch[0]-12,'sine',0.10,1.2,dur-1.2,2.5);
+      for (let k=1;k<ch.length;k++) mNoteAt(t+k*0.06,ch[k],'triangle',0.032,2.6,dur-2.4,3,900);
+    }
+    // arpejo quebrado (padrão clássico), às vezes descansa
+    const pat=[0,2,1,3,2,1,3,2], n=ch[pat[s%8]]+12;
+    if (s%2===0 || Math.random()<0.55) mPluck(t,n,s%8===0?0.05:0.034,1.8);
+    // melodia calma na pentatônica: poucas notas, passo a passo
+    if (s%2===0 && Math.random()<(s===0?0.7:0.32)){
+      mNote=Math.max(0,Math.min(PENTA.length-1,mNote+[-2,-1,-1,1,1,2][(Math.random()*6)|0]));
+      mPluck(t+0.02,PENTA[mNote],0.06,2.8);
+    }
+    mStep++;
+  }
+  function musStart(){
+    if (!mus || !ac) return; musInit();
+    if (mTimer) return;
+    mOut.gain.cancelScheduledValues(ac.currentTime); mOut.gain.setValueAtTime(Math.max(0.0001,mOut.gain.value),ac.currentTime); mOut.gain.linearRampToValueAtTime(MUS_VOL,ac.currentTime+4);
+    mNext=Math.max(mNext,ac.currentTime+0.15);
+    mTimer=setInterval(()=>{ if (!ac||ac.state!=='running') return; if (mNext<ac.currentTime) mNext=ac.currentTime+0.05; while (mNext<ac.currentTime+1.2){ mSchedule(mNext); mNext+=STEP; } },250);
+  }
+  function musStop(){
+    if (!mOut) return; clearInterval(mTimer); mTimer=null;
+    mOut.gain.cancelScheduledValues(ac.currentTime); mOut.gain.setValueAtTime(mOut.gain.value,ac.currentTime); mOut.gain.linearRampToValueAtTime(0.0001,ac.currentTime+1.5);
+  }
+  // app em segundo plano: silencia tudo; ao voltar, retoma
+  document.addEventListener('visibilitychange',()=>{ if (!ac) return; if (document.hidden) ac.suspend(); else if (on||mus) ac.resume(); });
+
   const A={
     thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime; voice(2.2); noise(t,0.12,'highpass',1800,0.9,0.002); noise(t+0.03,1.9,'lowpass',260,1.1,0.05); noise(t+0.25,1.2,'lowpass',120,0.9,0.1); },
     boom(){ if (!ok('boom',0.3)) return; const t=ac.currentTime; voice(1.6); tone(t,'sine',90,30,1.0,0.9,0.005); noise(t,1.4,'lowpass',400,1,0.005); },
@@ -26,31 +85,23 @@ const SND=(()=>{
     rain(){ if (!on||!ac||ac.state!=='running') return; rainUntil=ac.currentTime+0.35;
       if (!rainNode){ rainNode=ac.createBufferSource(); rainNode.buffer=noiseBuf; rainNode.loop=true; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2600; f.Q.value=0.6; rainGain=ac.createGain(); rainGain.gain.value=0.0001; rainGain.gain.exponentialRampToValueAtTime(0.35,ac.currentTime+0.3); rainNode.connect(f); f.connect(rainGain); rainGain.connect(master); rainNode.start();
         const chk=setInterval(()=>{ if (!ac||ac.currentTime>rainUntil){ clearInterval(chk); if (rainGain){ rainGain.gain.setTargetAtTime(0.0001,ac.currentTime,0.25); const n=rainNode; setTimeout(()=>{ try{ n.stop(); }catch(e){} },1200); } rainNode=null; rainGain=null; } },200); } },
-    // ----- animais (tocam quando você toca no bicho) -----
-    cow(){ const t=ac.currentTime; voice(1.3); const o=tone(t,'sawtooth',140,105,1.2,0.45,0.15,700); vib(o,t,5,4,1.2); tone(t,'sawtooth',280,210,1.2,0.08,0.15,900); },
-    sheep(){ const t=ac.currentTime; voice(0.9); const o=tone(t,'sawtooth',330,290,0.8,0.3,0.05,1400); vib(o,t,11,18,0.8); },
-    frog(){ const t=ac.currentTime; voice(0.7); for (let k=0;k<3;k++){ const o=tone(t+k*0.15,'square',150,110,0.1,0.25,0.005,800); vib(o,t+k*0.15,40,30,0.1); } },
-    treefrog(){ const t=ac.currentTime; voice(0.5); for (let k=0;k<4;k++) tone(t+k*0.09,'square',900,700,0.05,0.15,0.003,2600); },
-    crab(){ const t=ac.currentTime; voice(0.5); for (let k=0;k<5;k++) noise(t+k*0.07+Math.random()*0.02,0.025,'highpass',3500,0.5,0.001); },
-    chicken(){ const t=ac.currentTime; voice(0.8); for (let k=0;k<3;k++) tone(t+k*0.13,'square',620+k*40,880,0.08,0.18,0.004,2000); tone(t+0.42,'square',700,1100,0.22,0.18,0.01,2200); },
-    dog(){ const t=ac.currentTime; voice(0.6); for (let k=0;k<2;k++){ tone(t+k*0.22,'sawtooth',380,170,0.13,0.4,0.004,1300); noise(t+k*0.22,0.08,'bandpass',900,0.3,0.002,1.5); } },
-    cat(){ const t=ac.currentTime; voice(0.8); const o=ac.createOscillator(); o.type='triangle'; o.frequency.setValueAtTime(480,t); o.frequency.linearRampToValueAtTime(820,t+0.25); o.frequency.linearRampToValueAtTime(540,t+0.65); const g=ac.createGain(); env(g,t,0.06,0.3,0.6); o.connect(g); g.connect(master); o.start(t); o.stop(t+0.8); },
-    cricket(){ const t=ac.currentTime; voice(0.6); for (let k=0;k<6;k++) tone(t+k*0.07,'sine',4600,4500,0.035,0.12,0.002); },
-    wolf(){ const t=ac.currentTime; voice(1.8); const o=ac.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(330,t); o.frequency.linearRampToValueAtTime(620,t+0.5); o.frequency.linearRampToValueAtTime(420,t+1.6); const g=ac.createGain(); env(g,t,0.25,0.3,1.4); vib(o,t,5,6,1.7); o.connect(g); g.connect(master); o.start(t); o.stop(t+1.8); },
-    rabbit(){ const t=ac.currentTime; voice(0.3); tone(t,'sine',900,1300,0.06,0.12,0.003); tone(t+0.1,'sine',950,1350,0.06,0.1,0.003); },
   };
   A.win=()=>{ if (!ok('win',1)) return; const t=ac.currentTime; voice(1.4); [523,659,784,1047].forEach((f,k)=>tone(t+k*0.11,'triangle',f,f,0.5,0.28,0.01)); };
-  A.guaiamu=A.crab; A.fox=A.dog;
   return {
     get on(){ return on; },
     toggle(){ if (!init()) return false; on=!on; if (on) ac.resume(); try{ localStorage.setItem('genese_som',on?'1':'0'); }catch(e){} if (on){ last.pop=0; setTimeout(()=>A.pop(),60); } return on; },
-    wake(){ if (on && init() && ac.state!=='running') ac.resume(); },
-    play(name){ if (!A[name]) return; if (['cow','sheep','frog','treefrog','crab','chicken','dog','cat','cricket','wolf','rabbit','guaiamu','fox'].includes(name)){ if (!ok('animal',0.4)) return; } A[name](); },
+    wake(){ if ((on||mus) && init()){ if (ac.state!=='running') ac.resume(); if (mus) musStart(); } },
+    get music(){ return mus; },
+    toggleMusic(){ if (!init()) return false; mus=!mus; try{ localStorage.setItem('genese_musica',mus?'1':'0'); }catch(e){} if (mus){ ac.resume(); musStart(); } else musStop(); return mus; },
+    play(name){ if (!A[name]) return; A[name](); },
     has(name){ return !!A[name]; },
   };
 })();
 function onScreen(px,py){ return px>camX-20 && px<camX+vw/zoom+20 && py>camY-20 && py<camY+vh/zoom+20; }
-function updateSndBtn(){ document.getElementById('sndBtn').textContent=SND.on?'🔊':'🔇'; document.getElementById('sndBtn').classList.toggle('on',SND.on); }
+function updateSndBtn(){
+  const b=document.getElementById('sndBtn'); b.textContent=SND.on?'🔊':'🔇'; b.classList.toggle('on',SND.on); b.title=SND.on?'Efeitos sonoros ligados (tocar para desligar)':'Efeitos sonoros desligados (tocar para ligar)';
+  const m=document.getElementById('musBtn'); if (m){ m.classList.toggle('on',SND.music); m.classList.toggle('off',!SND.music); m.title=SND.music?'Música ligada (tocar para desligar)':'Música desligada (tocar para ligar)'; }
+}
 function lightningAt(cx,cy){
   if (onScreen((cx+0.5)*S,(cy+0.5)*S)) SND.play('thunder');
   if (cx<0||cy<0||cx>=W||cy>=H) return;
