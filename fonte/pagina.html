@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Gênese — Simulador de Mundo</title>
+<meta name="theme-color" content="#1e212a">
+<meta name="description" content="Gênese: crie e acompanhe um mundo vivo, com reinos, animais, dragões e eras.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- @estilo: aqui entra fonte/estilo.css -->
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="light"></div>
+<div id="loading">Criando o mundo…</div>
+
+<div id="menu" class="hidden">
+  <div class="mscreen" id="mMain">
+    <div class="mlogo">GÊNESE<small>simulador de mundo</small></div>
+    <div class="mbtns">
+      <button class="mbig" id="mContinue">▶ Continuar</button>
+      <button class="mbig" id="mLoad">📂 Carregar jogo</button>
+      <button class="mbig mprimary" id="mNew">🌍 Novo Jogo</button>
+      <button id="mLaws">📜 Leis do Mundo</button>
+      <button id="mAbout">❔ Sobre / Controles</button>
+    </div>
+  </div>
+  <div class="mscreen mcard hidden" id="mWorld">
+    <h2>Escolha o seu mundo</h2>
+    <div class="wgrid" id="wGrid"></div>
+    <div class="mrow"><span class="muted">Tamanho do mapa</span><div class="seg" id="wSize"></div>
+      <span class="seg" id="wPlainBox"><button data-p="0" class="on">🌊 Só água</button><button data-p="1">🌱 Planície</button></span></div>
+    <div class="mrow mfoot"><button id="wBack">← Voltar</button><button id="wReroll">🎲 Sortear outros mapas</button><button class="mprimary" id="wGo">Criar mundo ✨</button></div>
+    <div class="muted mnote">O mundo começa sem animais, pessoas ou construções — você povoa do seu jeito.</div>
+  </div>
+  <div class="mscreen mcard hidden" id="mLoadS">
+    <h2>📂 Carregar jogo</h2>
+    <div id="slotList" class="slots"></div>
+    <div class="mrow mfoot"><button id="ldBack">← Voltar</button><button id="mFile">📁 Abrir arquivo (.json)</button><input type="file" id="mFileIn" accept=".json,application/json" style="display:none"></div>
+  </div>
+  <div class="mscreen mcard hidden" id="mLawsS">
+    <h2>📜 Leis do Mundo</h2>
+    <div id="lawList"></div>
+    <div class="mrow mfoot"><button id="lBack">← Voltar</button></div>
+  </div>
+  <div class="mscreen mcard hidden" id="mAboutS">
+    <h2>❔ Sobre o Gênese</h2>
+    <p>Você é o criador deste mundo. Pinte terras e mares, solte animais e pessoas, e veja vilas virarem reinos, guerras começarem, magos surgirem e dragões aparecerem.</p>
+    <div class="ctl">
+      <b>Clique esquerdo</b><span>Pintar, usar a ferramenta ou inspecionar uma criatura</span>
+      <b>Botão direito (arrastar)</b><span>Mover o mapa</span>
+      <b>Roda do mouse</b><span>Aproximar e afastar</span>
+      <b>W A S D / setas</b><span>Mover a câmera</span>
+      <b>Espaço</b><span>Pausar e continuar</span>
+      <b>[ e ]</b><span>Diminuir e aumentar o pincel</span>
+      <b>📱 1 dedo</b><span>Com as ferramentas fechadas (ou com 🔍 Inspecionar): arrastar o mapa e tocar numa criatura. Com uma ferramenta aberta: pintar ou soltar</span>
+      <b>📱 2 dedos</b><span>Pinça para o zoom · arrastar para mover</span>
+      <b>📱 Abas</b><span>Toque numa aba para abrir as ferramentas e toque de novo para fechar</span>
+    </div>
+    <div class="mrow" style="justify-content:center"><button id="aTut">💡 Ver as dicas de novo</button></div>
+    <p class="muted" style="font-size:13px">O Gênese não coleta nenhum dado: tudo fica no seu aparelho. <a href="privacidade.html" style="color:#ffd98a">Política de Privacidade</a></p>
+    <div class="mrow mfoot"><button id="aBack">← Voltar</button></div>
+  </div>
+</div>
+
+<div class="top">
+  <div class="box title">GÊNESE <small>simulador de mundo</small></div>
+  <div class="box speed bookBox"><button id="bookBtn" title="Crônicas do Mundo e Desafios">📖</button><button id="sndBtn" title="Ligar ou desligar o som">🔇</button></div>
+  <div class="box speed moreBox"><button id="topMore" title="Mostrar os controles">⚙️ Opções</button></div>
+  <div class="box speed" id="speed">
+    <button data-s="0" title="Pausar (Espaço)">⏸ Pausa</button>
+    <button data-s="1" class="on">1x</button>
+    <button data-s="2">2x</button>
+    <button data-s="5">5x</button>
+  </div>
+  <div class="box" id="year">Ano 1</div>
+  <div class="box speed"><button id="eraBtn">🌤️ Era Normal</button></div>
+  <div class="box speed"><button id="countBtn" title="Ver todos os contadores do mundo">📊 Contadores</button></div>
+  <div class="box" id="info"></div>
+  <div class="spacer"></div>
+  <div class="box speed"><button id="saveBtn" title="Salvar o jogo neste aparelho">💾 Salvar</button></div>
+  <div class="box speed"><button id="newWorld">🌍 Novo mundo</button><button id="toMenu" title="Voltar ao menu inicial">☰ Menu</button></div>
+</div>
+
+<div class="bar">
+  <div class="box acard hidden" id="acard"><canvas id="aIcon" width="68" height="68"></canvas><div><div id="aName"></div><div id="aDesc" class="muted"></div><div id="aCount"></div></div></div>
+  <div class="tabs" id="tabs">
+    <button data-tab="terreno" class="on">Terreno</button>
+    <button data-tab="clima">Clima e desastres</button>
+    <button data-tab="animais">Animais</button>
+    <button data-tab="pessoas">Pessoas</button>
+    <button data-tab="recursos">Recursos</button>
+    <button data-tab="lendarios">Lendários</button>
+  </div>
+  <div class="box row">
+    <div class="tools" id="tools"></div>
+    <div class="brush" id="brush"><span>Pincel</span></div>
+  </div>
+</div>
+
+<div class="box panel hidden" id="panel">
+  <div class="ph"><canvas id="pIcon" width="92" height="92"></canvas><div><div id="pName"></div><div id="pKind" class="muted"></div></div><button id="pClose" title="Fechar">✕</button></div>
+  <div class="stat"><span>Idade</span><b id="pAge"></b></div>
+  <div class="stat"><span>Estado</span><b id="pState"></b></div>
+  <div class="stat" id="pKRow"><span>Reino</span><b id="pKing"></b></div>
+  <div class="stat" id="pJobRow"><span>Função</span><b id="pJob"></b></div>
+  <div class="stat" id="pLWRow" style="display:none"><span>⚔️ Arma lendária</span><b id="pLW" style="color:#d9b8ff"></b></div>
+  <div class="bar2"><span>Fome</span><div class="meter"><i id="pHunger"></i></div></div>
+  <div class="bar2"><span>Vida</span><div class="meter"><i id="pHp"></i></div></div>
+  <div class="stat"><span>Filhos</span><b id="pKids"></b></div>
+  <div class="stat"><span>Caçadas</span><b id="pKills"></b></div>
+  <div id="pTraitBox"><div class="tlabel">Traços</div><div id="pTraits"></div>
+    <select id="pAddTrait" title="Dar um traço a esta criatura"><option value="">＋ Adicionar traço…</option></select></div>
+  <div class="pbtns"><button id="pFav">☆ Favoritar</button><button id="pFollow">🎥 Seguir com a câmera</button></div>
+</div>
+
+<div class="box panel hidden" id="kpanel">
+  <div class="ph"><div class="kflag" id="kFlag"></div><div><div class="kname" id="kName"></div><div class="muted" id="kSub"></div></div><button id="kClose" title="Fechar">✕</button></div>
+  <div id="kBody"></div>
+</div>
+<div id="events"></div>
+<div id="favBar"></div>
+<div class="box cpanel hidden" id="hpanel"><div class="ph"><b class="kname">📖 Crônicas do Mundo</b><button id="hChal" class="htab" title="Metas opcionais para o seu mundo">🏆 Desafios</button><button id="hClose" title="Fechar">✕</button></div><div id="hBody"></div></div>
+<div class="box cpanel hidden" id="dpanel"><div class="ph"><b class="kname">🏆 Desafios</b><button id="dBook" class="htab" title="Voltar para as Crônicas">📖 Crônicas</button><button id="dClose" title="Fechar">✕</button></div>
+  <div class="muted" style="font-size:11px">Metas opcionais. O mundo segue vivo do mesmo jeito; elas só dão um rumo para quem quiser.</div><div id="dBody"></div></div>
+<div id="celebr" class="hidden"></div>
+<div id="tut" class="hidden"><div class="tstep" id="tStep"></div><div id="tTxt"></div><div class="tbtns"><button id="tSkip">Pular dicas</button><button id="tNext" class="mprimary">Próxima ▶</button></div></div>
+<div class="box cpanel hidden" id="spanel"><div class="ph"><b class="kname">💾 Salvar jogo</b><button id="sClose" title="Fechar">✕</button></div><div id="sBody" class="slots"></div>
+  <button id="saveFileBtn">⬇️ Baixar uma cópia em arquivo (.json)</button><div class="muted" style="font-size:11px">O jogo também se salva sozinho a cada 3 minutos e quando você sai do app.</div></div>
+<button id="resumeBtn" class="hidden">⏸ Jogo pausado · tocar para continuar ▶</button>
+<div class="box cpanel hidden" id="cpanel"><div class="ph"><b class="kname">📊 Contadores do mundo</b><button id="cClose" title="Fechar">✕</button></div><div id="cBody"></div></div>
+
+<div class="hint">Botão esquerdo: usar ferramenta<br>Botão direito ou do meio: arrastar o mapa<br>Roda do mouse: zoom<br>Espaço: pausar · [ e ]: tamanho do pincel</div>
+
+<!-- @codigo: aqui entram os arquivos de fonte/js, na ordem de montar.js -->
+</body>
+</html>

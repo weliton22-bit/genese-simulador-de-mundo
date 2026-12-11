@@ -203,6 +203,11 @@ body.touchui #dpanel{top:calc(58px + var(--sat));left:calc(8px + var(--sal));wid
 #celebr i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:cfall linear forwards}
 @keyframes cpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
 @keyframes cfall{to{transform:translateY(110vh) rotate(720deg)}}
+#tut{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translateX(-50%);z-index:7;width:min(440px,calc(100vw - 20px));background:rgba(28,31,41,.97);border:2px solid #ffd98a;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:cpop .35s ease-out}
+#tut.hidden{display:none}body.inmenu #tut{display:none}
+#tut .tstep{font-size:11px;color:#cfc4a8;letter-spacing:.05em}#tTxt{font-size:15px;line-height:1.45;margin:4px 0 10px;color:#f2ead6}#tTxt b{color:#ffe2a6}
+#tut .tbtns{display:flex;gap:8px;justify-content:flex-end}
+body.touchui.toolsOpen #tut{bottom:calc(240px + var(--sab))}
 #resumeBtn{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;font:700 17px Georgia,serif;padding:14px 22px;border-radius:14px;background:rgba(30,33,42,.95);border:2px solid #ffd98a;color:#ffe2a6;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #resumeBtn.hidden,body.inmenu #resumeBtn{display:none}
 @media (max-width:520px){ body.touchui .title small{display:none} body.touchui:not(.topOpen) .top{flex-wrap:nowrap} }
@@ -271,6 +276,8 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
       <b>📱 2 dedos</b><span>Pinça para o zoom · arrastar para mover</span>
       <b>📱 Abas</b><span>Toque numa aba para abrir as ferramentas e toque de novo para fechar</span>
     </div>
+    <div class="mrow" style="justify-content:center"><button id="aTut">💡 Ver as dicas de novo</button></div>
+    <p class="muted" style="font-size:13px">O Gênese não coleta nenhum dado: tudo fica no seu aparelho. <a href="privacidade.html" style="color:#ffd98a">Política de Privacidade</a></p>
     <div class="mrow mfoot"><button id="aBack">← Voltar</button></div>
   </div>
 </div>
@@ -336,6 +343,7 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 <div class="box cpanel hidden" id="dpanel"><div class="ph"><b class="kname">🏆 Desafios</b><button id="dBook" class="htab" title="Voltar para as Crônicas">📖 Crônicas</button><button id="dClose" title="Fechar">✕</button></div>
   <div class="muted" style="font-size:11px">Metas opcionais. O mundo segue vivo do mesmo jeito; elas só dão um rumo para quem quiser.</div><div id="dBody"></div></div>
 <div id="celebr" class="hidden"></div>
+<div id="tut" class="hidden"><div class="tstep" id="tStep"></div><div id="tTxt"></div><div class="tbtns"><button id="tSkip">Pular dicas</button><button id="tNext" class="mprimary">Próxima ▶</button></div></div>
 <div class="box cpanel hidden" id="spanel"><div class="ph"><b class="kname">💾 Salvar jogo</b><button id="sClose" title="Fechar">✕</button></div><div id="sBody" class="slots"></div>
   <button id="saveFileBtn">⬇️ Baixar uma cópia em arquivo (.json)</button><div class="muted" style="font-size:11px">O jogo também se salva sozinho a cada 3 minutos e quando você sai do app.</div></div>
 <button id="resumeBtn" class="hidden">⏸ Jogo pausado · tocar para continuar ▶</button>
@@ -344,6 +352,9 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 <div class="hint">Botão esquerdo: usar ferramenta<br>Botão direito ou do meio: arrastar o mapa<br>Roda do mouse: zoom<br>Espaço: pausar · [ e ]: tamanho do pincel</div>
 
 <script>
+// Gênese — mundo.js (parte 1 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
+// cria um desenho em alta resolução (usado por todos os arquivos)
+function mk4(w,h,fx,fy,draw){ const c=document.createElement('canvas'); c.width=w*4; c.height=h*4; const g=c.getContext('2d'); g.scale(4,4); draw(g); return {c,w,h,fx,fy}; }
 "use strict";
 // ================== CONFIGURAÇÃO ==================
 const HASHP = new URLSearchParams(location.hash.slice(1));
@@ -793,7 +804,16 @@ function drawDecor(cx0,cy0,cx1,cy1){
 // ================== ATUALIZAÇÃO POR BLOCOS ==================
 const TILE=8, TWN=Math.ceil(W/TILE), THN=Math.ceil(H/TILE);
 const tileDirty=new Uint8Array(TWN*THN); let tileList=[];
+let coastDirty=true, coastI=new Int32Array(0), coastX=new Int8Array(0), coastY=new Int8Array(0);
+function buildCoast(){
+  coastDirty=false; const I=[], LX=[], LY=[];
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const i=y*W+x; if (type[i]>1) continue; let lx=0,ly=0,n=0;
+    for (const [dx,dy] of DIRS){ const a=x+dx,b=y+dy; if(a>=0&&b>=0&&a<W&&b<H&&type[b*W+a]>1&&type[b*W+a]!==LAVA){lx+=dx;ly+=dy;n++;} }
+    if (n){ I.push(i); LX.push(lx); LY.push(ly); } }
+  coastI=Int32Array.from(I); coastX=Int8Array.from(LX); coastY=Int8Array.from(LY);
+}
 function markDirty(x,y){
+  coastDirty=true;
   const tx0=Math.max(0,Math.floor((x-2)/TILE)), tx1=Math.min(TWN-1,Math.floor((x+5)/TILE));
   const ty0=Math.max(0,Math.floor((y-2)/TILE)), ty1=Math.min(THN-1,Math.floor((y+5)/TILE));
   for (let ty=ty0;ty<=ty1;ty++) for (let tx=tx0;tx<=tx1;tx++){ const k=ty*TWN+tx; if(!tileDirty[k]){tileDirty[k]=1; tileList.push(k);} }
@@ -814,7 +834,7 @@ function processTiles(budget){
   const t0=performance.now();
   while (tileList.length && performance.now()-t0<budget) renderTile(tileList.shift());
 }
-function redrawAll(){ worldSmallT=0;
+function redrawAll(){ worldSmallT=0; coastDirty=true;
   tileList=[]; tileDirty.fill(0);
   for (let k=0;k<TWN*THN;k++) renderTile(k);
 }
@@ -994,6 +1014,7 @@ let meteors=[], flashes=[], shake=0;
 // ================== RAIO, TERREMOTO E TEMPESTADE ==================
 let strikes=[], skyFlash=0;
 const WOODEN=new Set(['tent','house','farm','hall','port','barracks','fire']);
+// Gênese — sons.js (parte 2 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== SONS (gerados pelo código, sem arquivos) ==================
 const SND=(()=>{
   let ac=null, master=null, noiseBuf=null, on=false, voices=0, rainNode=null, rainGain=null, rainUntil=0;
@@ -1009,9 +1030,9 @@ const SND=(()=>{
   function ok(name,gap){ if (!on||!ac||ac.state!=='running') return false; const t=ac.currentTime; if (last[name]&&t-last[name]<gap) return false; if (voices>=8) return false; last[name]=t; return true; }
   function voice(dur){ voices++; setTimeout(()=>voices--, dur*1000+50); }
   function env(g,t,a,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec); }
-  function noise(t,dur,type,freq,peak,a,q){ const n=ac.createBufferSource(); n.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; if (q) f.Q.value=q; const g=ac.createGain(); env(g,t,a||0.005,peak,dur); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+dur+0.1); return f; }
-  function tone(t,type,f0,f1,dur,peak,a,filt){ const o=ac.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if (f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=ac.createGain(); env(g,t,a||0.01,peak,dur); let node=o; if (filt){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filt; o.connect(f); node=f; } node.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.1); return o; }
-  function vib(o,t,rate,depth,dur){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=rate; lg.gain.value=depth; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.1); }
+  function noise(t,dur,type,freq,peak,a,q){ const n=ac.createBufferSource(); n.buffer=noiseBuf; const f=ac.createBiquadFilter(); f.type=type; f.frequency.value=freq; if (q) f.Q.value=q; const g=ac.createGain(); env(g,t,a||0.005,peak,dur); n.connect(f); f.connect(g); g.connect(master); n.start(t,Math.random()); n.stop(t+(a||0.005)+dur+0.25); return f; }
+  function tone(t,type,f0,f1,dur,peak,a,filt){ const o=ac.createOscillator(); o.type=type; o.frequency.setValueAtTime(f0,t); if (f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur); const g=ac.createGain(); env(g,t,a||0.01,peak,dur); let node=o; if (filt){ const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=filt; o.connect(f); node=f; } node.connect(g); g.connect(master); o.start(t); o.stop(t+(a||0.01)+dur+0.25); return o; }
+  function vib(o,t,rate,depth,dur){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=rate; lg.gain.value=depth; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.5); }
   const A={
     thunder(){ if (!ok('thunder',0.35)) return; const t=ac.currentTime; voice(2.2); noise(t,0.12,'highpass',1800,0.9,0.002); noise(t+0.03,1.9,'lowpass',260,1.1,0.05); noise(t+0.25,1.2,'lowpass',120,0.9,0.1); },
     boom(){ if (!ok('boom',0.3)) return; const t=ac.currentTime; voice(1.6); tone(t,'sine',90,30,1.0,0.9,0.005); noise(t,1.4,'lowpass',400,1,0.005); },
@@ -1122,6 +1143,7 @@ function drawStrikes(){
   }
   ctx.globalCompositeOperation='source-over';
 }
+// Gênese — recursos.js (parte 3 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== RECURSOS NATURAIS ==================
 const ORE={1:{n:'Pedras',key:'stone',amt:8,col:'#9a948a'},2:{n:'Ferro',key:'iron',amt:6,col:'#b8683a'},3:{n:'Prata',key:'silver',amt:5,col:'#dfe6ee'},4:{n:'Ouro',key:'gold',amt:5,col:'#ffd24a'},5:{n:'Mithril',key:'mithril',amt:4,col:'#8fe6ff'}};
 const ore=new Uint8Array(W*H), oreAmt=new Uint8Array(W*H); let oreCells=new Set();
@@ -1255,12 +1277,14 @@ const CHAL=[
   {id:'ruinas',t:'Arqueólogos',d:'Um reino cresce sobre ruínas antigas e aprende com elas.',p:()=>[chal.f.ruinas?1:0,1]},
   {id:'dinastia',t:'Dinastia',d:'Um mesmo reino tem 5 governantes seguidos (o primeiro e mais quatro sucessores).',p:()=>[Math.max(0,...kingdoms.map(k=>k.reigns||0)),5]},
   {id:'heranca',t:'Herança de sangue',d:'Uma arma lendária passa pelas mãos de 3 portadores.',p:()=>[Math.max(chal.st.maxOwn||0,...weapons.map(w=>w.owners.length)),3]},
-  {id:'orcs',t:'Resistir à invasão orc',d:'Um reino humano aguenta 5 anos seguidos em guerra contra os orcs.',p:()=>[chal.st.orcBest||0,5]},
+  {id:'orcs',t:'Resistir à invasão orc',d:'Um reino humano aguenta 15 anos seguidos em guerra contra os orcs sem cair.',p:()=>[chal.st.orcBest||0,15]},
   {id:'equilibrio',t:'Equilíbrio da natureza',d:'Predadores (lobos, raposas, ursos) e presas (ovelhas, vacas, coelhos) vivem juntos por 50 anos sem sumir.',p:()=>[chal.st.balStart?year-chal.st.balStart:0,50]},
   {id:'dragao',t:'Caçadores de dragão',d:'O povo derrota um dragão sem você usar poderes de ataque (raio, meteoro, fogo, lava, tempestade, terremoto) nos 3 anos antes.',p:()=>[chal.f.dragao?1:0,1]},
-  {id:'paz',t:'Paz duradoura',d:'Com 2 ou mais reinos no mundo, 30 anos seguidos sem nenhuma guerra.',p:()=>[chal.st.peaceStart?year-chal.st.peaceStart:0,30]},
-  {id:'imperio',t:'Grande império',d:'Um único reino com 10 vilas.',p:()=>[Math.max(0,...kingdoms.map(k=>villages.filter(v=>v.kingdom===k).length)),10]},
-  {id:'populoso',t:'Mundo cheio',d:'200 pessoas vivendo ao mesmo tempo.',p:()=>[pop.human||0,200]},
+  {id:'paz',t:'Paz duradoura',d:'Com 3 ou mais reinos no mundo, 50 anos seguidos sem nenhuma guerra.',p:()=>[chal.st.peaceStart?year-chal.st.peaceStart:0,50]},
+  {id:'imperio',t:'Grande império',d:'Um único reino com 15 vilas.',p:()=>[Math.max(0,...kingdoms.map(k=>villages.filter(v=>v.kingdom===k).length)),15]},
+  {id:'populoso',t:'Mundo cheio',d:'300 pessoas vivendo ao mesmo tempo.',p:()=>[pop.human||0,300]},
+  {id:'criador',t:'Mãos do criador',d:'Use as três sementes de bioma: Relva, Savana e Pântano.',p:()=>[['meadow','savanna','swamp'].filter(k=>chal.f['seed_'+k]).length,3]},
+  {id:'guardiao',t:'Guardião de uma lenda',d:'Um herói que você marcou como ⭐ favorito vive até morrer de velhice.',p:()=>[chal.f.guardiao?1:0,1]},
   {id:'futuro',t:'Rumo ao futuro',d:'Um reino chega à Era Futurista.',p:()=>[Math.max(0,...kingdoms.map(k=>k.tech||0)),4]},
   {id:'antigo',t:'Mundo antigo',d:'Chegue ao ano 200.',p:()=>[year,200]},
 ];
@@ -1276,7 +1300,7 @@ function chalTick(){
   const pred=(pop.wolf||0)+(pop.fox||0)+(pop.bear||0), prey=(pop.sheep||0)+(pop.cow||0)+(pop.rabbit||0);
   if (pred>=4 && prey>=10){ if (!st.balStart) st.balStart=year; } else st.balStart=0;
   // paz
-  if (kingdoms.length>=2 && kingdoms.every(k=>!k.wars.size)){ if (!st.peaceStart) st.peaceStart=year; } else st.peaceStart=0;
+  if (kingdoms.length>=3 && kingdoms.every(k=>!k.wars.size)){ if (!st.peaceStart) st.peaceStart=year; } else st.peaceStart=0;
   st.maxOwn=Math.max(st.maxOwn||0,...weapons.map(w=>w.owners.length));
   for (const C of CHAL){ if (chal.done[C.id]) continue; const [a,b]=C.p(); if (a>=b){ chal.done[C.id]=year; celebrate(C); } }
   if (!dpanelEl.classList.contains('hidden')) renderChal();
@@ -1370,8 +1394,8 @@ function impact(cx,cy,R){
   shake=14;
 }
 
+// Gênese — criaturas.js (parte 4 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== CRIATURAS: DESENHOS ==================
-function mk4(w,h,fx,fy,draw){ const c=document.createElement('canvas'); c.width=w*4; c.height=h*4; const g=c.getContext('2d'); g.scale(4,4); draw(g); return {c,w,h,fx,fy}; }
 function ell(g,x,y,rx,ry,rot){ g.beginPath(); g.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2); g.fill(); }
 
 function sheepFrame(f){ // 0 e 1: andando, 2: comendo
@@ -1856,7 +1880,7 @@ function moveToward(c,tx,ty,sp,dt){
 function hurt(c,amt,cause){ if(!c.alive) return; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
 function die(c,cause){
   if (!c.alive) return;
-  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.lw) dropWeapon(c,cause);
+  c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.fav && c.heroT && /velhice/.test(cause||'')) chalFlag('guardiao'); if (c.lw) dropWeapon(c,cause);
   for (let k=0;k<6;k++) spawn('trail',c.x+(rnd()-.5)*8,c.y-4,{k:'dust',max:.6});
 }
 
@@ -2260,8 +2284,17 @@ function updateCreatures(dt){
   updateDragons(dt);
 }
 
-function pickCreature(wx,wy){
-  let best=null, bd=Math.max(10,12/zoom)**2;
+// toque rápido com as ferramentas fechadas: abre o que estiver embaixo do dedo
+function tapSelect(e){
+  const wx=e.clientX/zoom+camX, wy=e.clientY/zoom+camY;
+  const hit=pickDragon(wx,wy)||pickCreature(wx,wy,true);
+  if (hit){ select(hit); return; }
+  const b=pickBuilding(wx,wy); if (b){ select(null); selectVillage(b.v); return; }
+  select(null); selectVillage(null);
+  const cx=Math.floor(wx/S), cy=Math.floor(wy/S); if (cx>=0&&cy>=0&&cx<W&&cy<H){ const ri=ruinInfo(cy*W+cx); if (ri) flashHint(ri); }
+}
+function pickCreature(wx,wy,finger){
+  let best=null, bd=Math.max(10,(finger?26:12)/zoom)**2;
   for (const c of creatures){ const dx=c.x-wx, dy=(c.y-6)-wy, d2=dx*dx+dy*dy; if (d2<bd){ bd=d2; best=c; } }
   return best;
 }
@@ -2315,7 +2348,8 @@ function drawCreatures(dt,x0,y0,x1,y1){
   const vx0=x0*S-20, vy0=y0*S-20, vx1=(x1+1)*S+20, vy1=(y1+1)*S+30;
   for (let k=corpses.length-1;k>=0;k--){ const c=corpses[k]; c.fade-=dt*1.2; if (c.fade<=0){ corpses.splice(k,1); continue; } }
   drawRoadsFarms(x0,y0,x1,y1);
-  const list=creatures.filter(c=>!c.onBoat&&c.x>vx0&&c.x<vx1&&c.y>vy0&&c.y<vy1).map(c=>[c.y,c]);
+  const far=zoom<0.3;
+  const list=far?[]:creatures.filter(c=>!c.onBoat&&c.x>vx0&&c.x<vx1&&c.y>vy0&&c.y<vy1).map(c=>[c.y,c]);
   for (const b of buildings) if (b.type!=='farm' && (b.x+0.5)*S>vx0 && (b.x+0.5)*S<vx1 && (b.y+1)*S>vy0 && b.y*S<vy1) list.push([(b.y+0.92)*S,b]);
   for (const v of villages) if (v.plan) list.push([(((v.plan.i/W)|0)+0.92)*S,{site:v}]);
   for (const r of ruins) if ((r.x+0.5)*S>vx0-S && (r.x+0.5)*S<vx1+S && (r.y+1)*S>vy0 && r.y*S<vy1+S) list.push([(r.y+0.92)*S-0.01,{ruin:r}]);
@@ -2326,6 +2360,9 @@ function drawCreatures(dt,x0,y0,x1,y1){
     ctx.strokeStyle='rgba(255,215,110,0.95)'; ctx.lineWidth=1.4/zoom+0.6;
     ctx.beginPath(); ctx.ellipse(selected.x,selected.y,9*U*0.6+2,3.5*U*0.6+1,0,0,7); ctx.stroke();
   }
+  if (far){ const R=2.2/zoom;
+    for (const c of creatures){ if (!c.alive||c.onBoat||c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1) continue; const KG=c.kind==='human'?kOf(c):null;
+      ctx.fillStyle=c.kind==='human'?(c.role==='bandido'?'#2a2228':KG?KG.color:'#f2e6c8'):'rgba(240,232,210,.85)'; const r=c.kind==='human'?R:R*0.7; ctx.fillRect(c.x-r/2,c.y-r,r,r); } }
   for (const [,o] of list){ if (o.site) drawSite(o.site); else if (o.ruin) drawRuin(o.ruin); else if (o.kind) drawCreature(o,1); else drawBuilding(o); }
   ctx.globalAlpha=1;
   if (selected && selected.alive && selected.kind!=='dragon'){
@@ -2338,6 +2375,7 @@ function drawCreatures(dt,x0,y0,x1,y1){
   }
 }
 
+// Gênese — civilizacao.js (parte 5 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== CIVILIZAÇÕES: DESENHOS DAS CONSTRUÇÕES ==================
 function lg(g,x0,y0,x1,y1,a,b){ const gr=g.createLinearGradient(x0,y0,x1,y1); gr.addColorStop(0,a); gr.addColorStop(1,b); return gr; }
 function poly(g,pts){ g.beginPath(); g.moveTo(pts[0],pts[1]); for(let k=2;k<pts.length;k+=2) g.lineTo(pts[k],pts[k+1]); g.closePath(); g.fill(); }
@@ -3446,6 +3484,7 @@ function releasePrisoner(c){
   logEvent(`🔓 ${c.name} cumpriu a pena${c.village?' e voltou a viver em '+c.village.name:''}`, '#9fe0a0');
 }
 
+// Gênese — lendarios.js (parte 6 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== LENDÁRIOS: DRAGÃO ==================
 let dragons=[], nextDragon=1, lastDragonYear=-99;
 const LEGENDS=[{id:'bearking',name:'Urso-Rei das Montanhas',need:()=>villages.some(v=>v.level>=2),needTxt:'🔒 Desbloqueia quando um acampamento crescer e virar vila (nível 2)'},
@@ -3760,6 +3799,7 @@ function drawDragons(){
   }
 }
 
+// Gênese — interface.js (parte 7 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== CIVILIZAÇÕES: DESENHO NA TELA ==================
 function flag(x,y,h,color,ph){
   ctx.strokeStyle='#3b2a1c'; ctx.lineWidth=0.7; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-h); ctx.stroke();
@@ -4034,6 +4074,7 @@ cv.addEventListener('pointerdown',e=>{
   if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake'].includes(tool.id) && !tool.ore && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); const ri=mouse.cell&&ruinInfo(mouse.cell.y*W+mouse.cell.x); if (ri) flashHint(ri); } } return; }
   mouse.down=true; mouse.last=mouse.cell;
   if (['fire','lava','lightning','storm','quake','meteor'].includes(tool.id)) chalPower();
+  if (['meadow','savanna','swamp'].includes(tool.id)) chalFlag('seed_'+tool.id);
   if (tool.legend && !unlocked.has(tool.legend)){ flashHint(LEGENDS.find(L=>L.id===tool.legend).needTxt); mouse.down=false; }
   else if (tool.spawn){ if (spawnCreatureAt(tool.spawn,mouse.cell.x,mouse.cell.y,tool.role,tool.race,tool.prof)!==false) SND.play('pop'); spawnTimer=0.3; }
   else if (tool.id==='dragon') summonDragon(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),false);
@@ -4123,7 +4164,7 @@ const touchEnd=e=>{
   if (e.pointerType!=='touch') return;
   e.stopImmediatePropagation();
   touches.delete(e.pointerId);
-  if (pendingTouch && pendingTouch.pointerId===e.pointerId && !gesture){ if (!moveMode() || tool.id==='inspect') replayDown(pendingTouch); else { pendingTouch=null; clearTimeout(pendingTimer); } }
+  if (pendingTouch && pendingTouch.pointerId===e.pointerId && !gesture){ if (!moveMode() || tool.id==='inspect') replayDown(pendingTouch); else { tapSelect(pendingTouch); pendingTouch=null; clearTimeout(pendingTimer); } }
   if (touches.size<2 && gesture){ gesture=null; }
   if (touches.size===0){ cv.__replayed=false; mouse.down=false; pan=null; mouse.inside=false; }
   else if (touches.size===1 && !gesture){ /* sobrou um dedo depois da pinça: não pinta */ cv.__replayed=false; }
@@ -4150,7 +4191,25 @@ function setSpeed(s){
   document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));
 }
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.s));
+// ===== dicas de primeiros passos (só na primeira vez) =====
+function tutSteps(){ const T=document.body.classList.contains('touchui');
+  return [
+    '🖌️ Você é o criador. Abra a aba <b>Terreno</b> e '+(T?'arraste o dedo':'clique e arraste')+' para pintar terra, floresta ou mar.',
+    '🧑 Na aba <b>Pessoas</b>, solte umas 10 pessoas num lugar verde. Elas fundam uma vila, que vira reino com o tempo.',
+    '👆 '+(T?'Feche as ferramentas (toque de novo na aba) e <b>toque</b>':'Use 🔍 Inspecionar e <b>clique</b>')+' num bicho ou numa pessoa para ver quem é. Com o som 🔊 ligado, os bichos fazem barulho!',
+    '📖 O <b>livro</b> lá em cima guarda a história do mundo. Lá dentro ficam os <b>🏆 Desafios</b>, se você quiser metas. Bom jogo!'
+  ]; }
+let tutI=0;
+function showTut(force){
+  try{ if (!force && (localStorage.getItem('genese_tut')==='1' || /teste/.test(location.search))) return; }catch(e){ if (!force) return; }
+  tutI=0; renderTut(); document.getElementById('tut').classList.remove('hidden');
+}
+function renderTut(){ const L=tutSteps(); document.getElementById('tStep').textContent='DICA '+(tutI+1)+' DE '+L.length; document.getElementById('tTxt').innerHTML=L[tutI]; document.getElementById('tNext').textContent=tutI<L.length-1?'Próxima ▶':'Começar ✔'; }
+function endTut(){ document.getElementById('tut').classList.add('hidden'); try{ localStorage.setItem('genese_tut','1'); }catch(e){} }
+document.getElementById('tNext').onclick=()=>{ if (tutI<tutSteps().length-1){ tutI++; renderTut(); } else endTut(); };
+document.getElementById('tSkip').onclick=endTut;
 function startWorld(kind,sd,plain){
+  setTimeout(()=>showTut(false),2600);
   loadingEl.style.display='flex';
   setTimeout(()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); generate(kind,sd,plain); yearEl.textContent='Ano 1';
     closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); loadingEl.style.display='none'; },30);
@@ -4173,7 +4232,8 @@ const SAVE_KEY='genese_save';
 function b64(arr){ const u=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength); let r=''; for (let i=0;i<u.length;i+=8192) r+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(r); }
 function unb64(str,Ctor){ const bin=atob(str), u=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new Ctor(u.buffer); }
 function serializeWorld(){
-  const cI=new Map(creatures.map((c,i)=>[c,i])), bI=new Map(buildings.map((b,i)=>[b,i])), kS=new Set(kingdoms), vS=new Set(villages);
+  const cI=new Map(creatures.map((c,i)=>[c,i])), bI=new Map(buildings.map((b,i)=>[b,i])), kS=new Set(kingdoms), vS=new Set(villages), dI=new Map(dragons.map((d,i)=>[d,i]));
+  const ghost=o=>('alive' in o && 'kind' in o && 'x' in o) || ('buildings' in o && 'cx' in o) || ('wars' in o && 'rel' in o) || ('maxHp' in o && 'i' in o && 'v' in o);
   const enc=(val,depth)=>{
     if (typeof val==='function') return undefined;
     if (val===null||typeof val!=='object') return (typeof val==='number'&&!isFinite(val))?0:val;
@@ -4182,13 +4242,15 @@ function serializeWorld(){
     if (kS.has(val)) return {__k:val.id};
     if (cI.has(val)) return {__c:cI.get(val)};
     if (bI.has(val)) return {__b:bI.get(val)};
+    if (dI.has(val)) return {__d:dI.get(val)};
     if (depth>5) return null;
+    if (!Array.isArray(val) && depth>1 && ghost(val)) return null;   // criatura/vila/reino que já sumiu: não vira cópia fantasma
     if (Array.isArray(val)) return val.map(x=>{ const e=enc(x,depth+1); return e===undefined?null:e; });
     if (Object.getPrototypeOf(val)!==Object.prototype) return null;   // barcos, desenhos etc. não são salvos
     const o={}; for (const k in val){ const e=enc(val[k],depth+1); if (e!==undefined) o[k]=e; } return o;
   };
   const flat=obj=>{ const o={}; for (const k in obj){ const e=enc(obj[k],1); if (e!==undefined) o[k]=e; } return o; };
-  return {app:'genese', v:1, tam:MAP_TAM, seed, year, ticks, era, eraLeft, eraMix, laws:{...LAWS},
+  return {app:'genese', v:SAVE_VER, tam:MAP_TAM, seed, year, ticks, era, eraLeft, eraMix, laws:{...LAWS},
     type:b64(type), height:b64(height), wet:b64(wet), ore:b64(ore), oreAmt:b64(oreAmt), oreGone,
     kingdoms:kingdoms.map(flat), villages:villages.map(flat), buildings:buildings.map(flat), creatures:creatures.map(flat), dragons:dragons.map(flat),
     nextId, nextKid, nextVid, nextDragon, lastDragonYear, chron, ruins, ruinSites, nextSite, weapons, nextW, chal, unlocked:[...unlocked], cam:{x:camX,y:camY,z:zoom}, saved:Date.now()};
@@ -4201,7 +4263,7 @@ const DB={ db:null,
   async get(k){ try{ return await this.op('readonly',st=>st.get(k)); }catch(e){ const t=localStorage.getItem('genese_'+k); return t?JSON.parse(t):undefined; } },
   async del(k){ try{ return await this.op('readwrite',st=>st.delete(k)); }catch(e){ localStorage.removeItem('genese_'+k); } },
 };
-const SLOTS=['auto','slot1','slot2','slot3'], SLOT_NAME={auto:'🔄 Salvamento automático',slot1:'Espaço 1',slot2:'Espaço 2',slot3:'Espaço 3'};
+const SLOTS=['auto','auto_prev','slot1','slot2','slot3'], SLOT_NAME={auto:'🔄 Salvamento automático',auto_prev:'🔄 Automático anterior',slot1:'Espaço 1',slot2:'Espaço 2',slot3:'Espaço 3'};
 function saveMeta(){ const K=kingdoms.filter(k=>k.alive).sort((a,b)=>villages.filter(v=>v.kingdom===b).length-villages.filter(v=>v.kingdom===a).length)[0];
   return {year, vil:villages.length, cr:creatures.length, hum:pop.human||0, tam:MAP_TAM, at:Date.now(), king:K?K.name:''}; }
 async function saveTo(slot,quiet){
@@ -4237,12 +4299,29 @@ function downloadSave(){
 }
 // jogos salvos na versão antiga (localStorage) passam para o Espaço 1
 (async()=>{ try{ const t=localStorage.getItem('genese_save'); if (!t) return; if (!(await DB.get('slot1'))){ const d=JSON.parse(t); await DB.put('slot1',d); await DB.put('meta:slot1',{year:d.year,vil:d.villages.length,cr:d.creatures.length,hum:d.creatures.filter(c=>c.kind==='human').length,tam:d.tam,at:d.saved||Date.now(),king:''}); } localStorage.removeItem('genese_save'); }catch(e){} })();
+const SAVE_VER=2;
+function migrateSave(d){   // deixa saves antigos no formato atual
+  d.v=d.v||1;
+  if (d.v<2){ d.weapons=d.weapons||[]; d.ruins=d.ruins||[]; d.ruinSites=d.ruinSites||[]; d.chal=d.chal||{done:{},st:{},f:{}}; d.chron=d.chron||[]; d.dragons=d.dragons||[]; }
+  d.v=SAVE_VER; return d;
+}
+function checkSave(d){   // confere tudo ANTES de mexer no mundo atual
+  const arr=k=>Array.isArray(d[k]);
+  if (!arr('kingdoms')||!arr('villages')||!arr('buildings')||!arr('creatures')) return 'faltam partes do mundo';
+  if (typeof d.year!=='number'||typeof d.ticks!=='number') return 'ano inválido';
+  const n=W*H;
+  try{ if (unb64(d.type,Uint8Array).length!==n || unb64(d.height,Float32Array).length!==n || unb64(d.ore,Uint8Array).length!==n) return 'mapa com tamanho errado'; }catch(e){ return 'mapa danificado'; }
+  if ((d.v||1)>SAVE_VER) return 'foi salvo numa versão mais nova do jogo; atualize a página';
+  return '';
+}
 function loadWorld(d){
   if (!d || d.app!=='genese'){ alert('Este arquivo não é um jogo salvo do Gênese.'); return; }
   if (d.tam!==MAP_TAM){   // o mapa tem outro tamanho: recarrega a página no tamanho certo
     DB.put('pending',d).then(()=>{ try{ sessionStorage.setItem('genese_pending','1'); }catch(e){} location.hash='tam='+d.tam; location.reload(); }).catch(()=>alert('Não deu para abrir este jogo neste aparelho.'));
     return;
   }
+  migrateSave(d);
+  const bad=checkSave(d); if (bad){ loadingEl.style.display='none'; alert('Não deu para abrir este jogo: '+bad+'. O mundo atual não foi alterado.'); return; }
   const K=d.kingdoms.map(o=>({...o})), V=d.villages.map(o=>({...o})), B=d.buildings.map(o=>({...o})), C=d.creatures.map(o=>({...o})), D=(d.dragons||[]).map(o=>({...o}));
   const kMap=new Map(K.map(k=>[k.id,k])), vMap=new Map(V.map(v=>[v.id,v]));
   const dec=val=>{ if (val===null||typeof val!=='object') return val;
@@ -4252,6 +4331,7 @@ function loadWorld(d){
     if ('__k' in val) return kMap.get(val.__k)||null;
     if ('__c' in val) return C[val.__c]||null;
     if ('__b' in val) return B[val.__b]||null;
+    if ('__d' in val) return D[val.__d]||null;
     const o={}; for (const k in val) o[k]=dec(val[k]); return o; };
   for (const arr of [K,V,B,C,D]) for (const o of arr) for (const k in o) o[k]=dec(o[k]);
   parts=[]; meteors=[]; corpses=[]; bolts=[]; mfx=[]; caravans=[]; boats=[]; shots=[]; select(null); resetCiv();
@@ -4284,7 +4364,9 @@ document.getElementById('mLoad').onclick=()=>{ mShow('mLoadS'); renderLoadSlots(
 document.getElementById('ldBack').onclick=()=>mShow('mMain');
 // ===== salvamento automático e pausa ao sair do app =====
 var pausedByHide=false, lastAuto=0;
-function autoSave(){ if (!gameStarted || menuOpen) return; lastAuto=performance.now(); saveTo('auto',true); }
+async function autoSave(){ if (!gameStarted || menuOpen) return; lastAuto=performance.now();
+  try{ const old=await DB.get('auto'), om=await DB.get('meta:auto'); if (old && om && om.year!==year){ await DB.put('auto_prev',old); await DB.put('meta:auto_prev',om); } }catch(e){}
+  saveTo('auto',true); }
 function onHide(){ if (!gameStarted || menuOpen) return; if (speed>0){ setSpeed(0); pausedByHide=true; document.getElementById('resumeBtn').classList.remove('hidden'); } autoSave(); }
 document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='hidden') onHide(); });
 addEventListener('pagehide',onHide);
@@ -4296,6 +4378,7 @@ document.getElementById('mContinue').onclick=()=>{ closeMenu(); if (menuCam){ ca
 document.getElementById('mNew').onclick=()=>openMenu('mWorld');
 document.getElementById('mLaws').onclick=()=>{ buildLaws(); mShow('mLawsS'); };
 document.getElementById('mAbout').onclick=()=>mShow('mAboutS');
+document.getElementById('aTut').onclick=()=>{ if (gameStarted){ closeMenu(); showTut(true); } else { try{ localStorage.removeItem('genese_tut'); }catch(e){} mShow('mMain'); flashHint('💡 As dicas vão aparecer quando você começar um mundo'); } };
 for (const id of ['wBack','lBack','aBack']) document.getElementById(id).onclick=()=>mShow('mMain');
 document.getElementById('newWorld').onclick=()=>openMenu('mWorld');
 document.getElementById('eraBtn').onclick=()=>{ const nx={normal:'seca',seca:'sombria',sombria:'normal'}[era]; setEra(nx); };
@@ -4611,6 +4694,7 @@ function updateCounters(){
 let uiTimer=0;
 window.__uiReady=true;
 
+// Gênese — render.js (parte 8 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== RENDERIZAÇÃO ==================
 const cloudShadows=[...Array(7)].map(()=>({x:rnd()*PW,y:rnd()*PH,r:(70+rnd()*110)*U,v:(5+rnd()*6)*U}));
 let time=0;
@@ -4643,8 +4727,8 @@ function render(dt){
   const x0=Math.max(0,Math.floor(camX/S)-1), y0=Math.max(0,Math.floor(camY/S)-1);
   const x1=Math.min(W-1,Math.ceil((camX+vw/zoom)/S)+1), y1=Math.min(H-1,Math.ceil((camY+vh/zoom)/S)+1);
 
-  // brilhos e espuma animados na água
-  for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++){
+  // brilhos animados na água (só quando dá para ver; afastado demais eles somem de qualquer jeito)
+  if (zoom>=0.5) for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++){
     const i=y*W+x, t=type[i];
     if (t>1) continue;
     const hs=hash(x,y,50);
@@ -4656,9 +4740,13 @@ function render(dt){
         ctx.drawImage(FX.foam,gx-3*U,gy-0.8*U,6*U,1.6*U);
       }
     }
-    let lx=0,ly=0,n=0;
-    for (const [dx,dy] of DIRS){ const a=x+dx,b=y+dy; if(a>=0&&b>=0&&a<W&&b<H&&type[b*W+a]>1&&type[b*W+a]!==LAVA){lx+=dx;ly+=dy;n++;} }
-    if (n){
+  }
+  // espuma da costa: usa a lista guardada
+  if (coastDirty) buildCoast();
+  for (let k=0;k<coastI.length;k++){
+    const i=coastI[k], x=i%W, y=(i/W)|0; if (x<x0||x>x1||y<y0||y>y1) continue;
+    const lx=coastX[k], ly=coastY[k];
+    {
       const p=0.5+0.5*Math.sin(time*1.8+x*0.8+y*0.6);
       ctx.globalAlpha=0.12+0.22*p;
       const cx=x*S+S/2+lx*S*(0.15+0.12*p), cy=y*S+S/2+ly*S*(0.15+0.12*p);

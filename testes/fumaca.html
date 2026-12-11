@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gênese — teste de fumaça</title>
+<style>
+body{font:14px system-ui,sans-serif;background:#16181f;color:#e8e2d0;margin:16px}
+h1{font:700 20px Georgia,serif;color:#ffd98a}
+table{border-collapse:collapse;width:100%;max-width:980px}td,th{border:1px solid #333;padding:5px 8px;text-align:left;vertical-align:top}
+.ok{color:#9fe0a0}.no{color:#ff8a6a;font-weight:700}.run{color:#ffd98a}
+iframe{width:420px;height:300px;border:1px solid #333;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>🧪 Teste de fumaça do Gênese</h1>
+<p>Roda vários mundos por dezenas de anos, salva e abre de novo, e confere se nada quebrou. Abra esta página pelo servidor local (não funciona abrindo o arquivo direto).</p>
+<p id="sum" class="run">Rodando…</p>
+<table><thead><tr><th>Teste</th><th>Resultado</th><th>Detalhes</th></tr></thead><tbody id="tb"></tbody></table>
+<iframe id="fr"></iframe>
+<script>
+// Cada teste abre o jogo numa moldura nova, para um teste não atrapalhar o outro.
+const results=[];
+function row(name,ok,det){ results.push({name,ok,det}); const tr=document.createElement('tr'); tr.innerHTML='<td>'+name+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'✔ passou':'✘ falhou')+'</td><td>'+det+'</td>'; document.getElementById('tb').appendChild(tr); }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function openGame(){
+  return new Promise(res=>{ const fr=document.getElementById('fr'); fr.onload=async()=>{ const w=fr.contentWindow; w.__errs=[]; w.addEventListener('error',e=>w.__errs.push(e.message+' (linha '+e.lineno+')')); await wait(600); res(w); }; fr.src='../index.html?teste='+Math.random(); });
+}
+// prepara um mundo com 2 povos humanos, orcs e bichos
+const SETUP=`(function(kind,sd){
+  startWorld(kind,sd);
+  return new Promise(r=>setTimeout(()=>{ speed=0;
+    const okv=(x,y)=>{ const t=type[y*W+x]; if(!isGrassy(t)) return false; let n=0; for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const q=T_(x+dx,y+dy); if(isGrassy(q)||q===FOREST) n++;} return n>=36; };
+    const spots=[]; for(let k=0;k<300000&&spots.length<3;k++){ const x=8+((rnd()*(W-16))|0), y=8+((rnd()*(H-16))|0); if(okv(x,y)&&!spots.some(s=>Math.hypot(s[0]-x,s[1]-y)<25)) spots.push([x,y]); }
+    if (spots[0]) for(let k=0;k<14;k++) makeCreature('human',(spots[0][0]+(rnd()-.5)*3)*S,(spots[0][1]+(rnd()-.5)*3)*S);
+    if (spots[1]) for(let k=0;k<10;k++) spawnCreatureAt('human',spots[1][0],spots[1][1],null,'orc');
+    if (spots[2]) for(let k=0;k<12;k++) makeCreature('human',(spots[2][0]+(rnd()-.5)*3)*S,(spots[2][1]+(rnd()-.5)*3)*S);
+    const a=spots[0]||[W/2|0,H/2|0]; for (const k of ['sheep','cow','rabbit','wolf','fox','chicken']) for(let i=0;i<6;i++) spawnCreatureAt(k,a[0]+6,a[1]+4);
+    r(spots.length); },2200));
+})`;
+const RUN=`(function(years){ for(let y=0;y<years;y++){ for(let k=0;k<240;k++){ updateCreatures(1/12); tick(); if(k%20===0) updateMeteors(0.3); } chalTick(); } })`;
+// confere se todas as ligações do mundo apontam para coisas que existem
+const LINKS=`(function(){ const C=new Set(creatures), V=new Set(villages), K=new Set(kingdoms), D=new Set(dragons), bad=[];
+  for (const c of creatures){ if (c.village && !V.has(c.village)) bad.push('vila de '+c.name); if (c.lead && !V.has(c.lead) && c.lead.alive) bad.push('liderança de '+c.name); if (c.dragon && !D.has(c.dragon)) bad.push('dragão-fantasma de '+c.name); if (c.lw && !weapons.some(w=>w.id===c.lw)) bad.push('arma de '+c.name); }
+  for (const v of villages){ if (!K.has(v.kingdom)) bad.push('reino da vila '+v.name); if (v.leader && v.leader.alive && !C.has(v.leader)) bad.push('líder-fantasma de '+v.name); for (const b of v.buildings) if (b.dead) bad.push('casa morta em '+v.name); }
+  for (const w of weapons) if (w.hid && !creatures.some(c=>c.id===w.hid&&c.alive)) bad.push('arma sem dono '+w.name);
+  return bad.slice(0,6); })()`;
+(async()=>{
+  const worlds=[['continente',11],['arquipelago',22],['gemeas',33],['picos',44]];
+  for (const [kind,sd] of worlds){
+    const w=await openGame(); const t0=performance.now(); let err=null, info='';
+    try{ await w.eval(SETUP)(kind,sd); w.eval(RUN)(80); info=w.eval(`'ano '+year+' · '+villages.length+' vilas · '+(pop.human||0)+' pessoas · '+creatures.length+' criaturas · '+ruins.length+' ruínas · '+weapons.length+' armas · '+Object.keys(chal.done).length+' desafios'`); }catch(e){ err=e.message; }
+    const errs=err?[err]:w.__errs; const links=err?[]:w.eval(LINKS);
+    row('Mundo "'+kind+'" por 80 anos',!errs.length&&!links.length,(errs.length?'Erro: '+errs.slice(0,2).join(' | '):info)+(links.length?' · Ligações quebradas: '+links.join(', '):'')+' · '+Math.round((performance.now()-t0)/1000)+' s');
+    if (kind==='continente'){
+      // salvar e abrir de novo
+      try{
+        const r=w.eval(`(function(){ const d=JSON.parse(JSON.stringify(serializeWorld())); const a={y:year,c:creatures.length,b:buildings.length,v:villages.length,r:ruins.length,w:weapons.length,ch:Object.keys(chal.done).length,l:villages.filter(v=>v.leader).length};
+          loadWorld(d); const b={y:year,c:creatures.length,b:buildings.length,v:villages.length,r:ruins.length,w:weapons.length,ch:Object.keys(chal.done).length,l:villages.filter(v=>v.leader).length}; return {a,b,size:JSON.stringify(d).length}; })()`);
+        await wait(300); const links=w.eval(LINKS); w.eval(RUN)(10);
+        const same=JSON.stringify(r.a)===JSON.stringify(r.b);
+        row('Salvar e abrir de novo',same&&!links.length&&!w.__errs.length,'antes '+JSON.stringify(r.a)+' · depois '+JSON.stringify(r.b)+' · '+Math.round(r.size/1024)+' KB'+(links.length?' · quebradas: '+links.join(', '):'')+(w.__errs.length?' · erro: '+w.__errs[0]:''));
+      }catch(e){ row('Salvar e abrir de novo',false,e.message); }
+      // arquivo danificado não pode estragar o mundo aberto
+      try{
+        w.alert=()=>{}; const r=w.eval(`(function(){ const y=year, c=creatures.length; const d=JSON.parse(JSON.stringify(serializeWorld())); d.type='AAAA'; loadWorld(d); const d2=JSON.parse(JSON.stringify(serializeWorld())); delete d2.creatures; loadWorld(d2); return {ok:year===y&&creatures.length===c, y, c2:creatures.length}; })()`);
+        row('Arquivo danificado é recusado',r.ok,'o mundo continuou no ano '+r.y+' com '+r.c2+' criaturas');
+      }catch(e){ row('Arquivo danificado é recusado',false,e.message); }
+      // save da versão antiga (v1)
+      try{
+        const r=w.eval(`(function(){ const d=JSON.parse(JSON.stringify(serializeWorld())); d.v=1; delete d.weapons; delete d.ruins; delete d.ruinSites; delete d.chal; loadWorld(d); return {v:SAVE_VER, ok:Array.isArray(weapons)&&Array.isArray(ruins)&&!!chal.done}; })()`);
+        w.eval(RUN)(3);
+        row('Abre save antigo (versão 1)',r.ok&&!w.__errs.length,'convertido para a versão '+r.v);
+      }catch(e){ row('Abre save antigo (versão 1)',false,e.message); }
+      // toque no celular abre o bicho
+      try{
+        const r=await w.eval(`(async function(){ document.body.classList.add('touchui'); document.body.classList.remove('toolsOpen'); select(null); const c=creatures.find(o=>o.alive&&o.kind==='sheep')||creatures.find(o=>o.alive&&o.kind!=='human'); if(!c) return {ok:false,why:'sem bicho'};
+          zoom=2; camX=c.x-vw/zoom/2; camY=c.y-vh/zoom/2; clampCam(); const cv=document.querySelector('canvas'), sx=(c.x-camX)*zoom+6, sy=(c.y-6-camY)*zoom+6;
+          const ev=t=>new PointerEvent(t,{clientX:sx,clientY:sy,pointerId:5,pointerType:'touch',bubbles:true,cancelable:true,buttons:t==='pointerup'?0:1});
+          cv.dispatchEvent(ev('pointerdown')); cv.dispatchEvent(ev('pointerup')); await new Promise(r=>setTimeout(r,80)); return {ok:!!selected && Math.hypot(selected.x-c.x,selected.y-c.y)<14, k:selected?selected.kind:''}; })()`);
+        row('Toque abre o bicho (celular)',r.ok,r.ok?'abriu: '+r.k:'não abriu ('+(r.why||'')+')');
+      }catch(e){ row('Toque abre o bicho (celular)',false,e.message); }
+    }
+  }
+  const fail=results.filter(r=>!r.ok).length;
+  const sum=document.getElementById('sum'); sum.className=fail?'no':'ok'; sum.textContent=fail?('✘ '+fail+' de '+results.length+' testes falharam'):('✔ Todos os '+results.length+' testes passaram');
+  window.__result={total:results.length,fail,results};
+})();
+</script>
+</body>
+</html>
