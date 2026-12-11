@@ -6281,7 +6281,8 @@ setTimeout(async()=>{
   LD.hide();
   lastT=performance.now();
   requestAnimationFrame(frame);
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // no app Android (Capacitor) os arquivos já vêm dentro do app: o service worker só atrapalharia as atualizações
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) navigator.serviceWorker.register('sw.js').catch(()=>{});
   try{ if (sessionStorage.getItem('genese_pending')){ sessionStorage.removeItem('genese_pending'); setTimeout(async()=>{ const d=await DB.get('pending'); await DB.del('pending'); if (d) loadWorld(d); },400); } }catch(e){}
 },30);
 </script>

@@ -31,3 +31,9 @@ Para mudar algo: edite os arquivos em `fonte/` e rode `node montar.cjs`. Nunca e
 Teste automático: com um servidor local ligado na pasta, abra `testes/fumaca.html`.
 
 Política de privacidade: `privacidade.html`.
+
+## App Android (Capacitor)
+- `npm run android`: monta o jogo, copia para `www/` e atualiza o projeto `android/`.
+- `npm run abrir`: abre o projeto no Android Studio, para gerar o APK/AAB.
+- Precisa de Java 17 ou mais novo (o Android Studio já traz um) e do Android SDK.
+- ID do app na Play Store: `io.github.weliton22bit.genese` (não muda depois de publicado).

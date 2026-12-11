@@ -1,0 +1,19 @@
+{
+  "name": "genese-simulador-de-mundo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gênese — Simulador de Mundo (app Android com Capacitor)",
+  "scripts": {
+    "montar": "node montar.cjs",
+    "preparar": "node montar.cjs && node preparar-app.cjs",
+    "android": "npm run preparar && npx cap sync android",
+    "abrir": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1"
+  }
+}
