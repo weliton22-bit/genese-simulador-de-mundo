@@ -140,6 +140,16 @@ const TOOLS = [
   {id:'lightning',tab:'clima',  name:'Raio',       ico:'⚡'},
   {id:'quake',   tab:'clima',   name:'Terremoto',  ico:'🌋'},
   {id:'lava',    tab:'clima',   name:'Lava',       paint:LAVA},
+  {id:'meteorshower',tab:'clima',name:'Chuva de Meteoros', ico:'🌠', prem:1},
+  {id:'chainbolt',tab:'clima',  name:'Raios em Cadeia', ico:'🌩️', prem:1},
+  {id:'megaquake',tab:'clima',  name:'Grande Terremoto', ico:'💥', prem:1},
+  {id:'tornado', tab:'clima',   name:'Tornado', ico:'🌪️', prem:1},
+  {id:'volcano', tab:'clima',   name:'Vulcão', prem:1},
+  {id:'plague',  tab:'clima',   name:'Praga de Gafanhotos', ico:'🦗', prem:1},
+  {id:'tsunami', tab:'clima',   name:'Tsunami', ico:'🌊', prem:1},
+  {id:'blizzard',tab:'clima',   name:'Nevasca Glacial', ico:'❄️', prem:1},
+  {id:'ufo',     tab:'clima',   name:'Invasão de OVNIs', ico:'🛸', prem:1},
+  {id:'blackhole',tab:'clima',  name:'Buraco Negro', prem:1},
   {id:'inspect', tab:'animais', name:'Inspecionar',ico:'🔍'},
   {id:'sheep',   tab:'animais', name:'Ovelha',     spawn:'sheep',   held:true},
   {id:'cow',     tab:'animais', name:'Vaca',       spawn:'cow',     held:true},
@@ -161,6 +171,11 @@ const TOOLS = [
   {id:'seal',    tab:'animais', name:'Foca',       spawn:'seal',    held:true},
   {id:'crab',    tab:'animais', name:'Caranguejo', spawn:'crab',    held:true},
   {id:'guaiamu', tab:'animais', name:'Guaiamu',    spawn:'guaiamu', held:true},
+  {id:'grizzly', tab:'animais', name:'Urso Pardo', spawn:'grizzly', held:true, prem:1},
+  {id:'deer',    tab:'animais', name:'Cervo',      spawn:'deer',    held:true, prem:1},
+  {id:'boar',    tab:'animais', name:'Javali',     spawn:'boar',    held:true, prem:1},
+  {id:'croc',    tab:'animais', name:'Crocodilo',  spawn:'croc',    held:true, prem:1},
+  {id:'eagle',   tab:'animais', name:'Águia',      spawn:'eagle',   held:true, prem:1},
   {id:'ore1', tab:'recursos', name:'Pedras', ore:1, held:true},
   {id:'ore2', tab:'recursos', name:'Ferro', ore:2, held:true},
   {id:'ore3', tab:'recursos', name:'Prata', ore:3, held:true},
@@ -176,6 +191,8 @@ const TOOLS = [
   {id:'dragon',  tab:'lendarios',name:'Dragão'},
   {id:'bearking',tab:'lendarios',name:'Urso-Rei',  spawn:'bearking', legend:'bearking'},
   {id:'serpent', tab:'lendarios',name:'Serpente Gigante', spawn:'serpent', legend:'serpent'},
+  {id:'dragon2', tab:'lendarios',name:'Dragão Ancestral', prem:1},
+  {id:'phoenix', tab:'lendarios',name:'Fênix', spawn:'phoenix', prem:1},
 ];
 let tool=TOOLS[3], tab='terreno';
 const SIZES=[1,3,5,9,15]; let brushSize=3;
@@ -217,6 +234,7 @@ function paintLine(a,b){
 }
 function applyHeld(dt){
   const c=mouse.cell; if(!c) return;
+  if (tool.prem && !MM.has(tool.id)){ mouse.down=false; return; }
   if (tool.id==='rain'||tool.id==='storm') SND.play('rain');
   if (['fire','lava','lightning','storm','quake','meteor'].includes(tool.id)) chalPower();
   const r=brushR();
@@ -275,13 +293,25 @@ cv.addEventListener('pointerdown',e=>{
   if (e.button===1||e.button===2){ e.preventDefault(); pan={x:e.clientX,y:e.clientY,cx:camX,cy:camY}; cv.style.cursor='grabbing'; return; }
   if (e.button!==0) return;
   const hit=pickDragon(e.clientX/zoom+camX,e.clientY/zoom+camY)||pickCreature(e.clientX/zoom+camX,e.clientY/zoom+camY);
-  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake'].includes(tool.id) && !tool.ore && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); const ri=mouse.cell&&ruinInfo(mouse.cell.y*W+mouse.cell.x); if (ri) flashHint(ri); } } return; }
+  if (tool.id==='inspect' || (hit && !['meteor','fire','rain','lava','raise','lower','dragon','storm','lightning','quake','dragon2','meteorshower','chainbolt','megaquake','tornado','volcano','plague','tsunami','blizzard','ufo','blackhole'].includes(tool.id) && !tool.ore && !tool.spawn)){ if (hit) select(hit); else { const b=pickBuilding(e.clientX/zoom+camX,e.clientY/zoom+camY); if (b) selectVillage(b.v); else { select(null); selectVillage(null); const ri=mouse.cell&&ruinInfo(mouse.cell.y*W+mouse.cell.x); if (ri) flashHint(ri); } } return; }
   mouse.down=true; mouse.last=mouse.cell;
-  if (['fire','lava','lightning','storm','quake','meteor'].includes(tool.id)) chalPower();
+  if (tool.prem && !MM.has(tool.id)){ mouse.down=false; offerTool(tool); return; }
+  if (['fire','lava','lightning','storm','quake','meteor','meteorshower','chainbolt','megaquake','tornado','volcano','plague','tsunami','blizzard','ufo','blackhole'].includes(tool.id)) chalPower();
   if (['meadow','savanna','swamp'].includes(tool.id)) chalFlag('seed_'+tool.id);
   if (tool.legend && !unlocked.has(tool.legend)){ flashHint(LEGENDS.find(L=>L.id===tool.legend).needTxt); mouse.down=false; }
   else if (tool.spawn){ if (spawnCreatureAt(tool.spawn,mouse.cell.x,mouse.cell.y,tool.role,tool.race,tool.prof)!==false) SND.play('pop'); spawnTimer=0.3; }
   else if (tool.id==='dragon') summonDragon(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),false);
+  else if (tool.id==='dragon2') summonDragon(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),false,true);
+  else if (tool.id==='meteorshower') meteorShower(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR());
+  else if (tool.id==='chainbolt') chainLightning(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
+  else if (tool.id==='tornado') spawnTornado(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
+  else if (tool.id==='volcano') volcanoAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR());
+  else if (tool.id==='tsunami') tsunamiAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR());
+  else if (tool.id==='blizzard') blizzardAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR());
+  else if (tool.id==='ufo') ufoInvasion(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
+  else if (tool.id==='blackhole') blackHoleAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR());
+  else if (tool.id==='plague') plagueAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
+  else if (tool.id==='megaquake') megaQuake(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR());
   else if (tool.ore){ spawnTimer=0; oreHeld(mouse.cell,brushR(),0,tool.ore); }
   else if (tool.id==='lightning') lightningAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1));
   else if (tool.id==='quake') quakeAt(clamp(mouse.cell.x,0,W-1),clamp(mouse.cell.y,0,H-1),brushR()+3);
@@ -414,7 +444,7 @@ document.getElementById('tNext').onclick=()=>{ if (tutI<tutSteps().length-1){ tu
 document.getElementById('tSkip').onclick=endTut;
 function startWorld(kind,sd,plain){
   LD.show(); building=true;
-  setTimeout(async()=>{ parts=[]; meteors=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
+  setTimeout(async()=>{ parts=[]; meteors=[]; cataQ=[]; rebirthQ=[]; tornados=[]; volcanos=[]; bombs=[]; swarms=[]; waves=[]; blizzards=[]; frozen=[]; ufos=[]; ufoShots=[]; holes=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
     closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); building=false; LD.hide(false,()=>showTut(false)); },30);
 }
 // ================== MENU INICIAL ==================
@@ -453,7 +483,7 @@ function serializeWorld(){
     const o={}; for (const k in val){ const e=enc(val[k],depth+1); if (e!==undefined) o[k]=e; } return o;
   };
   const flat=obj=>{ const o={}; for (const k in obj){ const e=enc(obj[k],1); if (e!==undefined) o[k]=e; } return o; };
-  return {app:'genese', v:SAVE_VER, tam:MAP_TAM, seed, year, ticks, era, eraLeft, eraMix, laws:{...LAWS},
+  return {frz:frozen.map(f=>[f.i,f.o,Math.round(f.left)]), app:'genese', v:SAVE_VER, tam:MAP_TAM, seed, year, ticks, era, eraLeft, eraMix, laws:{...LAWS},
     type:b64(type), height:b64(height), wet:b64(wet), ore:b64(ore), oreAmt:b64(oreAmt), oreGone,
     kingdoms:kingdoms.map(flat), villages:villages.map(flat), buildings:buildings.map(flat), creatures:creatures.map(flat), dragons:dragons.map(flat),
     nextId, nextKid, nextVid, nextDragon, lastDragonYear, chron, ruins, ruinSites, nextSite, weapons, nextW, chal, unlocked:[...unlocked], cam:{x:camX,y:camY,z:zoom}, saved:Date.now()};
@@ -550,6 +580,7 @@ function loadWorld(d){
   unlocked.clear(); for (const u of d.unlocked||[]) unlocked.add(u);
   chron=d.chron||[]; renderHistory();
   weapons=d.weapons||[]; nextW=d.nextW||1; chal=d.chal||{done:{},st:{},f:{}}; chal.done=chal.done||{}; chal.st=chal.st||{}; chal.f=chal.f||{};
+  frozen=(Array.isArray(d.frz)?d.frz:[]).map(a=>({i:a[0],o:a[1],left:a[2]}));
   ruins=d.ruins||[]; ruinSites=d.ruinSites||[]; nextSite=d.nextSite||1; ruinAt=new Map(ruins.map(r=>[r.i,r])); setTimeout(()=>updateFavBar(true),0);
   Object.assign(LAWS,d.laws||{});
   year=d.year; ticks=d.ticks; era=d.era||'normal'; eraLeft=d.eraLeft||30; eraMix=d.eraMix||{seca:0,sombria:0};
@@ -598,7 +629,7 @@ function buildWorldScreen(){
     drawPreview(c,K.id,wChoice.seed,wChoice.plain);
   }
   const sz=document.getElementById('wSize'); sz.innerHTML='';
-  for (const k in MAP_SIZES){ const b=document.createElement('button'); b.textContent=MAP_SIZES[k][2]; b.className=k===wChoice.tam?'on':''; b.title=MAP_SIZES[k][0]+' × '+MAP_SIZES[k][1]+' quadrados'; b.onclick=()=>{ wChoice.tam=k; buildWorldScreen(); }; sz.appendChild(b); }
+  for (const k in MAP_SIZES){ const b=document.createElement('button'); b.textContent=MAP_SIZES[k][2]; b.className=k===wChoice.tam?'on':''; b.title=MAP_SIZES[k][0]+' × '+MAP_SIZES[k][1]+' quadrados'; b.onclick=()=>{ wChoice.tam=k; buildWorldScreen(); }; if (k==='gg' && !MM.owned('mapa_gigante')){ b.textContent='🔒 '+MAP_SIZES[k][2]; b.classList.add('premSize'); b.onclick=()=>MM.openShop(); } sz.appendChild(b); }
   const pb=document.getElementById('wPlainBox'); pb.style.display=wChoice.kind==='branco'?'':'none';
   for (const b of pb.querySelectorAll('button')){ b.classList.toggle('on',(b.dataset.p==='1')===wChoice.plain); b.onclick=()=>{ wChoice.plain=b.dataset.p==='1'; buildWorldScreen(); }; }
 }
@@ -659,12 +690,16 @@ function buildTools(){
     if (t.paint!==undefined) b.appendChild(swatch(t.paint));
     else if (t.ore){ const cc=document.createElement('canvas'); cc.width=68; cc.height=68; const g=cc.getContext('2d'); const gr=g.createRadialGradient(34,40,4,34,40,34); gr.addColorStop(0,'#6a8a4a'); gr.addColorStop(1,'#34482a'); g.fillStyle=gr; g.fillRect(0,0,68,68); if (t.ore>=3){ g.globalCompositeOperation='lighter'; g.globalAlpha=0.5; g.drawImage(t.ore===4?FX.goldGlow:FX.mithGlow,8,6,52,52); g.globalAlpha=1; g.globalCompositeOperation='source-over'; } const sp=ORE_SPR[t.ore]; g.drawImage(sp.c,6,12,56,40); b.appendChild(cc); }
     else if (t.id==='dragon') b.appendChild(dragonIcon(0));
+    else if (t.id==='dragon2') b.appendChild(dragonIcon(3));
+    else if (t.id==='volcano') b.appendChild(volcanoIcon());
+    else if (t.id==='blackhole') b.appendChild(holeIcon());
     else if (t.spawn) b.appendChild(creatureIcon(t.spawn,0,t.role,t.race,t.prof));
     else { const s=document.createElement('div'); s.className='ico'; s.textContent=t.ico; b.appendChild(s); }
     const l=document.createElement('div'); l.textContent=t.name; b.appendChild(l);
     const locked=t.legend&&!unlocked.has(t.legend);
     if (locked){ b.classList.add('locked'); const lk=document.createElement('span'); lk.className='lock'; lk.textContent='🔒'; b.appendChild(lk); }
-    b.onclick=()=>{ tool=t; buildTools(); };
+    if (t.prem && !MM.owned(t.id)){ const on=MM.has(t.id); b.classList.add(on?'trial':'premLock'); const lk=document.createElement('span'); lk.className='prem'; lk.textContent=on?'⏱':'🔒▶'; b.appendChild(lk); }
+    b.onclick=()=>{ if (t.prem && !MM.has(t.id)){ offerTool(t); return; } tool=t; buildTools(); };
     toolsEl.appendChild(b);
   }
   if (window.__uiReady){ cardTool=null; updateCard(); }
@@ -684,7 +719,7 @@ setBrush(3);
 
 function creatureIcon(kind,look,role,race,prof){
   const c=document.createElement('canvas'); c.width=c.height=68; const g=c.getContext('2d');
-  const hb=KINDS[kind].habitat, bg=KINDS[kind].legend?['#f2d27a','#a8741e']:hb==='water'?['#6cc0cf','#2d6a9c']:(hb==='beach'||hb==='coast')?['#f0dcaa','#b8995e']:hb==='forest'?['#5f9a4a','#2a5a2c']:(hb==='mangrove'||hb==='amphib')?['#8a7a52','#3d3424']:['#9fcf72','#4f8a3a'];
+  const hb=KINDS[kind].habitat, bg=(KINDS[kind].legend||KINDS[kind].mythic)?['#f2d27a','#a8741e']:hb==='air'?['#9ad0f0','#3f7cb4']:hb==='croc'?['#7a8a52','#3d4a2a']:hb==='water'?['#6cc0cf','#2d6a9c']:(hb==='beach'||hb==='coast')?['#f0dcaa','#b8995e']:hb==='forest'?['#5f9a4a','#2a5a2c']:(hb==='mangrove'||hb==='amphib')?['#8a7a52','#3d3424']:['#9fcf72','#4f8a3a'];
   const gr=g.createLinearGradient(0,0,0,68); gr.addColorStop(0,bg[0]); gr.addColorStop(1,bg[1]); g.fillStyle=gr; g.fillRect(0,0,68,68);
   if (kind==='fish'||kind==='piranha'){ const FS=kind==='piranha'?PIRANHA:FISH; for (let k=0;k<3;k++){ const f=FS[k%FS.length]; g.drawImage(f.c,8+k*14,14+k*14,f.w*4.4,f.h*4.4); } return c; }
   const fr=kind==='human'&&(role||race)?humanSet({kind,look:look||0,role,race}):framesFor(kind,look), f=fr[3]||fr[2]||fr[0];
@@ -782,11 +817,12 @@ function stateText(c){
   if (c.state==='indo' && c.task==='passeio') return ({visita:'Viajando para visitar outra vila 🧳',ruina:'Indo explorar ruínas distantes 🧭',passeio:'Passeando pelos arredores 🚶'})[c.tripKind]||'Passeando 🚶';
   if (c.state==='indo' && c.task==='casa') return 'Ferido, voltando para casa 🩹';
   if (c.state==='descansando') return 'Descansando em casa para sarar 🏠';
+  if (c.state==='hibernando') return 'Hibernando na toca 💤';
   if (c.state==='migrando') return c.kind==='wolf'?'Percorrendo o território com a matilha 🐺':'Mudando de pasto com o bando';
   if (c.state==='indo') return {esconder:'Fugindo para o esconderijo',pesca:'Indo pescar',frutas:'Indo colher frutas',madeira:'Indo cortar madeira',pedra:'Indo buscar pedra',minerio:'Indo minerar',fazenda:'Indo para a plantação',construir:'Indo construir',comer:'Indo comer na vila',forja:'Indo para a forja',curar:'Indo cuidar de um ferido',estudar:'Indo estudar na torre',deposit:'Levando recursos para a vila'}[c.task]||'Andando';
   return STATE_TXT[c.state]||c.state;
 }
-Object.assign(STATE_TXT,{forjando:'Forjando armas na forja 🔨',curando:'Cuidando de um ferido 🌿',flechando:'Caçando com arco e flecha 🏹',magia:'Lançando magia 🔮',dragao:'Lutando contra o dragão 🐉',patrulhando:'Patrulhando a vila 👮',perseguindo:'Perseguindo um bandido 🚨',assaltando:'Indo assaltar alguém 💰',preso:'Preso na cadeia ⛓️',pescando:'Pescando 🎣','colhendo frutas':'Colhendo frutas 🍒','cortando madeira':'Cortando madeira 🪓',minerando:'Quebrando pedra ⛏️',cultivando:'Cuidando da plantação 🌾',construindo:'Construindo 🔨',
+Object.assign(STATE_TXT,{voando:'Voando pelos ares! 🌪️',forjando:'Forjando armas na forja 🔨',curando:'Cuidando de um ferido 🌿',flechando:'Caçando com arco e flecha 🏹',magia:'Lançando magia 🔮',dragao:'Lutando contra o dragão 🐉',patrulhando:'Patrulhando a vila 👮',perseguindo:'Perseguindo um bandido 🚨',assaltando:'Indo assaltar alguém 💰',preso:'Preso na cadeia ⛓️',pescando:'Pescando 🎣','colhendo frutas':'Colhendo frutas 🍒','cortando madeira':'Cortando madeira 🪓',minerando:'Quebrando pedra ⛏️',cultivando:'Cuidando da plantação 🌾',construindo:'Construindo 🔨',
   marchando:'Marchando para a guerra ⚔️',guardando:'Guardando a vila 🛡️',combatendo:'Lutando na batalha ⚔️',atacando:'Atacando construções 🔥'});
 const kpanelEl=document.getElementById('kpanel');
 document.getElementById('kClose').onclick=()=>selectVillage(null);
@@ -922,5 +958,30 @@ function updateCounters(){
   document.getElementById('cBody').innerHTML='<div class="muted">Ano '+year+'</div><div class="csec">Animais</div><div class="cgrid">'+a+'</div><div class="csec">Pessoas</div><div class="cgrid">'+p+'</div><div class="csec">Civilizações</div><div class="cgrid">'+cv2+'</div><div class="csec">Lendários</div><div class="cgrid">'+lg2+'</div>';
 }
 let uiTimer=0;
+// ---------- conteúdo especial: aviso, cronômetro de 4 minutos e Loja Divina ----------
+function toolEmoji(t){ return t.spawn?(KINDS[t.spawn].emoji||'✨'):t.id==='dragon2'?'🐲':t.id==='volcano'?'🌋':t.id==='blackhole'?'🕳️':(t.ico||'✨'); }
+function offerTool(t){ MM.offer(t.id,t.name,toolEmoji(t)); }
+MM.onChange=()=>{ if (window.__uiReady) buildTools(); updateTrialChip(); };
+MM.onUnlocked=(id,name,trial)=>{
+  SND.play('pop');
+  if (trial){ const t=TOOLS.find(x=>x.id===id); if (t){ tool=t; buildTools(); } showBanner('▶ '+name+' liberado!','Use à vontade por 4 minutos',true,3200); }
+  else { showBanner('🛒 Obrigado!',name+' é seu para sempre',true,3400); celebrateFx(); }
+  updateTrialChip();
+};
+function celebrateFx(){ try{ for (let k=0;k<30;k++) spawn('spark',camX+vw/zoom*(0.2+rnd()*0.6),camY+vh/zoom*(0.25+rnd()*0.4)); }catch(e){} }
+const trialChip=document.getElementById('trialChip'); let trialPrev=new Set();
+function updateTrialChip(){
+  const L=MM.activeTrials().sort((a,b)=>a.left-b.left), now=new Set(L.map(x=>x.id));
+  for (const id of trialPrev) if (!now.has(id) && !MM.has(id)){ const t=TOOLS.find(x=>x.id===id); flashHint('⏱ O tempo de '+(t?t.name:'')+' acabou. O que você criou continua no mundo.'); if (window.__uiReady) buildTools(); if (mouse.down && tool.id===id) mouse.down=false; }
+  trialPrev=now;
+  if (!L.length){ trialChip.classList.add('hidden'); return; }
+  const s=Math.ceil(L[0].left/1000), t=TOOLS.find(x=>x.id===L[0].id);
+  trialChip.textContent='⏱ '+String((s/60)|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+' · '+(t?t.name:'')+(L.length>1?' +'+(L.length-1):'');
+  trialChip.classList.remove('hidden');
+}
+setInterval(updateTrialChip,500);
+trialChip.onclick=()=>MM.openShop();
+document.getElementById('shopBtn').onclick=()=>MM.openShop();
+document.getElementById('mShop').onclick=()=>MM.openShop();
 window.__uiReady=true;
 

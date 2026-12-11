@@ -52,6 +52,28 @@ function oreArrived(v,key){
   if ((key==='gold'||key==='silver') && !v.richLog){ v.richLog=true; logEvent('💰 '+v.name+' começou a enriquecer com '+(key==='gold'?'ouro':'prata'), '#ffd24a'); }
 }
 function oreNearVillage(v){ for (const i of oreCells) if (ore[i] && Math.hypot(i%W-v.cx,((i/W)|0)-v.cy)<22) return true; return false; }
+// fila de efeitos do Cataclismo (chuva de meteoros, raios em cadeia, tremores)
+let cataQ=[];
+function cataTick(dt){ updateDisasters(dt); for (let k=cataQ.length-1;k>=0;k--){ const q=cataQ[k]; q.t-=dt; if (q.t<=0){ cataQ.splice(k,1); try{ q.fn(); }catch(e){} } } }
+function meteorShower(cx,cy,r){
+  const n=10+Math.round(r*2), rad=6+r*1.5;
+  for (let k=0;k<n;k++){ const a=Math.random()*Math.PI*2, d=Math.sqrt(Math.random())*rad, x=Math.round(cx+Math.cos(a)*d), y=Math.round(cy+Math.sin(a)*d*0.8);
+    cataQ.push({t:k*0.22+Math.random()*0.15, fn:()=>launchMeteor(Math.max(0,Math.min(W-1,x)),Math.max(0,Math.min(H-1,y)),1.6+Math.random()*1.6)}); }
+  logEvent('🌠 Uma chuva de meteoros caiu do céu!','#ffb46b');
+}
+function chainLightning(cx,cy){
+  lightningAt(cx,cy);
+  let px=(cx+.5)*S, py=(cy+.5)*S; const hit=new Set(), steps=[];
+  for (let j=0;j<6;j++){ let best=null, bd=(j?8:12)*S;
+    for (const o of creatures){ if (!o.alive||hit.has(o)) continue; const d=Math.hypot(o.x-px,o.y-py); if (d<bd){ bd=d; best=o; } }
+    if (!best) break; hit.add(best); px=best.x; py=best.y; steps.push([Math.floor(px/S),Math.floor(py/S)]); }
+  steps.forEach((p,j)=>cataQ.push({t:0.14*(j+1), fn:()=>lightningAt(Math.max(0,Math.min(W-1,p[0])),Math.max(0,Math.min(H-1,p[1])))}));
+}
+function megaQuake(cx,cy,r){
+  quakeAt(cx,cy,r+9); shake=Math.max(shake,14);
+  for (const [t,dx,dy,rr] of [[0.8,4,-3,5],[1.6,-5,3,5],[2.4,2,4,4]]) cataQ.push({t, fn:()=>{ quakeAt(Math.max(0,Math.min(W-1,cx+dx)),Math.max(0,Math.min(H-1,cy+dy)),r+rr); shake=Math.max(shake,8); }});
+  logEvent('💥 Um Grande Terremoto sacudiu o mundo!','#ffb46b');
+}
 function launchMeteor(cx,cy,R){ meteors.push({tx:cx*S+S/2, ty:cy*S+S/2, cx, cy, R, t:0, dur:0.85, x:0, y:0}); }
 function updateMeteors(dt){
   for (let k=meteors.length-1;k>=0;k--){

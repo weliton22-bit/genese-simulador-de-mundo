@@ -15,6 +15,8 @@ O jogo que roda é o `index.html` (um arquivo só, funciona até sem servidor). 
 | `fonte/pagina.html` | a estrutura da página (botões, painéis, menus) |
 | `fonte/estilo.css` | cores, tamanhos e o visual da interface |
 | `fonte/js/abertura.js` | tela de abertura: planeta se formando, frases e barra de progresso |
+| `fonte/js/desastres.js` | desastres especiais: Tornado, Vulcão, Praga de Gafanhotos, Tsunami, Nevasca Glacial, Invasão de OVNIs e Buraco Negro |
+| `fonte/js/loja.js` | Loja Divina, vídeos premiados de 4 minutos e ponte para AdMob e Google Play Billing (modo de teste no navegador) |
 | `fonte/js/mundo.js` | geração do mapa, terreno, clima, partículas |
 | `fonte/js/sons.js` | efeitos sonoros e música de fundo, gerados pelo código |
 | `fonte/js/recursos.js` | minérios, ruínas, armas lendárias, desafios |

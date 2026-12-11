@@ -230,6 +230,54 @@ CSPR.cow=[cowSet('#fbf8f2','#cfc8bc','#f6f2ea',true),cowSet('#a8703e','#6e4422',
 CSPR.bear=[bearSet('#7a5434','#3e2a18','#6e4a2c','#b08a66',false)];
 CSPR.bearking=[bearSet('#f6f4ee','#b4b6c4','#eeede8','#d8d4cc',true)];
 CSPR.fox=[foxSet()];
+// ---- animais especiais (Pacote Fauna) ----
+function deerSet(c1,c2){ return quad4({w:24,h:22,fx:12,fy:21,bx:11,by:13,brx:6.6,bry:3,c1,c2,belly:'#f2e6d4',leg:c2,legL:7,legW:1.2,hoof:'#2a1e16',lx:[6,7.4,13.6,15],hx:18.6,hy:8.6,hr:2.2,head:c1,
+  snout:[1.7,0.9,1.4,0.9,'#d8c0a0'],
+  ear:(g,hx,hy)=>{ g.fillStyle=c1; ell(g,hx-1.8,hy-1.4,0.6,1.3,-0.7); g.strokeStyle='#efe2c4'; g.lineWidth=0.55; g.lineCap='round'; g.beginPath();
+    g.moveTo(hx-0.4,hy-1.6); g.lineTo(hx-1.2,hy-6); g.moveTo(hx-0.9,hy-4); g.lineTo(hx-2.8,hy-5.2); g.moveTo(hx-1.1,hy-5.2); g.lineTo(hx+0.2,hy-7.2);
+    g.moveTo(hx+0.4,hy-1.6); g.lineTo(hx+1.4,hy-5.6); g.moveTo(hx+1,hy-4); g.lineTo(hx+2.8,hy-4.8); g.stroke(); },
+  extra:g=>{ g.fillStyle='rgba(255,248,230,.75)'; for (const [x,y] of [[8,11.6],[10.4,11],[12.6,11.8],[9.4,13],[14,12.6]]) ell(g,x,y,0.55,0.45); },
+  tail:(g,a)=>{ g.fillStyle='#f6f0e4'; ell(g,4.6,11.6+a*0.2,1,1.3,0.4); } }); }
+function boarSet(){ return quad4({w:20,h:13,fx:10,fy:12.6,bx:9,by:7.4,brx:6,bry:3.4,c1:'#6a5240',c2:'#3a2a1e',belly:null,leg:'#2e2218',legL:3.2,legW:1.5,hoof:'#1a120c',lx:[4.6,6,12,13.4],hx:15.6,hy:7.4,hr:2.6,head:'#5a4434',
+  snout:[2.2,1,1.3,1.1,'#9a7866'],
+  ear:(g,hx,hy)=>{ g.fillStyle='#3a2a1e'; tri(g,hx-1.6,hy-1.6,hx-1.2,hy-4,hx+0.2,hy-2); },
+  extra:g=>{ g.fillStyle='#2a1e14'; for (let k=0;k<7;k++) tri(g,5.4+k*1.3,4.6,6+k*1.3,2.6-(k%2)*0.6,6.8+k*1.3,4.6); },
+  face:(g,hx,hy)=>{ g.fillStyle='#f2ecd8'; g.beginPath(); g.moveTo(hx+2,hy+1.3); g.quadraticCurveTo(hx+3.2,hy+0.8,hx+3.4,hy-0.4); g.lineTo(hx+2.6,hy+1.6); g.fill(); },
+  tail:(g,a)=>{ g.strokeStyle='#2e2218'; g.lineWidth=0.6; g.beginPath(); g.moveTo(3,6.6); g.quadraticCurveTo(1.6,7+a*0.3,2,8.6); g.stroke(); } }); }
+function crocFrame(f){ return mk4(32,10,16,8.6,g=>{
+  const a=f===1?1:f===0?-1:0;
+  g.fillStyle='#2e4220'; g.fillRect(10+a,6,1.6,2.6); g.fillRect(19-a,6,1.6,2.6);
+  g.fillStyle='#3e5a2a'; g.beginPath(); g.moveTo(10,4); g.quadraticCurveTo(4,4.6+a*0.4,0.4,6.4); g.quadraticCurveTo(5,7.2,10,7.2); g.fill();
+  const gr=g.createLinearGradient(0,3,0,8); gr.addColorStop(0,'#5a7a3a'); gr.addColorStop(1,'#33491f'); g.fillStyle=gr; ell(g,15.5,5.6,7,2.4);
+  g.fillStyle='#b0b47a'; ell(g,16,7,5.4,0.8);
+  g.fillStyle='#4e6c32'; ell(g,23,5,2.6,1.8); g.beginPath(); g.moveTo(23,3.8); g.lineTo(31.4,5.1); g.lineTo(31,6.4); g.lineTo(23,6.8); g.fill();
+  if (f===2){ g.fillStyle='#8a2a22'; g.beginPath(); g.moveTo(24,5.4); g.lineTo(31,4.2); g.lineTo(31,5.8); g.fill(); g.fillStyle='#f4f0dc'; for (let k=0;k<4;k++) tri(g,25+k*1.5,5.3,25.6+k*1.5,6,26.2+k*1.5,5.2); }
+  g.fillStyle='#e8d040'; ell(g,23.4,3.9,0.7,0.6); g.fillStyle='#111'; ell(g,23.6,3.9,0.25,0.5);
+  g.fillStyle='#2a3c18'; for (let k=0;k<7;k++) ell(g,9.5+k*2,3.4+Math.abs(k-3)*0.12,0.7,0.45);
+}); }
+// aves: 0 e 1 batendo as asas, 2 pousada, 3 planando
+function birdFrame(f,o){ return mk4(24,18,12,16,g=>{
+  const perch=f===2, up=f===0, mid=f===3, by=perch?11:9;
+  g.fillStyle=o.tail; g.beginPath(); g.moveTo(8,by-0.6); g.lineTo(1.6,by-1.4+(perch?3:0)); g.lineTo(2,by+1.8+(perch?3:0)); g.lineTo(8,by+1.2); g.fill();
+  if (o.plume){ g.strokeStyle=o.plume; g.lineWidth=0.8; g.lineCap='round'; for (let k=0;k<3;k++){ g.beginPath(); g.moveTo(5,by+0.4); g.quadraticCurveTo(1,by+2+k,-0.4+k*0.6,by+5+k*1.6); g.stroke(); } }
+  const wy=up?-6.5:mid?-0.8:5.5;
+  if (!perch){ g.fillStyle=o.wingD; g.beginPath(); g.moveTo(10,by-0.6); g.quadraticCurveTo(12.5,by+wy*0.6-1,15.5,by+wy*0.9); g.lineTo(13.4,by+0.4); g.fill(); }
+  const gr=g.createLinearGradient(0,by-3,0,by+3); gr.addColorStop(0,o.c1); gr.addColorStop(1,o.c2); g.fillStyle=gr; ell(g,11,by,4.6,2.7,perch?-0.35:-0.08);
+  const hx=perch?15:16, hy=perch?by-4:by-1.8; g.fillStyle=o.head; ell(g,hx,hy,2.1,1.9);
+  g.fillStyle=o.beak; g.beginPath(); g.moveTo(hx+1.6,hy-0.6); g.quadraticCurveTo(hx+4,hy-0.2,hx+3.2,hy+1.4); g.lineTo(hx+1.6,hy+0.8); g.fill();
+  g.fillStyle='#111'; ell(g,hx+0.7,hy-0.5,0.42,0.42);
+  if (o.crest){ g.fillStyle=o.crest; tri(g,hx-1,hy-1.4,hx-2.6,hy-4.2,hx+0.4,hy-1.8); tri(g,hx,hy-1.6,hx+0.2,hy-4.6,hx+1.2,hy-1.6); }
+  if (perch){ g.fillStyle=o.wing; ell(g,10.4,by-0.2,4,1.8,-0.35); g.strokeStyle=o.beak; g.lineWidth=0.6; g.beginPath(); g.moveTo(11,by+2.4); g.lineTo(11,by+5); g.moveTo(12.4,by+2.2); g.lineTo(12.6,by+5); g.stroke(); }
+  else { g.fillStyle=o.wing; g.beginPath(); g.moveTo(9,by-0.4); g.quadraticCurveTo(10,by+wy-1.4,5.6+(mid?-2:0),by+wy*1.25); g.quadraticCurveTo(10.5,by+wy*0.55,13.2,by+0.6); g.fill(); }
+}); }
+const EAGLE={c1:'#6a4426',c2:'#3e2614',head:'#f4f0e6',beak:'#e8b830',wing:'#5a381e',wingD:'#3a2412',tail:'#f0ece0'};
+const PHOENIX={c1:'#ffb43a',c2:'#e0461e',head:'#ffd860',beak:'#ffe9a0',wing:'#ff7a2a',wingD:'#c8321a',tail:'#ff9a30',plume:'#ffd24a',crest:'#ff5a2a'};
+CSPR.grizzly=[bearSet('#9a6a3c','#4e331c','#8a5e36','#c8a07a',false)];
+CSPR.deer=[deerSet('#b07a46','#7a5030'),deerSet('#a0683a','#6a4226')];
+CSPR.boar=[boarSet()];
+CSPR.croc=[[0,1,2,3].map(crocFrame)];
+CSPR.eagle=[[0,1,2,3].map(f=>birdFrame(f,EAGLE))];
+CSPR.phoenix=[[0,1,2,3].map(f=>birdFrame(f,PHOENIX))];
 CSPR.frog=[[0,1,2,3].map(f=>frogFrame(f,'#6a8a3a','#4a6626','#e8c84a','#d8d0a0')),[0,1,2,3].map(f=>frogFrame(f,'#8a7a4a','#5e5230','#e0b040','#e0d4b0'))];
 CSPR.cricket=[[0,1,2,3].map(cricketFrame)];
 CSPR.spider=[[0,1,2,3].map(spiderFrame)];
@@ -303,11 +351,17 @@ const KINDS = {
   seal:   {label:'Foca', fem:true, emoji:'🦭', speed:8, run:22, hunger:0.9, adult:1, age:[14,20], breedCd:34, cap:80, hp:60, wander:4, litter:[1,1], crowd:6, ai:1, habitat:'coast', hunts:['fish'], fears:['bear'], dmg:10, desc:'Vive na praia (areia) e no mar · pesca peixes'},
   bearking:{label:'Urso-Rei das Montanhas', emoji:'🐻', legend:true, speed:11, run:28, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:700, wander:8, size:1.9, ai:1, hunts:['sheep','cow','wolf','bear','fox'], huntsHuman:true, dmg:60, solo:true, desc:'Lendário · urso gigante de gelo · caça lobos, ursos e vacas'},
   serpent:{label:'Serpente Gigante', fem:true, emoji:'🐍', legend:true, speed:10, run:26, hunger:0.9, adult:3, age:[200,250], breedCd:9999, cap:1, hp:500, wander:6, size:2.3, ai:1, habitat:'amphib', hunts:['cow','sheep','seal','rabbit','fox','dog','wolf'], huntsHuman:true, dmg:45, solo:true, desc:'Lendária · serpente enorme dos rios e mangues'},
+  grizzly:{label:'Urso Pardo', emoji:'🐻', speed:10, run:27, hunger:1, adult:2, age:[24,32], breedCd:90, cap:14, hp:260, wander:7, litter:[1,2], crowd:1, huntAt:70, ai:1, hunts:['deer','boar','sheep','cow','rabbit','fox'], huntsHuman:true, food:'forest', dmg:32, solo:true, size:1.3, hiber:true, desc:'Especial · enorme e forte · vive em florestas e montanhas · defende seu canto e hiberna'},
+  deer:   {label:'Cervo', emoji:'🦌', speed:13, run:36, hunger:2, adult:1.2, age:[14,20], breedCd:30, cap:140, hp:60, wander:4, prey:true, litter:[1,1], crowd:7, ai:1, food:'grass', fears:['wolf','bear','grizzly','croc','human'], fearR:7, desc:'Especial · rápido e elegante · anda em manada e foge de lobos, ursos e caçadores'},
+  boar:   {label:'Javali', emoji:'🐗', speed:11, run:29, hunger:1.6, adult:1, age:[12,18], breedCd:34, cap:110, hp:110, wander:4, litter:[1,3], crowd:6, ai:1, food:'forest', fears:['grizzly','bear','wolf','croc'], dmg:18, desc:'Especial · resistente · anda em grupo e contra-ataca quem o ameaça'},
+  croc:   {label:'Crocodilo', emoji:'🐊', speed:5, run:30, hunger:0.7, adult:2, age:[40,60], breedCd:70, cap:30, hp:200, wander:1.5, litter:[1,3], crowd:3, huntAt:55, huntR:5, ai:1, habitat:'croc', hunts:['deer','boar','sheep','cow','rabbit','fish','frog','chicken','dog'], huntsHuman:true, food:'wet', dmg:30, desc:'Especial · vive em pântanos, mangues e beiras de rio · fica parado e dá o bote'},
+  eagle:  {label:'Águia', fem:true, emoji:'🦅', speed:16, run:34, hunger:1.2, adult:1, age:[20,28], breedCd:50, cap:30, hp:55, wander:9, litter:[1,1], crowd:3, huntAt:45, ai:1, habitat:'air', fly:true, hunts:['rabbit','chicken','snake','frog','crab','cricket'], food:'wet', dmg:16, desc:'Especial · voa por cima de tudo · mergulha para caçar bichos pequenos e pescar'},
+  phoenix:{label:'Fênix', fem:true, emoji:'🔥', speed:15, run:30, hunger:0, adult:0.5, age:[300,400], breedCd:9999, cap:3, hp:300, wander:10, ai:1, habitat:'air', fly:true, mythic:true, nobreed:true, dmg:34, size:1.25, desc:'Mítica · ave de fogo que solta faíscas · quando morre, renasce das cinzas'},
   guaiamu:{label:'Guaiamu (caranguejo do mangue)', emoji:'🦀', speed:6, run:14, hunger:1.3, adult:0.9, age:[7,10], breedCd:24, cap:160, hp:20, wander:2, prey:true, litter:[1,2], habitat:'mangrove', size:0.66, crowd:6},
 };
 Object.assign(KINDS.sheep,{desc:'Vive na grama · come grama · foge de lobos e ursos'}); Object.assign(KINDS.chicken,{desc:'Vive na grama · presa de lobos, raposas, cobras e cães'}); Object.assign(KINDS.wolf,{desc:'Caça em matilha · come ovelhas, galinhas, coelhos e vacas'});
 Object.assign(KINDS.fish,{desc:'Vivem na água · os humanos pescam'}); Object.assign(KINDS.crab,{desc:'Vive na areia da praia e na água rasa'}); Object.assign(KINDS.guaiamu,{desc:'Vive só no mangue'});
-const NAMES_BY={cat:['Mingau','Frajola','Nina','Tom','Mimi','Bichano','Pantufa','Garfield','Salem','Amora'],cricket:['Cri-cri','Saltinho','Verdinho','Zumbi','Tic'],spider:['Teia','Viúva','Fiandeira','Oito','Sombra'],dog:['Totó','Rex','Pipoca','Bob','Mel','Thor','Luna','Bidu','Pingo','Faísca','Caramelo'],rabbit:['Pompom','Orelhudo','Saltitante','Algodão','Fofura','Tico'],cow:['Mimosa','Malhada','Estrela','Bonina','Flor','Leiteira','Pintada'],
+const NAMES_BY={grizzly:['Bruto','Castanho','Toró','Mel','Garra','Tronco'],deer:['Galhudo','Pintado','Veloz','Corça','Saltador','Orvalho','Brisa'],boar:['Presa','Bolota','Tufão','Cerdo','Trovão','Lama'],croc:['Mandíbula','Lodo','Escama','Velho Tonho','Bocão','Lamaçal'],eagle:['Rajada','Garra-de-Ouro','Céu','Vento','Altiva','Penacho'],phoenix:['Ignis, a Fênix','Aurora, a Fênix','Brasa, a Fênix','Solara, a Fênix'],cat:['Mingau','Frajola','Nina','Tom','Mimi','Bichano','Pantufa','Garfield','Salem','Amora'],cricket:['Cri-cri','Saltinho','Verdinho','Zumbi','Tic'],spider:['Teia','Viúva','Fiandeira','Oito','Sombra'],dog:['Totó','Rex','Pipoca','Bob','Mel','Thor','Luna','Bidu','Pingo','Faísca','Caramelo'],rabbit:['Pompom','Orelhudo','Saltitante','Algodão','Fofura','Tico'],cow:['Mimosa','Malhada','Estrela','Bonina','Flor','Leiteira','Pintada'],
   bearking:['Ursakan, o Urso-Rei','Gelobrum, o Urso-Rei','Tundrak, o Urso-Rei'],serpent:['Mboiaçu, a Serpente','Coralina, a Serpente','Nhanduba, a Serpente']};
 const GROUP={sheep:['rebanho','rebanhos'],chicken:['bando','bandos'],wolf:['matilha','matilhas'],fish:['cardume','cardumes'],crab:['grupo','grupos'],guaiamu:['grupo','grupos'],rabbit:['grupo','grupos'],frog:['grupo','grupos'],treefrog:['grupo','grupos'],dog:['matilha','matilhas'],fox:['família','famílias'],cow:['manada','manadas'],monkey:['bando','bandos'],snake:['ninho','ninhos'],piranha:['cardume','cardumes'],seal:['colônia','colônias']};
 const FOODS={grass:t=>isGrassy(t), forest:t=>t===FOREST||t===MANGROVE, wet:t=>t===SHALLOW||t===MANGROVE||t===SWAMP};
@@ -405,6 +459,8 @@ function okCell(kind,t){
   if (h==='mangrove') return t===MANGROVE||t===SWAMP;
   if (h==='forest') return t===FOREST||t===MANGROVE;
   if (h==='amphib') return t>=1 && t!==LAVA;
+  if (h==='air') return true;
+  if (h==='croc') return t===SHALLOW||t===SWAMP||t===MANGROVE||t===SAND;
   if (h==='coast') return t<=2;
   return t>1 && t!==LAVA;
 }
@@ -461,7 +517,9 @@ const WOLF_PREY=['sheep','chicken','rabbit','cow'];
 // caminho em linha reta livre (para viagens longas não ficarem presas na água)
 function lineOK(c,x,y){ const d=Math.hypot(x-c.x,y-c.y), n=Math.ceil(d/(S*0.5)); for (let k=1;k<=n;k++) if (!canWalk(c,c.x+(x-c.x)*k/n,c.y+(y-c.y)*k/n)) return false; return true; }
 // ---- bandos: ovelhas, galinhas e vacas andam juntas; lobos andam em matilha ----
-const HERD={sheep:1,chicken:1,cow:1,wolf:1};
+const HERD={sheep:1,chicken:1,cow:1,wolf:1,deer:1,boar:1};
+for (const k in KINDS){ const F=KINDS[k].fears; if (F && F.includes('bear') && !F.includes('grizzly')) F.push('grizzly'); }
+if (KINDS.rabbit.fears) KINDS.rabbit.fears.push('eagle');
 function herdMates(c,rad,fn){
   const bx0=clamp(((c.x-rad)/BK)|0,0,BW-1), bx1=clamp(((c.x+rad)/BK)|0,0,BW-1), by0=clamp(((c.y-rad)/BK)|0,0,BH-1), by1=clamp(((c.y+rad)/BK)|0,0,BH-1);
   for (let by=by0;by<=by1;by++) for (let bx=bx0;bx<=bx1;bx++) for (const o of buckets[by*BW+bx]){ if (o===c||!o.alive||o.kind!==c.kind||o.onBoat) continue; const dx=o.x-c.x, dy=o.y-c.y; if (dx*dx+dy*dy<rad*rad) fn(o); }
@@ -482,7 +540,7 @@ function migrate(c){
   c.migCd=60; return false;
 }
 function preyOk(c,K){ const L=c.kind==='wolf'?WOLF_PREY:K.hunts; if (!L||K.food||K.legend) return true; return L.reduce((n,k)=>n+pop[k],0) >= pop[c.kind]*4; }
-function canBreed(c){ const K=KINDS[c.kind]; return c.alive && (c.kind==='human'||preyOk(c,K)) && c.role!=='bandido' && c.state!=='preso' && c.age>=K.adult && c.cd<=0 && c.hunger<45 && pop[c.kind]<K.cap && c.hp>c.maxHp*0.5 && (c.kind==='human' || !crowded(c,4*S,K.crowd||8)); }
+function canBreed(c){ const K=KINDS[c.kind]; return c.alive && (c.kind==='human'||preyOk(c,K)) && c.role!=='bandido' && c.state!=='preso' && c.age>=K.adult && c.cd<=0 && c.hunger<45 && pop[c.kind]<K.cap && c.hp>c.maxHp*0.5 && !K.nobreed && (c.kind==='human' || !crowded(c,4*S,K.crowd||8)); }
 function goCell(c,i,state){ c.state=state; c.tx=(i%W+0.2+0.6*rnd())*S; c.ty=(((i/W)|0)+0.2+0.6*rnd())*S; c.cellT=i; }
 
 const ARRIVE=4; // margem de chegada (pixels)
@@ -505,20 +563,23 @@ function moveToward(c,tx,ty,sp,dt){
 }
 
 function hurt(c,amt,cause){ if(!c.alive) return; if (c.role==='soldado' && c.village && c.village.alive && c.village.kingdom.arms>=4) amt*=0.7; if (c.tr){ if (c.tr.luck && amt>5 && rnd()<c.tr.luck) return; amt*=c.tr.def; } c.hp-=amt; if (c.hp<=0) die(c,cause); }
+let rebirthQ=[];
 function die(c,cause){
   if (!c.alive) return;
+  if (c.kind==='phoenix') rebirthQ.push({x:c.x,y:c.y,t:4,name:c.name});
   c.alive=false; c.cause=cause; c.state='morto'; c.fade=1; pop[c.kind]--; if (c.fav) favDied(c,cause); if (c.fav && c.heroT && /velhice/.test(cause||'')) chalFlag('guardiao'); if (c.lw) dropWeapon(c,cause);
   for (let k=0;k<6;k++) spawn('trail',c.x+(rnd()-.5)*8,c.y-4,{k:'dust',max:.6});
 }
 
 function thinkAnimal(c,K){
-  if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'))){ c.state='fugindo'; c.target=p; alarm(c,p); return; } }
+  if (K.fears && !hasT(c,'corajoso')){ const p=nearestOf(c,K.fears,(K.fearR||5)*S); if (p && (hasT(c,'covarde') || !(K.dmg && c.hp>c.maxHp*0.6 && p.kind!=='bear'&&p.kind!=='grizzly'))){ c.state='fugindo'; c.target=p; alarm(c,p); return; } }
+  if (K.hiber){ if (c.state==='hibernando') return; if (c.hunger<35 && c.hp>c.maxHp*0.5 && c.state!=='lutando' && rnd()<0.02){ c.state='hibernando'; c.timer=12+rnd()*14; return; } }
   if (c.state==='comendo') return;
   if (c.state==='migrando' && c.hunger<50) return;
-  if ((c.state==='caçando'||c.state==='lutando') && c.target && c.target.alive && dist(c,c.target)<16*S) return;
+  if ((c.state==='caçando'||c.state==='lutando') && c.target && c.target.alive && dist(c,c.target)<(K.huntR?K.huntR*1.6:16)*S) return;
   if (K.ai==='dog' && dogThink(c,K)) return;
   if (c.hunger>45){
-    const R=(c.hunger>85?30:c.hunger>65?22:12)*S;
+    const R=(K.huntR||(c.hunger>85?30:c.hunger>65?22:12))*S;
     if (K.hunts && c.hunger>(K.huntAt||0)){ let p=nearestOf(c,K.hunts.filter(k=>pop[k]>=8),R); if (!p && K.huntsHuman && c.hunger>75) p=nearest(c,'human',8*S,o=>o.state!=='preso'); if (p){ c.state='caçando'; c.target=p; return; } }
     if (K.food){ const ok=FOODS[K.food], here=cellOf(c.x,c.y);
       if (here>=0 && ok(type[here])){ c.state='comendo'; c.timer=1.5; c.meal=50; return; }
@@ -533,8 +594,8 @@ function dogThink(c,K){
   if (!v){ let nd=30*S; for (const tv of villages){ if (tv.kingdom.race==='orc') continue; const d=Math.hypot(c.x-(tv.cx+.5)*S,c.y-(tv.cy+.5)*S); if (d<nd){ nd=d; v=tv; } } c.home=v; }
   if (!v) return false;
   const cx=(v.cx+.5)*S, cy=(v.cy+.5)*S, R=(RADIUS_BY_LEVEL[v.level]+2)*S;
-  const foe=nearestOf(c,['wolf','fox','snake','bear'],6*S);
-  if (foe && Math.hypot(foe.x-cx,foe.y-cy)<R+4*S && (foe.kind!=='bear'||c.hp>c.maxHp*0.8)){ c.state='lutando'; c.target=foe; return true; }
+  const foe=nearestOf(c,['wolf','fox','snake','bear','grizzly','croc'],6*S);
+  if (foe && Math.hypot(foe.x-cx,foe.y-cy)<R+4*S && ((foe.kind!=='bear'&&foe.kind!=='grizzly')||c.hp>c.maxHp*0.8)){ c.state='lutando'; c.target=foe; return true; }
   if (c.hunger>45 && v.food>=1){ v.food-=1; c.state='comendo'; c.timer=1.2; c.meal=50; return true; }
   if (Math.hypot(c.x-cx,c.y-cy)>R){ const a=rnd()*7, r=rnd()*R*0.6, x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r; if (canWalk(c,x,y)){ c.state='vagando'; c.tx=x; c.ty=y; c.wanderSet=true; } return true; }
   return false;
@@ -544,7 +605,7 @@ function think(c){
   if (!canWalk(c,c.x,c.y)){ const i=findCell(c,t=>okCell(c.kind,t),5); if(i>=0) goCell(c,i,'nadando'); return; }
   if (K.ai){ thinkAnimal(c,K); return; }
   if (c.kind==='sheep'){
-    const w=nearestOf(c,['wolf','bear'],5*S); if (w){ c.state='fugindo'; c.target=w; alarm(c,w); return; }
+    const w=nearestOf(c,['wolf','bear','grizzly'],5*S); if (w){ c.state='fugindo'; c.target=w; alarm(c,w); return; }
     if (c.state==='comendo') return;
     if (c.state==='migrando' && c.hunger<50) return;
     if (c.hunger>45){
@@ -766,6 +827,8 @@ function breed(c,m){
 }
 
 function updateCreature(c,dt){
+  if (c.thrown){ const q=c.thrown; q.t+=dt; const e=Math.min(1,q.t/q.dur); c.x=q.x0+(q.x1-q.x0)*e; c.y=q.y0+(q.y1-q.y0)*e; c.anim+=dt*3; c.moving=true;
+    if (e>=1){ c.thrown=null; c.state='vagando'; c.wanderSet=false; const i=cellOf(c.x,c.y); hurt(c,(i>=0&&type[i]<=1)?6:18+rnd()*24,'arremessado por um tornado'); for (let k=0;k<4;k++) spawn('dust',c.x+(rnd()-.5)*6,c.y); } return; }
   if (c.onBoat){ c.x=c.onBoat.x; c.y=c.onBoat.y; return; }
   if (c.boardBoat){ const bt=c.boardBoat, b=bt.port;
     if (bt.state!=='embarque'||b.dead){ c.boardBoat=null; c.state='vagando'; }
@@ -779,9 +842,9 @@ function updateCreature(c,dt){
   const i=cellOf(c.x,c.y);
   if (i>=0){ const t=type[i], hb=K.habitat;
     if (hb==='water'){ if (t>1) hurt(c,25*dt,'ficou fora da água'); }
-    else if (hb){ if (!okCell(c.kind,t)) hurt(c,4*dt,'perdeu o lugar onde vivia'); if (t===DEEP && hb!=='coast') hurt(c,20*dt,'afogamento'); }
+    else if (hb){ if (!okCell(c.kind,t)) hurt(c,4*dt,'perdeu o lugar onde vivia'); if (t===DEEP && hb!=='coast' && hb!=='air') hurt(c,20*dt,'afogamento'); }
     else if (t<=1) hurt(c,20*dt,'afogamento');
-    if (t===LAVA) hurt(c,90*dt,'lava'); if (fire[i]) hurt(c,45*dt,'fogo'); }
+    if (!K.fly){ if (t===LAVA) hurt(c,90*dt,'lava'); if (fire[i]) hurt(c,45*dt,'fogo'); } }
   if (c.alive && c.age>=c.maxAge && !hasT(c,'imortal')) die(c,'velhice');
   if (!c.alive) return;
   if (c.hp<c.maxHp && c.hunger<60) c.hp=Math.min(c.maxHp,c.hp+2*dt*(c.tr?c.tr.reg:1));
@@ -810,6 +873,10 @@ function updateCreature(c,dt){
     case 'migrando':
       c.timer-=dt;
       if (moveToward(c,c.tx,c.ty,K.speed*0.75,dt) || c.timer<=0){ c.state='parado'; c.pause=1+rnd()*2; c.wanderSet=false; }
+      break;
+    case 'hibernando':
+      c.timer-=dt; c.hunger=Math.max(0,c.hunger-K.hunger*dt*0.6); c.hp=Math.min(c.maxHp,c.hp+4*dt);
+      if (c.timer<=0){ c.state='vagando'; c.wanderSet=false; c.think=0.05; }
       break;
     case 'descansando':
       c.timer-=dt; c.hp=Math.min(c.maxHp,c.hp+6*dt*(c.tr?c.tr.reg:1));
@@ -937,6 +1004,15 @@ function updateCreatures(dt){
   for (let k=creatures.length-1;k>=0;k--){ const c=creatures[k]; if (!c.alive){ corpses.push(c); creatures[k]=creatures[creatures.length-1]; creatures.pop(); } }
   updateCiv(dt);
   updateDragons(dt);
+  cataTick(dt);
+  for (let k=rebirthQ.length-1;k>=0;k--){ const q=rebirthQ[k]; q.t-=dt; if (rnd()<dt*14) spawn('spark',q.x+(rnd()-.5)*10,q.y-rnd()*10);
+    if (q.t>0) continue; rebirthQ.splice(k,1);
+    const nc=makeCreature('phoenix',q.x,q.y,KINDS.phoenix.adult+1); nc.name=q.name;
+    for (let j=0;j<34;j++) spawn('spark',q.x+(rnd()-.5)*30,q.y-rnd()*26);
+    shake=Math.max(shake,3); SND.play('pop');
+    const cx=Math.floor(q.x/S), cy=Math.floor(q.y/S); forBrush(cx,cy,1.6,(x,y,i)=>{ if (rnd()<0.4) ignite(i); });
+    for (const o of creatures) if (o.alive && o!==nc && o.kind!=='phoenix' && Math.hypot(o.x-q.x,o.y-q.y)<2.5*S) hurt(o,25,'calor da Fênix');
+    logEvent('🔥 '+q.name+' renasceu das próprias cinzas!','#ffb43a'); }
 }
 
 // toque rápido com as ferramentas fechadas: abre o que estiver embaixo do dedo
@@ -950,11 +1026,12 @@ function tapSelect(e){
 }
 function pickCreature(wx,wy,finger){
   let best=null, bd=Math.max(10,(finger?26:12)/zoom)**2;
-  for (const c of creatures){ const dx=c.x-wx, dy=(c.y-6)-wy, d2=dx*dx+dy*dy; if (d2<bd){ bd=d2; best=c; } }
+  for (const c of creatures){ const dx=c.x-wx, dy=(c.y-6-(KINDS[c.kind].fly?14:0))-wy, d2=dx*dx+dy*dy; if (d2<bd){ bd=d2; best=c; } }
   return best;
 }
 function spawnCreatureAt(kind,cx,cy,role,race,prof){
   const K0=KINDS[kind];
+  if (K0.mythic && pop[kind]>=K0.cap){ flashHint('🔥 Já existem '+K0.cap+' '+K0.label+' neste mundo (é o máximo)'); return false; }
   if (K0.legend && pop[kind]>=1){ flashHint('✨ Já existe '+(K0.fem?'uma ':'um ')+K0.label+' neste mundo (só pode existir 1)'); return false; }
   const r=K0.legend?0:brushR();
   for (let k=0;k<14;k++){
@@ -963,7 +1040,7 @@ function spawnCreatureAt(kind,cx,cy,role,race,prof){
     if (ci>=0 && okCell(kind,type[ci])){ const nc=makeCreature(kind,x,y); if (K0.legend){ nc.age=K0.adult+1; logEvent('✨ '+nc.name+' apareceu no mundo!','#ffd36b'); } if (race) setRace(nc,race); if (role) setRole(nc,role); if (prof){ nc.prof=prof; nc.profFixed=true; nc.age=Math.max(nc.age,20); nc.mana=0; nc.maxHp=baseHp(nc)+20; nc.hp=nc.maxHp; } for(let q=0;q<4;q++) spawn(KINDS[kind].habitat==='water'?'splash':'trail',x+(rnd()-.5)*6,y-2,{k:KINDS[kind].habitat==='water'?'splash':'dust',max:.5,ty:y}); return true; }
   }
   const hb=KINDS[kind].habitat;
-  flashHint(hb==='forest'?'🌳 '+KINDS[kind].label+' vive nas árvores (floresta ou mangue)':hb==='coast'?'🦭 Focas vivem na areia da praia ou no mar':hb==='amphib'?'Precisa de terra ou água rasa':hb==='water'?'🐟 Peixes só vivem na água':hb==='beach'?'🦀 Caranguejos vivem na areia da praia e na água rasa':hb==='mangrove'?'🦀 Guaiamus só vivem no mangue (faça chover muito perto da água para criar mangue)':'Esse animal precisa de terra firme');
+  flashHint(hb==='croc'?'🐊 Crocodilos vivem em pântano, mangue, areia ou água rasa':hb==='forest'?'🌳 '+KINDS[kind].label+' vive nas árvores (floresta ou mangue)':hb==='coast'?'🦭 Focas vivem na areia da praia ou no mar':hb==='amphib'?'Precisa de terra ou água rasa':hb==='water'?'🐟 Peixes só vivem na água':hb==='beach'?'🦀 Caranguejos vivem na areia da praia e na água rasa':hb==='mangrove'?'🦀 Guaiamus só vivem no mangue (faça chover muito perto da água para criar mangue)':'Esse animal precisa de terra firme');
   return false;
 }
 
@@ -971,18 +1048,21 @@ function drawCreature(c,alpha){
   const K=KINDS[c.kind];
   if (c.kind==='fish'||K.school) return drawFish(c,alpha);
   const set=c.kind==='human'?humanSet(c):framesFor(c.kind,c.look);
-  const eating=(c.state==='comendo'&&c.kind!=='human');
-  const f=eating?set[2]:c.moving?set[((c.anim*7)|0)&1]:(set[3]||set[2]);
+  const eating=((c.state==='comendo'||c.state==='hibernando')&&c.kind!=='human');
+  const f=eating?set[2]:K.fly?set[c.moving?((c.anim*9)|0)&1:3]:c.moving?set[((c.anim*7)|0)&1]:(set[3]||set[2]);
   const sc=(0.55+0.45*Math.min(1,c.age/K.adult))*(K.size||1)*(c.race==='orc'?1.15:1)*(c.tr?c.tr.sz:1);
   const bob=c.moving?Math.abs(Math.sin(c.anim*14))*0.8*U*0.5:0;
   if (!lodMid){ ctx.globalAlpha=0.6*alpha;
     const sw=f.w*0.75*sc;
     ctx.drawImage(FX.shadow,c.x-sw/2,c.y-sw*0.18,sw,sw*0.36); }
   ctx.globalAlpha=alpha;
-  ctx.save(); ctx.translate(c.x,c.y-bob); ctx.scale(c.facing*sc,sc);
+  const alt=(K.fly&&!eating?(13+Math.sin(c.anim*2+c.id)*2.5)*(K.size||1):0)+(c.thrown?Math.sin(Math.PI*Math.min(1,c.thrown.t/c.thrown.dur))*c.thrown.h:0);
+  if (K.mythic && alpha>0.5 && !lodMid){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.2*Math.sin(time*6+c.id); ctx.drawImage(FX.fireGlow,c.x-16*sc,c.y-alt-24*sc,32*sc,28*sc); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=alpha; if (speed>0 && rnd()<0.3) spawn('spark',c.x+(rnd()-.5)*8,c.y-alt-6); }
+  ctx.save(); ctx.translate(c.x,c.y-bob-alt); ctx.scale(c.facing*sc,sc);
   ctx.drawImage(f.c,-f.fx,-f.fy,f.w,f.h);
   ctx.restore();
   if (lodMid) return;
+  if (c.state==='hibernando' && alpha>0.5){ const z=(time*0.5+c.id*0.13)%1; ctx.globalAlpha=1-z; ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='bold 6px sans-serif'; ctx.fillText('z',c.x+c.facing*8,c.y-14*sc-z*9); ctx.globalAlpha=alpha; }
   if (c.kind==='human' && alpha>0.5) drawGear(c,sc);
   if (c.role==='soldado' && alpha>0.5){ const KG=kOf(c); if (KG && KG.arms>=4){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.2*Math.sin(time*5+c.id); ctx.drawImage(FX.mithGlow,c.x+c.facing*4*sc-6,c.y-16*sc-6,12,12); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; } }
   if (hasT(c,'imortal') && alpha>0.5){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.25+0.15*Math.sin(time*3+c.id); ctx.drawImage(FX.magicGlow||FX.fireGlow,c.x-10*sc,c.y-22*sc,20*sc,20*sc); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; }

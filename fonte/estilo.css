@@ -103,7 +103,7 @@ button.on{border-color:var(--accent);background:#4a3d22;color:#ffe2a6}
 #pAddTrait{background:rgba(255,255,255,.06);color:inherit;border:1px solid var(--line);border-radius:8px;padding:4px;font:inherit;font-size:12px}
 #pAddTrait option{background:#1e212a}
 .panel{max-height:calc(100vh - 140px);overflow:auto}
-body.inmenu>*:not(#c):not(.light):not(#menu):not(#loading){display:none!important}
+body.inmenu>*:not(#c):not(.light):not(#menu):not(#loading):not(#shopLayer){display:none!important}
 #menu{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 520px 360px at center,rgba(8,14,28,.42),rgba(8,14,28,0) 100%),radial-gradient(ellipse at center,rgba(8,16,32,0) 40%,rgba(8,14,28,.6) 100%)}
 #menu.hidden,.mscreen.hidden{display:none!important}
 .mscreen{display:flex;flex-direction:column;align-items:center;gap:26px;animation:mIn .35s ease}
@@ -242,3 +242,33 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 /* barra de cima no celular estreito: cabe o botão 👑 do reino protegido */
 @media (max-width:440px){ body.touchui .top .title{padding:6px 9px;font-size:15px} body.touchui .bookBox button{min-width:38px!important;padding:4px 5px} body.touchui.hasFav .mtxt{display:none} }
 body.touchui.kOpen #events{display:none}
+
+/* ---------- Loja Divina, vídeos premiados e cadeados ---------- */
+#shopLayer{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(6,10,20,.62);padding:calc(var(--sat,0px) + 10px) 10px calc(var(--sab,0px) + 10px)}
+#shopLayer.show{display:flex}
+.shopCard{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(620px,100%);text-align:center;animation:mIn .25s ease}
+.shopCard h2{font-size:22px}
+.shopCard p{font-size:14px}
+.shopCard .muted{font-size:12.5px;opacity:.75}
+.shopCol{display:flex;flex-direction:column;gap:9px;width:100%}
+.shopCol button,.shopRow button,.shopItem button{min-height:46px}
+.shopRow{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+.shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;margin-top:6px}
+.shopItem{position:relative;display:flex;flex-direction:column;gap:6px;align-items:center;padding:14px 10px 10px;border:1px solid #6a6450;border-radius:12px;background:rgba(44,42,46,.75)}
+.shopItem.best{border-color:#f6c94a;box-shadow:0 0 18px rgba(246,201,74,.35);background:rgba(60,50,30,.8)}
+.shopItem b{color:#ffe2a6;font:700 15px Georgia,serif}
+.shopItem span{font-size:12.5px;color:#e8dfc8;line-height:1.35;flex:1}
+.shopItem button{width:100%}
+.shopItem button[disabled]{opacity:.7;background:rgba(40,70,40,.8)!important}
+.shopTag{position:absolute;top:-10px;background:#f6c94a;color:#2a1a06!important;font-size:11px!important;font-weight:700;padding:2px 9px;border-radius:8px;flex:none!important}
+.shopIco{font-size:38px;line-height:1.1}
+.adBar{width:100%;height:12px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
+.adBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e9b24f,#ffd98a)}
+.adCount{font:700 22px Georgia,serif;color:#ffd98a!important}
+.tool .prem{position:absolute;top:1px;right:2px;font-size:9.5px;background:rgba(10,12,20,.7);border-radius:6px;padding:1px 3px;line-height:1.2}
+.tool.trial{box-shadow:inset 0 0 0 2px #f6c94a}
+#trialChip{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat,0px) + 60px);z-index:7;padding:6px 13px;border-radius:14px;background:rgba(14,20,38,.88);border:1px solid #f6c94a;color:#ffe2a6;font:700 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 0 14px rgba(246,201,74,.3)}
+#trialChip.hidden{display:none}
+button.premSize{border-color:#c9a45a!important}
+@media (max-width:640px){ .shopGrid{grid-template-columns:1fr} .shopItem{flex-direction:row;flex-wrap:wrap;text-align:left;gap:4px 10px} .shopItem .shopIco{font-size:30px} .shopItem b{flex:1} .shopItem span{flex-basis:100%} .shopCard{padding:16px 14px!important;gap:10px} }
+@media (max-width:440px){ .mtxt{display:none!important} }

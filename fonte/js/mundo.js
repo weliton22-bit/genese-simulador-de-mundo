@@ -6,7 +6,7 @@ function mk4(w,h,fx,fy,draw){ const c=document.createElement('canvas'); c.width=
 "use strict";
 // ================== CONFIGURAÇÃO ==================
 const HASHP = new URLSearchParams(location.hash.slice(1));
-const MAP_SIZES = {p:[144,90,'Pequeno'], m:[192,120,'Médio'], g:[240,150,'Grande']};
+const MAP_SIZES = {p:[144,90,'Pequeno'], m:[192,120,'Médio'], g:[240,150,'Grande'], gg:[288,180,'Gigante']};
 const MAP_TAM = MAP_SIZES[HASHP.get('tam')] ? HASHP.get('tam') : 'm';
 const W = MAP_SIZES[MAP_TAM][0], H = MAP_SIZES[MAP_TAM][1];   // tamanho da grade do mundo (células)
 const NS = 192 / W;              // o mapa tem o mesmo formato em qualquer tamanho

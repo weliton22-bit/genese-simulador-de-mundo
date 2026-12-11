@@ -140,6 +140,7 @@ function render(dt){
     const e=Math.min(1,m.t/m.dur);
     ctx.fillStyle=`rgba(0,0,0,${0.15+0.3*e})`; ctx.beginPath(); ctx.ellipse(m.tx,m.ty,(3+e*m.R*3)*U,(1.5+e*m.R*1.5)*U,0,0,7); ctx.fill();
   }
+  drawDisasters();
   drawStrikes();
   ctx.globalCompositeOperation='lighter';
   for (const f of flashes){

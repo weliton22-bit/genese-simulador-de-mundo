@@ -89,6 +89,12 @@ const SND=(()=>{
     boom(){ if (!ok('boom',0.3)) return; const t=ac.currentTime; voice(1.6); tone(t,'sine',90,30,1.0,0.9,0.005); noise(t,1.4,'lowpass',400,1,0.005); },
     quake(){ if (!ok('quake',0.8)) return; const t=ac.currentTime; voice(2.2); const o=tone(t,'sawtooth',42,30,2,0.5,0.2,120); vib(o,t,7,6,2); noise(t,2,'lowpass',140,1,0.2); },
     build(){ if (!ok('build',0.3)) return; const t=ac.currentTime; voice(0.5); for (let k=0;k<2;k++){ tone(t+k*0.16,'triangle',230,120,0.12,0.5,0.002); noise(t+k*0.16,0.05,'bandpass',2200,0.35,0.001,2); } },
+    wind(){ if (!ok('wind',2)) return; const t=ac.currentTime; voice(2.6); sweep(t,2.3,420,900,0.55,0.35); noise(t,2.3,'bandpass',1500,0.1,0.6,4); },
+    wave(){ if (!ok('wave',1.5)) return; const t=ac.currentTime; voice(3); sweep(t,3,300,1400,1.1,0.6); noise(t+0.4,2.4,'bandpass',600,0.25,0.5,1.2); tone(t,'sine',60,40,2.2,0.45,0.3); },
+    ufo(){ if (!ok('ufo',2)) return; const t=ac.currentTime; voice(2.5); const o=tone(t,'sine',520,260,2.2,0.18,0.2); tone(t+0.1,'triangle',780,1400,1.6,0.07,0.3); },
+    zap(){ if (!ok('zap',0.15)) return; const t=ac.currentTime; voice(0.4); tone(t,'sawtooth',1800,220,0.28,0.12,0.005); noise(t,0.12,'highpass',3000,0.08,0.005); },
+    hole(){ if (!ok('hole',2.4)) return; const t=ac.currentTime; voice(2.6); tone(t,'sine',90,38,2.5,0.5,0.4); sweep(t,2.5,1200,180,0.5,0.4); },
+    buzz(){ if (!ok('buzz',1.3)) return; const t=ac.currentTime; voice(1.6); noise(t,1.5,'bandpass',950,0.16,0.25,7); noise(t,1.5,'bandpass',1900,0.07,0.25,9); },
     pop(){ if (!ok('pop',0.09)) return; const t=ac.currentTime; voice(0.2); tone(t,'sine',520,980,0.12,0.25,0.005); },
     rain(){ if (!on||!ac||ac.state!=='running') return; rainUntil=ac.currentTime+0.35;
       if (!rainNode){ rainNode=ac.createBufferSource(); rainNode.buffer=noiseBuf; rainNode.loop=true; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2600; f.Q.value=0.6; rainGain=ac.createGain(); rainGain.gain.value=0.0001; rainGain.gain.exponentialRampToValueAtTime(0.35,ac.currentTime+0.3); rainNode.connect(f); f.connect(rainGain); rainGain.connect(master); rainNode.start();

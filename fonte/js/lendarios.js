@@ -8,7 +8,8 @@ function checkUnlocks(){
   for (const L of LEGENDS) if (!unlocked.has(L.id) && L.need()){ unlocked.add(L.id); logEvent('🔓 Novo lendário desbloqueado: '+L.name+'! Veja a aba Lendários','#ffd36b'); if (tab==='lendarios') buildTools(); }
 }
 const DRAGON_NAMES=['Vharzul','Ignareth','Skorvath','Morgrath','Calderyx','Pyrrhax','Zarvenna','Ourokhal','Thessrax','Nyrmor'];
-const DRAGON_LOOKS=[{b:'#9a2e20',d:'#5a1712',belly:'#e8b062',w:'#6a1c15',wm:'#c0503a'},{b:'#2f6a40',d:'#173522',belly:'#d8c47a',w:'#1f4a2c',wm:'#5a9a62'},{b:'#4a4068',d:'#221d36',belly:'#c9a7d8',w:'#2c2548',wm:'#7a68a8'}];
+const DRAGON_LOOKS=[{b:'#9a2e20',d:'#5a1712',belly:'#e8b062',w:'#6a1c15',wm:'#c0503a'},{b:'#2f6a40',d:'#173522',belly:'#d8c47a',w:'#1f4a2c',wm:'#5a9a62'},{b:'#4a4068',d:'#221d36',belly:'#c9a7d8',w:'#2c2548',wm:'#7a68a8'},{b:'#2e2a24',d:'#100e0c',belly:'#e8c45a',w:'#3a2e1e',wm:'#d8a640'}];
+const ANCIENT_NAMES=['Aurelion, o Ancestral','Kragmor, o Ancestral','Vélthara, a Ancestral','Ozzarim, o Ancestral'];
 const DRAGON_TXT={dormindo:'Dormindo no covil 💤',voltando:'Voando de volta para o covil',caçando:'Caçando 🔥',comendo:'Devorando a presa 🍖'};
 function findLair(cx,cy){
   let best=-1, bd=1e9;
@@ -21,17 +22,19 @@ function findLair(cx,cy){
   }
   return best;
 }
-function summonDragon(cx,cy,natural){
+function summonDragon(cx,cy,natural,ancient){
   if (dragons.filter(d=>d.alive).length>=2){ if (!natural) flashHint('🐉 Já existem 2 dragões neste mundo (é o máximo)'); return false; }
   const lair=findLair(cx,cy);
   if (lair<0){ if (!natural) flashHint('🐉 O dragão precisa de uma montanha por perto para fazer o covil'); return false; }
   const used=dragons.map(d=>d.name), free=DRAGON_NAMES.filter(n=>!used.includes(n));
-  const name=free[(rnd()*free.length)|0]||'Vharzul';
+  const name=ancient?ANCIENT_NAMES[(rnd()*ANCIENT_NAMES.length)|0]:(free[(rnd()*free.length)|0]||'Vharzul');
   const lx=(lair%W+0.5)*S, ly=(((lair/W)|0)+0.7)*S;
-  const d={kind:'dragon',id:nextDragon++,name,look:(rnd()*DRAGON_LOOKS.length)|0,x:natural?lx:(cx+.5)*S,y:natural?ly:(cy+.5)*S,alt:natural?0:70,lair,lx,ly,
+  const d={kind:'dragon',id:nextDragon++,name,look:ancient?3:(rnd()*3)|0,anc:!!ancient,x:natural?lx:(cx+.5)*S,y:natural?ly:(cy+.5)*S,alt:natural?0:70,lair,lx,ly,
     hp:1500,maxHp:1500,alive:true,raid:0,hunger:natural?50:40,state:natural?'dormindo':'voltando',target:null,facing:1,anim:rnd()*10,breath:0,bcd:0,kills:0,age:0,think:0,idle:0,rally:0,angry:0,lastLog:-99,clock:0,fade:1.5};
+  if (ancient){ d.hp=d.maxHp=3200; }
   dragons.push(d);
-  logEvent(natural?`🐉 Um dragão chamado ${name} despertou nas montanhas!`:`🐉 O dragão ${name} chegou e fez seu covil nas montanhas`, '#ff9a5a');
+  logEvent(ancient?`🐲 ${name} despertou! Um Dragão Ancestral voa sobre o mundo`:natural?`🐉 Um dragão chamado ${name} despertou nas montanhas!`:`🐉 O dragão ${name} chegou e fez seu covil nas montanhas`, '#ff9a5a');
+  if (ancient){ shake=Math.max(shake,9); showBanner('🐲 '+name,'O Dragão Ancestral despertou',true,3400); }
   shake=Math.max(shake,5);
   return true;
 }
@@ -290,7 +293,7 @@ function drawDragons(){
     ctx.globalAlpha=sa; ctx.drawImage(FX.shadow,d.x-sw/2,d.y-sw*0.16,sw,sw*0.32); ctx.drawImage(FX.shadow,d.x-sw*0.25,d.y-sw*0.1,sw*0.5,sw*0.2);
     ctx.globalAlpha=a;
     const by=d.y-d.alt-10+(d.alt>6?Math.sin(d.anim*6.5+1)*2:0);
-    ctx.save(); ctx.translate(d.x,by); ctx.scale(d.facing*1.5,1.5);
+    ctx.save(); ctx.translate(d.x,by); { const ds=d.anc?1.95:1.5; ctx.scale(d.facing*ds,ds); }
     if (!d.alive) ctx.rotate(0.35);
     drawDragonShape(ctx,L,f,sleeping||!d.alive);
     ctx.restore();

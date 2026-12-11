@@ -680,7 +680,7 @@ function profWork(c,v){
   }
   if (c.prof==='cacador'){
     if (c.carry) return false;
-    const pr=nearestOf(c,['sheep','cow','rabbit','chicken','wolf'].filter(k=>pop[k]>=8),16*S);
+    const pr=nearestOf(c,['sheep','cow','rabbit','chicken','wolf','deer','boar'].filter(k=>pop[k]>=8),16*S);
     if (pr){ c.state='flechando'; c.target=pr; return true; }
     return false;
   }
@@ -763,7 +763,7 @@ function planVillage(v){
     if (fire[b.i]){ b.hp-=30; if (b.hp<=0){ destroyBuilding(b,null); if (!v.alive) return; } }
     else if (b.hp<b.maxHp) b.hp=Math.min(b.maxHp,b.hp+3);
   }
-  { const nf=v.buildings.reduce((n,b)=>n+(b.type==='farm'),0); if (nf && v.food<v.pop*20+20) v.food+=nf*0.08*(1+(v.kingdom.tech||0)*0.15); }
+  { const nf=v.buildings.reduce((n,b)=>n+(b.type==='farm'&&!(b.blight>year)),0); if (nf && v.food<v.pop*20+20) v.food+=nf*0.08*(1+(v.kingdom.tech||0)*0.15); }
   if (v.buildings.some(b=>b.type==='factory')){ v.wood+=0.12; v.stone+=0.12; }
   if (v.level===1 && v.pop>=5 && v.wood>=12){ v.wood-=12; levelUp(v); }
   else if (v.level===2 && v.pop>=8 && v.wood>=15 && v.stone>=15){ v.wood-=15; v.stone-=15; levelUp(v); }
