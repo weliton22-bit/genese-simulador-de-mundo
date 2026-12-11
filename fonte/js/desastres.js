@@ -188,7 +188,7 @@ function drawSwarmFx(){
 }
 
 // ================== ligações ==================
-function updateDisasters(dt){ if (ufos.length||ufoShots.length) updateUfos(dt); if (holes.length) updateHoles(dt); if (waves.length) updateWaves(dt); if (blizzards.length||frozen.length) updateBlizzards(dt); if (tornados.length) updateTornados(dt); if (volcanos.length||bombs.length) updateVolcanos(dt); if (swarms.length) updateSwarms(dt); }
+function updateDisasters(dt){ if (chains.length||arcs.length) updateChains(dt); if (ufos.length||ufoShots.length) updateUfos(dt); if (holes.length) updateHoles(dt); if (waves.length) updateWaves(dt); if (blizzards.length||frozen.length) updateBlizzards(dt); if (tornados.length) updateTornados(dt); if (volcanos.length||bombs.length) updateVolcanos(dt); if (swarms.length) updateSwarms(dt); }
 function drawDisasters(){
   drawBlizzards();
   if (waves.length) drawWaves();
@@ -196,6 +196,7 @@ function drawDisasters(){
   drawSwarmFx();
   for (const T of tornados) drawTornado(T);
   if (holes.length) drawHoles();
+  if (arcs.length) drawArcs();
   if (ufos.length||ufoShots.length) drawUfos();
 }
 
@@ -432,4 +433,73 @@ function holeIcon(){
   g.strokeStyle='#ffb050'; g.lineWidth=3; g.beginPath(); g.ellipse(34,34,25,8,-0.3,0,Math.PI*2); g.stroke();
   g.fillStyle='#000'; g.beginPath(); g.arc(34,34,10,0,7); g.fill();
   return c;
+}
+
+// ================== RAIOS EM CADEIA (versão nova) ==================
+// Depois do raio do céu, uma corrente elétrica salta pelo chão de alvo em alvo (até 10 saltos).
+let chains=[], arcs=[];
+function chainLightning(cx,cy){
+  lightningAt(cx,cy);
+  const i0=cy*W+cx, x=(cx+.5)*S, y=(cy+.6)*S;
+  if (type[i0]<=1){ waterSurge(x,y); return; }
+  chains.push({x,y,hit:new Set(),hops:0,max:10,acc:-0.18});
+}
+function addArc(x0,y0,x1,y1,big){ arcs.push({x0,y0,x1,y1,life:0,dur:big?0.5:0.38,big}); }
+function stunCreature(c,secs){ if (c.alive) c.stun=Math.max(c.stun||0,secs); }
+function sinkBoat(bt){
+  const k=boats.indexOf(bt); if (k<0) return;
+  for (const c of creatures) if (c.boardBoat===bt) c.boardBoat=null;
+  for (const c of bt.pass){ c.onBoat=null; hurt(c,40,'eletrocutado num barco'); stunCreature(c,2); }
+  boats.splice(k,1);
+  for (let q=0;q<10;q++) spawn('splash',bt.x+(rnd()-.5)*10,bt.y,{ty:bt.y+4});
+  for (let q=0;q<6;q++) spawn('debris',bt.x,bt.y);
+}
+// na água a energia se espalha de uma vez: todos os peixes e barcos por perto são atingidos
+function waterSurge(x,y){
+  const R=10*S; let n=0;
+  for (const c of creatures){ if (!c.alive || c.onBoat) continue; const i=cellOf(c.x,c.y); if (i<0||type[i]>1) continue;
+    if (Math.hypot(c.x-x,c.y-y)<R){ addArc(x,y,c.x,c.y-4,false); hurt(c,80,'eletrocutado na água'); stunCreature(c,3); n++; } }
+  for (const bt of [...boats]) if (Math.hypot(bt.x-x,bt.y-y)<R){ addArc(x,y,bt.x,bt.y-4,true); sinkBoat(bt); n++; }
+  for (let k=0;k<14;k++){ const a=rnd()*7, r=(0.3+rnd()*0.7)*R; addArc(x,y,x+Math.cos(a)*r,y+Math.sin(a)*r*0.8,false); }
+  flashes.push({x,y,r:R*0.8,life:0}); SND.play('zap');
+  logEvent('🌩️ Um raio caiu na água e a corrente atingiu '+n+' alvo'+(n===1?'':'s')+'!','#9fe3ff');
+}
+function chainNext(C){
+  let best=null, bd=8*S;
+  for (const o of creatures){ if (!o.alive || o.onBoat || C.hit.has(o)) continue; const d=Math.hypot(o.x-C.x,o.y-C.y); if (d<bd){ bd=d; best={c:o,x:o.x,y:o.y-5}; } }
+  for (const D of dragons){ if (!D.alive || C.hit.has(D) || D.alt>60) continue; const d=Math.hypot(D.x-C.x,D.y-C.y); if (d<bd){ bd=d; best={d:D,x:D.x,y:D.y-D.alt}; } }
+  for (const b of buildings){ if (b.dead || C.hit.has(b)) continue; const bx=(b.x+.5)*S, by=(b.y+.5)*S, d=Math.hypot(bx-C.x,by-C.y); if (d<bd*0.8){ bd=d/0.8; best={b,x:bx,y:by-4}; } }
+  for (const bt of boats){ if (C.hit.has(bt)) continue; const d=Math.hypot(bt.x-C.x,bt.y-C.y); if (d<bd){ bd=d; best={bt,x:bt.x,y:bt.y-4}; } }
+  return best;
+}
+function chainStep(C){
+  const T=chainNext(C);
+  if (!T){ // ninguém por perto: a corrente corre pelo chão e acende focos de incêndio
+    for (let k=0;k<8;k++){ const a=rnd()*7, r=(2.5+rnd()*3.5)*S, nx=C.x+Math.cos(a)*r, ny=C.y+Math.sin(a)*r, i=cellOf(nx,ny); if (i<0 || type[i]<=1) continue;
+      addArc(C.x,C.y,nx,ny,false); const t=type[i]; if (t===FOREST||isGrassy(t)||t===BURNT) ignite(i);
+      for (let q=0;q<6;q++) spawn('spark',nx+(rnd()-.5)*6,ny-rnd()*4); C.x=nx; C.y=ny; break; }
+    if (onScreen(C.x,C.y)) SND.play('zap'); return;
+  }
+  addArc(C.x,C.y,T.x,T.y,true); if (onScreen(T.x,T.y)) SND.play('zap');
+  for (let q=0;q<8;q++) spawn('spark',T.x+(rnd()-.5)*8,T.y-rnd()*6);
+  if (T.c){ C.hit.add(T.c); hurt(T.c,45,'raios em cadeia'); stunCreature(T.c,2.5); }
+  else if (T.d){ C.hit.add(T.d); dragonHurt(T.d,90,null); }
+  else if (T.b){ C.hit.add(T.b); const b=T.b; b.hp-=WOODEN.has(b.type)?45:25; if (WOODEN.has(b.type)) ignite(b.y*W+b.x); if (b.hp<=0) destroyBuilding(b,null); }
+  else if (T.bt){ C.hit.add(T.bt); sinkBoat(T.bt); }
+  C.x=T.x; C.y=T.y+5;
+}
+function updateChains(dt){
+  for (let k=chains.length-1;k>=0;k--){ const C=chains[k]; C.acc+=dt;
+    while (C.acc>0.13 && C.hops<C.max){ C.acc-=0.13; C.hops++; chainStep(C); }
+    if (C.hops>=C.max) chains.splice(k,1); }
+  for (let k=arcs.length-1;k>=0;k--){ arcs[k].life+=dt; if (arcs[k].life>arcs[k].dur) arcs.splice(k,1); }
+}
+function drawArcs(){
+  ctx.globalCompositeOperation='lighter'; ctx.lineJoin='round';
+  for (const A of arcs){ const a=1-A.life/A.dur, dx=A.x1-A.x0, dy=A.y1-A.y0, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L, seg=Math.max(3,Math.round(L/7));
+    const pts=[[A.x0,A.y0]]; for (let j=1;j<seg;j++){ const f=j/seg, off=(rnd()-.5)*Math.min(14,L*0.18); pts.push([A.x0+dx*f+nx*off, A.y0+dy*f+ny*off]); } pts.push([A.x1,A.y1]);
+    for (const [w,col] of [[A.big?7:4,'rgba(90,170,255,'+(0.35*a)+')'],[A.big?3:2,'rgba(160,230,255,'+(0.8*a)+')'],[1.2,'rgba(255,255,255,'+a+')']]){
+      ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); pts.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); }
+    ctx.globalAlpha=a; ctx.drawImage(FX.spark,A.x1-7,A.y1-7,14,14); ctx.globalAlpha=1; }
+  ctx.globalCompositeOperation='source-over';
 }

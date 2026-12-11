@@ -827,6 +827,7 @@ function breed(c,m){
 }
 
 function updateCreature(c,dt){
+  if (c.stun>0){ c.stun-=dt; c.moving=false; if (c.stun<=0){ c.stun=0; c.state='vagando'; c.wanderSet=false; } else if (speed>0 && rnd()<dt*5) spawn('spark',c.x+(rnd()-.5)*6,c.y-6-rnd()*6); return; }
   if (c.thrown){ const q=c.thrown; q.t+=dt; const e=Math.min(1,q.t/q.dur); c.x=q.x0+(q.x1-q.x0)*e; c.y=q.y0+(q.y1-q.y0)*e; c.anim+=dt*3; c.moving=true;
     if (e>=1){ c.thrown=null; c.state='vagando'; c.wanderSet=false; const i=cellOf(c.x,c.y); hurt(c,(i>=0&&type[i]<=1)?6:18+rnd()*24,'arremessado por um tornado'); for (let k=0;k<4;k++) spawn('dust',c.x+(rnd()-.5)*6,c.y); } return; }
   if (c.onBoat){ c.x=c.onBoat.x; c.y=c.onBoat.y; return; }
@@ -1058,8 +1059,9 @@ function drawCreature(c,alpha){
   ctx.globalAlpha=alpha;
   const alt=(K.fly&&!eating?(13+Math.sin(c.anim*2+c.id)*2.5)*(K.size||1):0)+(c.thrown?Math.sin(Math.PI*Math.min(1,c.thrown.t/c.thrown.dur))*c.thrown.h:0);
   if (K.mythic && alpha>0.5 && !lodMid){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.2*Math.sin(time*6+c.id); ctx.drawImage(FX.fireGlow,c.x-16*sc,c.y-alt-24*sc,32*sc,28*sc); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=alpha; if (speed>0 && rnd()<0.3) spawn('spark',c.x+(rnd()-.5)*8,c.y-alt-6); }
-  ctx.save(); ctx.translate(c.x,c.y-bob-alt); ctx.scale(c.facing*sc,sc);
+  ctx.save(); ctx.translate(c.x+(c.stun>0?Math.sin(time*60+c.id)*0.9:0),c.y-bob-alt); ctx.scale(c.facing*sc,sc);
   ctx.drawImage(f.c,-f.fx,-f.fy,f.w,f.h);
+  if (c.stun>0 && !lodMid){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35+0.3*Math.sin(time*30); ctx.drawImage(FX.spark,-f.fx,-f.fy,f.w,f.h); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=alpha; }
   ctx.restore();
   if (lodMid) return;
   if (c.state==='hibernando' && alpha>0.5){ const z=(time*0.5+c.id*0.13)%1; ctx.globalAlpha=1-z; ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='bold 6px sans-serif'; ctx.fillText('z',c.x+c.facing*8,c.y-14*sc-z*9); ctx.globalAlpha=alpha; }

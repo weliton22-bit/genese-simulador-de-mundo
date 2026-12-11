@@ -61,14 +61,6 @@ function meteorShower(cx,cy,r){
     cataQ.push({t:k*0.22+Math.random()*0.15, fn:()=>launchMeteor(Math.max(0,Math.min(W-1,x)),Math.max(0,Math.min(H-1,y)),1.6+Math.random()*1.6)}); }
   logEvent('🌠 Uma chuva de meteoros caiu do céu!','#ffb46b');
 }
-function chainLightning(cx,cy){
-  lightningAt(cx,cy);
-  let px=(cx+.5)*S, py=(cy+.5)*S; const hit=new Set(), steps=[];
-  for (let j=0;j<6;j++){ let best=null, bd=(j?8:12)*S;
-    for (const o of creatures){ if (!o.alive||hit.has(o)) continue; const d=Math.hypot(o.x-px,o.y-py); if (d<bd){ bd=d; best=o; } }
-    if (!best) break; hit.add(best); px=best.x; py=best.y; steps.push([Math.floor(px/S),Math.floor(py/S)]); }
-  steps.forEach((p,j)=>cataQ.push({t:0.14*(j+1), fn:()=>lightningAt(Math.max(0,Math.min(W-1,p[0])),Math.max(0,Math.min(H-1,p[1])))}));
-}
 function megaQuake(cx,cy,r){
   quakeAt(cx,cy,r+9); shake=Math.max(shake,14);
   for (const [t,dx,dy,rr] of [[0.8,4,-3,5],[1.6,-5,3,5],[2.4,2,4,4]]) cataQ.push({t, fn:()=>{ quakeAt(Math.max(0,Math.min(W-1,cx+dx)),Math.max(0,Math.min(H-1,cy+dy)),r+rr); shake=Math.max(shake,8); }});

@@ -259,34 +259,83 @@ body.touchui.toolsOpen #favBar{bottom:calc(226px + var(--sab))}
 body.touchui.kOpen #events{display:none}
 
 /* ---------- Loja Divina, vídeos premiados e cadeados ---------- */
-#shopLayer{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(6,10,20,.62);padding:calc(var(--sat,0px) + 10px) 10px calc(var(--sab,0px) + 10px)}
-#shopLayer.show{display:flex}
-.shopCard{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(620px,100%);text-align:center;animation:mIn .25s ease}
-.shopCard h2{font-size:22px}
-.shopCard p{font-size:14px}
-.shopCard .muted{font-size:12.5px;opacity:.75}
-.shopCol{display:flex;flex-direction:column;gap:9px;width:100%}
-.shopCol button,.shopRow button,.shopItem button{min-height:46px}
-.shopRow{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
-.shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;margin-top:6px}
-.shopItem{position:relative;display:flex;flex-direction:column;gap:6px;align-items:center;padding:14px 10px 10px;border:1px solid #6a6450;border-radius:12px;background:rgba(44,42,46,.75)}
-.shopItem.best{border-color:#f6c94a;box-shadow:0 0 18px rgba(246,201,74,.35);background:rgba(60,50,30,.8)}
-.shopItem b{color:#ffe2a6;font:700 15px Georgia,serif}
-.shopItem span{font-size:12.5px;color:#e8dfc8;line-height:1.35;flex:1}
-.shopItem button{width:100%}
-.shopItem button[disabled]{opacity:.7;background:rgba(40,70,40,.8)!important}
-.shopTag{position:absolute;top:-10px;background:#f6c94a;color:#2a1a06!important;font-size:11px!important;font-weight:700;padding:2px 9px;border-radius:8px;flex:none!important}
-.shopIco{font-size:38px;line-height:1.1}
-.adBar{width:100%;height:12px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
-.adBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e9b24f,#ffd98a)}
-.adCount{font:700 22px Georgia,serif;color:#ffd98a!important}
 .tool .prem{position:absolute;top:1px;right:2px;font-size:9.5px;background:rgba(10,12,20,.7);border-radius:6px;padding:1px 3px;line-height:1.2}
 .tool.trial{box-shadow:inset 0 0 0 2px #f6c94a}
 #trialChip{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat,0px) + 60px);z-index:7;padding:6px 13px;border-radius:14px;background:rgba(14,20,38,.88);border:1px solid #f6c94a;color:#ffe2a6;font:700 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 0 14px rgba(246,201,74,.3)}
 #trialChip.hidden{display:none}
 button.premSize{border-color:#c9a45a!important}
-@media (max-width:640px){ .shopGrid{grid-template-columns:1fr} .shopItem{flex-direction:row;flex-wrap:wrap;text-align:left;gap:4px 10px} .shopItem .shopIco{font-size:30px} .shopItem b{flex:1} .shopItem span{flex-basis:100%} .shopCard{padding:16px 14px!important;gap:10px} }
 @media (max-width:440px){ .mtxt{display:none!important} }
+
+#shopLayer{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(5,8,22,.55);padding:calc(var(--sat,0px) + 10px) 10px calc(var(--sab,0px) + 10px)}
+#shopLayer.show{display:flex}
+.shopCard{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:12px;width:min(460px,100%);text-align:left;padding:20px 18px 16px!important;
+  background:radial-gradient(120% 60% at 50% 0%,rgba(78,92,170,.35),transparent 70%),linear-gradient(180deg,#1b2350 0%,#121838 100%)!important;
+  border:1px solid rgba(242,196,90,.28)!important;border-radius:22px!important;box-shadow:0 -10px 40px rgba(0,0,0,.45)!important;font-family:Roboto,"Segoe UI",system-ui,sans-serif;animation:sheetUp .28s cubic-bezier(.2,.8,.2,1)}
+.shopCard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 78% 9%,#fff,transparent),radial-gradient(1.5px 1.5px at 91% 34%,#ffe9b0,transparent),radial-gradient(1px 1px at 33% 6%,#cfe0ff,transparent),radial-gradient(1px 1px at 58% 22%,#fff,transparent),radial-gradient(1px 1px at 6% 52%,#cfe0ff,transparent)}
+.shopCard>*{position:relative}
+.shopGrip{display:none;width:42px;height:4px;border-radius:3px;background:rgba(244,236,214,.25);align-self:center;margin:-8px 0 2px}
+.shopCard h2{font:700 22px Georgia,serif!important;color:#f4ecd6!important;letter-spacing:.3px!important;text-align:left;margin:0}
+.shopCard p{font-size:14px;color:#c9c6dc;text-align:left;max-width:none;line-height:1.45;margin:0}
+.shopCard .shopSub{font-size:13px;margin-top:-6px}
+.shopCard button{font-family:inherit!important;box-shadow:none!important}
+.shopX{position:absolute!important;top:12px;right:12px;width:36px;height:36px;min-height:36px!important;min-width:36px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.07)!important;border:none!important;color:#c9c6dc!important;font-size:15px!important}
+.shopGrid{display:flex;flex-direction:column;gap:10px;width:100%}
+.shopItem{position:relative;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:4px 12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)}
+.shopItem.best{background:linear-gradient(135deg,rgba(242,196,90,.16),rgba(242,196,90,.04));border:1px solid transparent;
+  background-clip:padding-box;box-shadow:0 0 0 1.5px rgba(242,196,90,.75),0 0 22px rgba(242,196,90,.18)}
+.shopItem.best::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,236,170,.16) 50%,transparent 65%);background-size:250% 100%;animation:sheen 4.5s ease-in-out infinite}
+.shopMedal{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:27px;line-height:1;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 45%,transparent),color-mix(in srgb,var(--c) 10%,transparent) 70%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent),0 0 16px color-mix(in srgb,var(--c) 30%,transparent)}
+.shopMedal.big{width:76px;height:76px;font-size:40px;align-self:center;margin-top:4px}
+.shopInfo{min-width:0;display:flex;flex-direction:column;gap:2px}
+.shopInfo b{font:700 15px Georgia,serif;color:#f4ecd6}
+.shopInfo span{font-size:12.5px;color:#aeb0cc}
+.shopChips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.shopChips i{font-style:normal;font-size:14px;width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.07)}
+.shopBuy{align-self:center;min-height:42px!important;padding:0 14px!important;border-radius:21px!important;border:none!important;font-weight:700!important;font-size:14px!important;white-space:nowrap;
+  background:var(--c)!important;color:#1a1530!important}
+.shopBuy[disabled]{background:rgba(255,255,255,.1)!important;color:#b6f0a0!important;opacity:1}
+.shopTag{position:absolute;top:-9px;right:16px;font-style:normal;font-size:11px;font-weight:700;color:#2a1a06;background:#f2c45a;padding:2px 10px;border-radius:10px}
+.shopFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px}
+.shopFoot span{font-size:11.5px;color:#8f91b0}
+.shopLink{background:none!important;border:none!important;padding:6px 2px!important;min-height:36px!important;color:#f2c45a!important;font-size:13.5px!important;font-weight:600!important;text-decoration:underline;text-underline-offset:3px}
+.shopCol{display:flex;flex-direction:column;gap:9px;width:100%}
+.shopMain{min-height:48px!important;border-radius:24px!important;border:none!important;background:#f2c45a!important;color:#1a1530!important;font-weight:700!important;font-size:15px!important}
+.shopGhost{min-height:46px!important;border-radius:23px!important;background:transparent!important;border:1px solid rgba(242,196,90,.45)!important;color:#f4ecd6!important;font-size:14px!important;font-weight:500!important}
+.sheetSmall{align-items:center;text-align:center}
+.sheetSmall h2,.sheetSmall p{text-align:center}
+.adRing{position:relative;width:84px;height:84px;align-self:center}
+.adRing svg{width:100%;height:100%;transform:rotate(-90deg)}
+.adRing circle{fill:none;stroke:rgba(255,255,255,.1);stroke-width:5}
+.adRing .adArc{stroke:#f2c45a;stroke-linecap:round}
+.adCount{position:absolute;inset:0;display:grid;place-items:center;font:700 26px Georgia,serif;color:#f4ecd6}
+@keyframes sheetUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes sheen{0%,60%{background-position:150% 0}100%{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){ .shopCard{animation:none} .shopItem.best::after{animation:none} }
+@media (max-width:640px){
+  #shopLayer{align-items:flex-end;padding:0}
+  .shopCard{width:100%;max-width:100%!important;border-radius:22px 22px 0 0!important;border-bottom:none!important;padding:16px 14px calc(var(--sab,0px) + 14px)!important;max-height:calc(100vh - var(--sat,0px) - 24px)!important}
+  .shopGrip{display:block}
+  .shopItem{grid-template-columns:46px 1fr auto;gap:4px 10px;padding:11px 10px}
+  .shopMedal{width:46px;height:46px;font-size:24px}
+  .shopMedal.big{width:72px;height:72px;font-size:38px}
+}
+/* ---------- livro de crônicas e desafios: menor, translúcido e com rolagem ---------- */
+#hpanel,#dpanel{background:rgba(16,20,34,.58)!important;border-color:rgba(255,255,255,.12)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(242,196,90,.5) transparent}
+#hpanel .hrow,#dpanel .chal span,#hpanel b,#dpanel b{text-shadow:0 1px 2px rgba(0,0,0,.85)}
+#hpanel .ph,#dpanel .ph{position:sticky;top:-12px;z-index:1;margin:-12px -12px 2px;padding:8px 10px;background:rgba(16,20,34,.94);border-bottom:1px solid rgba(255,255,255,.08)}
+#dpanel .chal{background:rgba(20,22,30,.4)}
+body.touchui #hpanel,body.touchui #dpanel{width:min(232px,62vw)!important;max-height:min(40vh,330px)!important;padding:12px 10px!important}
+body.touchui #hpanel .ph,body.touchui #dpanel .ph{margin:-12px -10px 2px;gap:6px}
+body.touchui #hpanel .kname,body.touchui #dpanel .kname{font-size:13px}
+body.touchui #hpanel .ph button,body.touchui #dpanel .ph button{min-height:32px!important;min-width:32px!important;padding:3px 7px!important;font-size:12px}
+body.touchui #hpanel .hrow{font-size:11.5px}
+body.touchui #dpanel .chal b{font-size:12.5px}
+body.touchui #hpanel .kname,body.touchui #dpanel .kname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+body.touchui #hChal,body.touchui #dBook{font-size:0!important;width:34px;padding:0!important}
+body.touchui #hChal::before{content:"🏆";font-size:15px}
+body.touchui #dBook::before{content:"📖";font-size:15px}
 </style>
 </head>
 <body>
@@ -404,7 +453,7 @@ button.premSize{border-color:#c9a45a!important}
 </div>
 <div id="events"></div>
 <div id="favBar"></div>
-<div class="box cpanel hidden" id="hpanel"><div class="ph"><b class="kname">📖 Crônicas do Mundo</b><button id="hChal" class="htab" title="Metas opcionais para o seu mundo">🏆 Desafios</button><button id="hClose" title="Fechar">✕</button></div><div id="hBody"></div></div>
+<div class="box cpanel hidden" id="hpanel"><div class="ph"><b class="kname">📖 Crônicas</b><button id="hChal" class="htab" title="Metas opcionais para o seu mundo">🏆 Desafios</button><button id="hClose" title="Fechar">✕</button></div><div id="hBody"></div></div>
 <div class="box cpanel hidden" id="dpanel"><div class="ph"><b class="kname">🏆 Desafios</b><button id="dBook" class="htab" title="Voltar para as Crônicas">📖 Crônicas</button><button id="dClose" title="Fechar">✕</button></div>
   <div class="muted" style="font-size:11px">Metas opcionais. O mundo segue vivo do mesmo jeito; elas só dão um rumo para quem quiser.</div><div id="dBody"></div></div>
 <div id="celebr" class="hidden"></div>
@@ -664,16 +713,23 @@ const MM = (()=>{
   // ---------- janelas (servem no menu e dentro da partida) ----------
   function layer(){ let L=document.getElementById('shopLayer'); if (!L){ L=document.createElement('div'); L.id='shopLayer'; document.body.appendChild(L); } return L; }
   function close(){ const L=document.getElementById('shopLayer'); if (L){ L.className=''; L.innerHTML=''; } }
-  function open(html){ const L=layer(); L.innerHTML='<div class="mcard shopCard">'+html+'</div>'; L.className='show'; L.onclick=e=>{ if (e.target===L && !L.dataset.busy) close(); }; return L; }
+  // aparência de cada pacote: cor, frase curta e os ícones do que vem dentro
+  const LOOK={
+    fauna:{cor:'#6fd39a', curto:'6 animais novos, para sempre', itens:['🐻','🦌','🐊','🐗','🦅','🔥']},
+    cata:{cor:'#ff8a5b', curto:'11 poderes e desastres, para sempre', itens:['🐉','🌪️','🌋','🌊','❄️','🦗','🛸','🕳️','🌠','🌩️','💥']},
+    all:{cor:'#f2c45a', curto:'Tudo de agora e o que vier, sem vídeos', itens:['🦌','☄️','🗺️','♾️']},
+  };
+  function open(html,kind){ const L=layer(); L.innerHTML='<div class="mcard shopCard '+(kind||'')+'"><i class="shopGrip"></i>'+html+'</div>'; L.className='show'; L.onclick=e=>{ if (e.target===L && !L.dataset.busy) close(); }; return L; }
   function confirmBox(title,msg,yes){
-    return new Promise(res=>{ const L=open('<h2>'+title+'</h2><p>'+msg+'</p><div class="shopRow"><button class="mprimary" data-a="y">'+yes+'</button><button data-a="n">Cancelar</button></div>');
+    return new Promise(res=>{ const L=open('<h2>'+title+'</h2><p>'+msg+'</p><div class="shopCol"><button class="shopMain" data-a="y">'+yes+'</button><button class="shopGhost" data-a="n">Cancelar</button></div>');
       L.querySelector('[data-a=y]').onclick=()=>{ close(); res(true); }; L.querySelector('[data-a=n]').onclick=()=>{ close(); res(false); }; });
   }
   function adOverlay(){
     return new Promise(res=>{
-      const L=open('<h2>📺 Vídeo premiado</h2><p class="adTxt">Modo de teste: aqui passaria um vídeo curto.</p><div class="adBar"><i></i></div><p class="adCount">3</p>');
-      L.dataset.busy='1'; const bar=L.querySelector('.adBar i'), cnt=L.querySelector('.adCount'), t0=performance.now();
-      const tick=()=>{ const p=Math.min(1,(performance.now()-t0)/3000); bar.style.width=(p*100)+'%'; cnt.textContent=p<1?Math.ceil(3-p*3)+' s':'Pronto!';
+      const L=open('<div class="adRing"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="adArc" cx="32" cy="32" r="28"/></svg><b class="adCount">3</b></div><h2>Vídeo premiado</h2><p class="adTxt">Modo de teste: aqui passaria um vídeo curto.</p>','sheetSmall');
+      L.dataset.busy='1'; const arc=L.querySelector('.adArc'), cnt=L.querySelector('.adCount'), t0=performance.now(), C=2*Math.PI*28;
+      arc.style.strokeDasharray=C;
+      const tick=()=>{ const p=Math.min(1,(performance.now()-t0)/3000); arc.style.strokeDashoffset=C*(1-p); cnt.textContent=p<1?Math.ceil(3-p*3):'✓';
         if (p<1) requestAnimationFrame(tick); else setTimeout(()=>{ delete L.dataset.busy; close(); res(true); },350); };
       tick();
     });
@@ -681,22 +737,28 @@ const MM = (()=>{
   api.closeShop=close;
   // aviso ao tocar num item com cadeado
   api.offer=(id,name,ico)=>{
-    const P=PRODUCTS.find(p=>p.pack===packOf(id));
-    const L=open('<div class="shopIco">'+(ico||'🔒')+'</div><h2>'+name+'</h2><p>Este é um conteúdo especial. Quer liberar <b>'+name+'</b> por 4 minutos assistindo a um vídeo curto?</p>'+
-      '<p class="muted">Quando o tempo acabar, o que você já criou continua no mundo.</p>'+
-      '<div class="shopCol"><button class="mprimary" data-a="ad">▶ Liberar por 4 minutos (ver vídeo)</button><button data-a="shop">🛒 Desbloquear para sempre (Loja)'+(P?' · '+P.price:'')+'</button><button data-a="no">Agora não</button></div>');
+    const P=PRODUCTS.find(p=>p.pack===packOf(id)), lk=LOOK[P?P.pack:'all'];
+    const L=open('<button class="shopX" data-a="no" aria-label="Fechar">✕</button>'+
+      '<div class="shopMedal big" style="--c:'+lk.cor+'">'+(ico||'🔒')+'</div><h2>'+name+'</h2>'+
+      '<p>Assista a um vídeo curto e use '+name+' por 4 minutos. O que você criar continua no mundo depois.</p>'+
+      '<div class="shopCol"><button class="shopMain" data-a="ad">▶ Ver vídeo e liberar por 4 min</button>'+
+      (P?'<button class="shopGhost" data-a="shop">Ter para sempre por '+P.price+'</button>':'')+'</div>','sheetSmall');
     L.querySelector('[data-a=ad]').onclick=async()=>{ close(); if (await api.showRewardedAd(id)){ api.onUnlocked(id,name,true); } else api.onFail('Não foi possível carregar o vídeo agora. Tente de novo.'); };
-    L.querySelector('[data-a=shop]').onclick=()=>api.openShop();
+    const s=L.querySelector('[data-a=shop]'); if (s) s.onclick=()=>api.openShop();
     L.querySelector('[data-a=no]').onclick=close;
   };
   api.openShop=()=>{
-    const card=P=>{ const have=api.ownsProduct(P.id);
-      return '<div class="shopItem'+(P.best?' best':'')+'">'+(P.best?'<span class="shopTag">Melhor escolha</span>':'')+'<div class="shopIco">'+P.ico+'</div><b>'+P.name+'</b><span>'+P.desc+'</span>'+
-        (have?'<button disabled>✔ Já é seu</button>':'<button class="'+(P.best?'mprimary':'')+'" data-p="'+P.id+'">Comprar · '+P.price+'</button>')+'</div>'; };
-    const L=open('<h2>🛒 Loja Divina</h2><p>Tudo o que já existe no Gênese continua grátis. Os pacotes liberam o conteúdo especial para sempre, sem vídeos.</p>'+
+    const card=P=>{ const have=api.ownsProduct(P.id), lk=LOOK[P.pack];
+      return '<div class="shopItem'+(P.best?' best':'')+(have?' have':'')+'" style="--c:'+lk.cor+'">'+
+        '<div class="shopMedal" style="--c:'+lk.cor+'">'+P.ico+'</div>'+
+        '<div class="shopInfo"><b>'+P.name+'</b><span>'+lk.curto+'</span></div>'+
+        (have?'<button class="shopBuy" disabled>✔ Seu</button>':'<button class="shopBuy" data-p="'+P.id+'">'+P.price+'</button>')+
+        '<div class="shopChips">'+lk.itens.map(e=>'<i>'+e+'</i>').join('')+'</div>'+(P.best?'<em class="shopTag">Melhor escolha</em>':'')+'</div>'; };
+    const L=open('<button class="shopX" data-a="close" aria-label="Fechar">✕</button><h2>Loja Divina</h2>'+
+      '<p class="shopSub">Todo o Gênese continua grátis. Os pacotes liberam o conteúdo especial para sempre.</p>'+
       '<div class="shopGrid">'+PRODUCTS.map(card).join('')+'</div>'+
-      (api.modoTeste?'<p class="muted">🧪 Modo de teste: as compras são simuladas e nada é cobrado.</p>':'')+
-      '<div class="shopRow"><button data-a="restore">↺ Restaurar compras</button><button data-a="close">Fechar</button></div>');
+      '<div class="shopFoot"><button class="shopLink" data-a="restore">Restaurar compras</button>'+
+      (api.modoTeste?'<span>Modo de teste: nada é cobrado</span>':'')+'</div>','sheetShop');
     for (const b of L.querySelectorAll('[data-p]')) b.onclick=async()=>{ const pid=b.dataset.p; if (await api.purchaseProduct(pid)){ api.onUnlocked(pid,PRODUCTS.find(p=>p.id===pid).name,false); api.openShop(); } else api.openShop(); };
     L.querySelector('[data-a=restore]').onclick=async()=>{ const ok=await api.restorePurchases(); api.onFail(ok?'Compras conferidas ✔':'Não foi possível conferir as compras agora.'); api.openShop(); };
     L.querySelector('[data-a=close]').onclick=close;
@@ -1656,14 +1718,6 @@ function meteorShower(cx,cy,r){
   for (let k=0;k<n;k++){ const a=Math.random()*Math.PI*2, d=Math.sqrt(Math.random())*rad, x=Math.round(cx+Math.cos(a)*d), y=Math.round(cy+Math.sin(a)*d*0.8);
     cataQ.push({t:k*0.22+Math.random()*0.15, fn:()=>launchMeteor(Math.max(0,Math.min(W-1,x)),Math.max(0,Math.min(H-1,y)),1.6+Math.random()*1.6)}); }
   logEvent('🌠 Uma chuva de meteoros caiu do céu!','#ffb46b');
-}
-function chainLightning(cx,cy){
-  lightningAt(cx,cy);
-  let px=(cx+.5)*S, py=(cy+.5)*S; const hit=new Set(), steps=[];
-  for (let j=0;j<6;j++){ let best=null, bd=(j?8:12)*S;
-    for (const o of creatures){ if (!o.alive||hit.has(o)) continue; const d=Math.hypot(o.x-px,o.y-py); if (d<bd){ bd=d; best=o; } }
-    if (!best) break; hit.add(best); px=best.x; py=best.y; steps.push([Math.floor(px/S),Math.floor(py/S)]); }
-  steps.forEach((p,j)=>cataQ.push({t:0.14*(j+1), fn:()=>lightningAt(Math.max(0,Math.min(W-1,p[0])),Math.max(0,Math.min(H-1,p[1])))}));
 }
 function megaQuake(cx,cy,r){
   quakeAt(cx,cy,r+9); shake=Math.max(shake,14);
@@ -2697,6 +2751,7 @@ function breed(c,m){
 }
 
 function updateCreature(c,dt){
+  if (c.stun>0){ c.stun-=dt; c.moving=false; if (c.stun<=0){ c.stun=0; c.state='vagando'; c.wanderSet=false; } else if (speed>0 && rnd()<dt*5) spawn('spark',c.x+(rnd()-.5)*6,c.y-6-rnd()*6); return; }
   if (c.thrown){ const q=c.thrown; q.t+=dt; const e=Math.min(1,q.t/q.dur); c.x=q.x0+(q.x1-q.x0)*e; c.y=q.y0+(q.y1-q.y0)*e; c.anim+=dt*3; c.moving=true;
     if (e>=1){ c.thrown=null; c.state='vagando'; c.wanderSet=false; const i=cellOf(c.x,c.y); hurt(c,(i>=0&&type[i]<=1)?6:18+rnd()*24,'arremessado por um tornado'); for (let k=0;k<4;k++) spawn('dust',c.x+(rnd()-.5)*6,c.y); } return; }
   if (c.onBoat){ c.x=c.onBoat.x; c.y=c.onBoat.y; return; }
@@ -2928,8 +2983,9 @@ function drawCreature(c,alpha){
   ctx.globalAlpha=alpha;
   const alt=(K.fly&&!eating?(13+Math.sin(c.anim*2+c.id)*2.5)*(K.size||1):0)+(c.thrown?Math.sin(Math.PI*Math.min(1,c.thrown.t/c.thrown.dur))*c.thrown.h:0);
   if (K.mythic && alpha>0.5 && !lodMid){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.45+0.2*Math.sin(time*6+c.id); ctx.drawImage(FX.fireGlow,c.x-16*sc,c.y-alt-24*sc,32*sc,28*sc); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=alpha; if (speed>0 && rnd()<0.3) spawn('spark',c.x+(rnd()-.5)*8,c.y-alt-6); }
-  ctx.save(); ctx.translate(c.x,c.y-bob-alt); ctx.scale(c.facing*sc,sc);
+  ctx.save(); ctx.translate(c.x+(c.stun>0?Math.sin(time*60+c.id)*0.9:0),c.y-bob-alt); ctx.scale(c.facing*sc,sc);
   ctx.drawImage(f.c,-f.fx,-f.fy,f.w,f.h);
+  if (c.stun>0 && !lodMid){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35+0.3*Math.sin(time*30); ctx.drawImage(FX.spark,-f.fx,-f.fy,f.w,f.h); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=alpha; }
   ctx.restore();
   if (lodMid) return;
   if (c.state==='hibernando' && alpha>0.5){ const z=(time*0.5+c.id*0.13)%1; ctx.globalAlpha=1-z; ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='bold 6px sans-serif'; ctx.fillText('z',c.x+c.facing*8,c.y-14*sc-z*9); ctx.globalAlpha=alpha; }
@@ -4712,7 +4768,7 @@ function drawSwarmFx(){
 }
 
 // ================== ligações ==================
-function updateDisasters(dt){ if (ufos.length||ufoShots.length) updateUfos(dt); if (holes.length) updateHoles(dt); if (waves.length) updateWaves(dt); if (blizzards.length||frozen.length) updateBlizzards(dt); if (tornados.length) updateTornados(dt); if (volcanos.length||bombs.length) updateVolcanos(dt); if (swarms.length) updateSwarms(dt); }
+function updateDisasters(dt){ if (chains.length||arcs.length) updateChains(dt); if (ufos.length||ufoShots.length) updateUfos(dt); if (holes.length) updateHoles(dt); if (waves.length) updateWaves(dt); if (blizzards.length||frozen.length) updateBlizzards(dt); if (tornados.length) updateTornados(dt); if (volcanos.length||bombs.length) updateVolcanos(dt); if (swarms.length) updateSwarms(dt); }
 function drawDisasters(){
   drawBlizzards();
   if (waves.length) drawWaves();
@@ -4720,6 +4776,7 @@ function drawDisasters(){
   drawSwarmFx();
   for (const T of tornados) drawTornado(T);
   if (holes.length) drawHoles();
+  if (arcs.length) drawArcs();
   if (ufos.length||ufoShots.length) drawUfos();
 }
 
@@ -4956,6 +5013,75 @@ function holeIcon(){
   g.strokeStyle='#ffb050'; g.lineWidth=3; g.beginPath(); g.ellipse(34,34,25,8,-0.3,0,Math.PI*2); g.stroke();
   g.fillStyle='#000'; g.beginPath(); g.arc(34,34,10,0,7); g.fill();
   return c;
+}
+
+// ================== RAIOS EM CADEIA (versão nova) ==================
+// Depois do raio do céu, uma corrente elétrica salta pelo chão de alvo em alvo (até 10 saltos).
+let chains=[], arcs=[];
+function chainLightning(cx,cy){
+  lightningAt(cx,cy);
+  const i0=cy*W+cx, x=(cx+.5)*S, y=(cy+.6)*S;
+  if (type[i0]<=1){ waterSurge(x,y); return; }
+  chains.push({x,y,hit:new Set(),hops:0,max:10,acc:-0.18});
+}
+function addArc(x0,y0,x1,y1,big){ arcs.push({x0,y0,x1,y1,life:0,dur:big?0.5:0.38,big}); }
+function stunCreature(c,secs){ if (c.alive) c.stun=Math.max(c.stun||0,secs); }
+function sinkBoat(bt){
+  const k=boats.indexOf(bt); if (k<0) return;
+  for (const c of creatures) if (c.boardBoat===bt) c.boardBoat=null;
+  for (const c of bt.pass){ c.onBoat=null; hurt(c,40,'eletrocutado num barco'); stunCreature(c,2); }
+  boats.splice(k,1);
+  for (let q=0;q<10;q++) spawn('splash',bt.x+(rnd()-.5)*10,bt.y,{ty:bt.y+4});
+  for (let q=0;q<6;q++) spawn('debris',bt.x,bt.y);
+}
+// na água a energia se espalha de uma vez: todos os peixes e barcos por perto são atingidos
+function waterSurge(x,y){
+  const R=10*S; let n=0;
+  for (const c of creatures){ if (!c.alive || c.onBoat) continue; const i=cellOf(c.x,c.y); if (i<0||type[i]>1) continue;
+    if (Math.hypot(c.x-x,c.y-y)<R){ addArc(x,y,c.x,c.y-4,false); hurt(c,80,'eletrocutado na água'); stunCreature(c,3); n++; } }
+  for (const bt of [...boats]) if (Math.hypot(bt.x-x,bt.y-y)<R){ addArc(x,y,bt.x,bt.y-4,true); sinkBoat(bt); n++; }
+  for (let k=0;k<14;k++){ const a=rnd()*7, r=(0.3+rnd()*0.7)*R; addArc(x,y,x+Math.cos(a)*r,y+Math.sin(a)*r*0.8,false); }
+  flashes.push({x,y,r:R*0.8,life:0}); SND.play('zap');
+  logEvent('🌩️ Um raio caiu na água e a corrente atingiu '+n+' alvo'+(n===1?'':'s')+'!','#9fe3ff');
+}
+function chainNext(C){
+  let best=null, bd=8*S;
+  for (const o of creatures){ if (!o.alive || o.onBoat || C.hit.has(o)) continue; const d=Math.hypot(o.x-C.x,o.y-C.y); if (d<bd){ bd=d; best={c:o,x:o.x,y:o.y-5}; } }
+  for (const D of dragons){ if (!D.alive || C.hit.has(D) || D.alt>60) continue; const d=Math.hypot(D.x-C.x,D.y-C.y); if (d<bd){ bd=d; best={d:D,x:D.x,y:D.y-D.alt}; } }
+  for (const b of buildings){ if (b.dead || C.hit.has(b)) continue; const bx=(b.x+.5)*S, by=(b.y+.5)*S, d=Math.hypot(bx-C.x,by-C.y); if (d<bd*0.8){ bd=d/0.8; best={b,x:bx,y:by-4}; } }
+  for (const bt of boats){ if (C.hit.has(bt)) continue; const d=Math.hypot(bt.x-C.x,bt.y-C.y); if (d<bd){ bd=d; best={bt,x:bt.x,y:bt.y-4}; } }
+  return best;
+}
+function chainStep(C){
+  const T=chainNext(C);
+  if (!T){ // ninguém por perto: a corrente corre pelo chão e acende focos de incêndio
+    for (let k=0;k<8;k++){ const a=rnd()*7, r=(2.5+rnd()*3.5)*S, nx=C.x+Math.cos(a)*r, ny=C.y+Math.sin(a)*r, i=cellOf(nx,ny); if (i<0 || type[i]<=1) continue;
+      addArc(C.x,C.y,nx,ny,false); const t=type[i]; if (t===FOREST||isGrassy(t)||t===BURNT) ignite(i);
+      for (let q=0;q<6;q++) spawn('spark',nx+(rnd()-.5)*6,ny-rnd()*4); C.x=nx; C.y=ny; break; }
+    if (onScreen(C.x,C.y)) SND.play('zap'); return;
+  }
+  addArc(C.x,C.y,T.x,T.y,true); if (onScreen(T.x,T.y)) SND.play('zap');
+  for (let q=0;q<8;q++) spawn('spark',T.x+(rnd()-.5)*8,T.y-rnd()*6);
+  if (T.c){ C.hit.add(T.c); hurt(T.c,45,'raios em cadeia'); stunCreature(T.c,2.5); }
+  else if (T.d){ C.hit.add(T.d); dragonHurt(T.d,90,null); }
+  else if (T.b){ C.hit.add(T.b); const b=T.b; b.hp-=WOODEN.has(b.type)?45:25; if (WOODEN.has(b.type)) ignite(b.y*W+b.x); if (b.hp<=0) destroyBuilding(b,null); }
+  else if (T.bt){ C.hit.add(T.bt); sinkBoat(T.bt); }
+  C.x=T.x; C.y=T.y+5;
+}
+function updateChains(dt){
+  for (let k=chains.length-1;k>=0;k--){ const C=chains[k]; C.acc+=dt;
+    while (C.acc>0.13 && C.hops<C.max){ C.acc-=0.13; C.hops++; chainStep(C); }
+    if (C.hops>=C.max) chains.splice(k,1); }
+  for (let k=arcs.length-1;k>=0;k--){ arcs[k].life+=dt; if (arcs[k].life>arcs[k].dur) arcs.splice(k,1); }
+}
+function drawArcs(){
+  ctx.globalCompositeOperation='lighter'; ctx.lineJoin='round';
+  for (const A of arcs){ const a=1-A.life/A.dur, dx=A.x1-A.x0, dy=A.y1-A.y0, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L, seg=Math.max(3,Math.round(L/7));
+    const pts=[[A.x0,A.y0]]; for (let j=1;j<seg;j++){ const f=j/seg, off=(rnd()-.5)*Math.min(14,L*0.18); pts.push([A.x0+dx*f+nx*off, A.y0+dy*f+ny*off]); } pts.push([A.x1,A.y1]);
+    for (const [w,col] of [[A.big?7:4,'rgba(90,170,255,'+(0.35*a)+')'],[A.big?3:2,'rgba(160,230,255,'+(0.8*a)+')'],[1.2,'rgba(255,255,255,'+a+')']]){
+      ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); pts.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); }
+    ctx.globalAlpha=a; ctx.drawImage(FX.spark,A.x1-7,A.y1-7,14,14); ctx.globalAlpha=1; }
+  ctx.globalCompositeOperation='source-over';
 }
 // Gênese — interface.js (parte 7 de 8; os arquivos rodam nesta ordem e dividem as mesmas variáveis)
 // ================== CIVILIZAÇÕES: DESENHO NA TELA ==================
@@ -5403,7 +5529,7 @@ document.getElementById('tNext').onclick=()=>{ if (tutI<tutSteps().length-1){ tu
 document.getElementById('tSkip').onclick=endTut;
 function startWorld(kind,sd,plain){
   LD.show(); building=true;
-  setTimeout(async()=>{ parts=[]; meteors=[]; cataQ=[]; rebirthQ=[]; tornados=[]; volcanos=[]; bombs=[]; swarms=[]; waves=[]; blizzards=[]; frozen=[]; ufos=[]; ufoShots=[]; holes=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
+  setTimeout(async()=>{ parts=[]; meteors=[]; cataQ=[]; rebirthQ=[]; tornados=[]; volcanos=[]; bombs=[]; swarms=[]; waves=[]; blizzards=[]; frozen=[]; ufos=[]; ufoShots=[]; holes=[]; chains=[]; arcs=[]; creatures=[]; corpses=[]; dragons=[]; lastDragonYear=-99; bolts=[]; mfx=[]; caravans=[]; boats=[]; ore.fill(0); oreAmt.fill(0); oreCells.clear(); oreGone=[]; shots=[]; ruins=[]; ruinSites=[]; ruinAt=new Map(); weapons=[]; chal={done:{},st:{},f:{}}; chron=[{y:1,txt:'🌍 O mundo foi criado',color:'#9fe0a0'}]; lastMetYear=-1; lastRareYear=0; era='normal'; eraLeft=(28+rnd()*22)|0; eraMix={seca:0,sombria:0}; updateEraBtn(); unlocked.clear(); buildTools(); for (const k in pop) pop[k]=0; select(null); resetCiv(); await generateAsync(kind,sd,plain,LD.set); yearEl.textContent='Ano 1';
     closeMenu(); fit(); clampCam(); gameStarted=true; setSpeed(1); building=false; LD.hide(false,()=>showTut(false)); },30);
 }
 // ================== MENU INICIAL ==================
@@ -5770,7 +5896,7 @@ function renderTraits(c){
   for (const t in TRAITS) if (traitOk(c,t)){ const o=document.createElement('option'); o.value=t; o.textContent=TRAITS[t].ico+' '+TRAITS[t].n+' — '+TRAITS[t].d; sel.appendChild(o); }
 }
 document.getElementById('pAddTrait').onchange=e=>{ const t=e.target.value; if (t && selected && selected.kind!=='dragon'){ addTrait(selected,t); renderTraits(selected); } e.target.value=''; };
-function stateText(c){
+function stateText(c){ if (c.stun>0) return "Atordoado por um raio ⚡";
   if (!c.alive) return '💀 Morreu: '+c.cause;
   if (c.state==='nadando' && KINDS[c.kind].habitat) return 'Voltando para o seu lugar';
   if (c.state==='indo' && c.task==='passeio') return ({visita:'Viajando para visitar outra vila 🧳',ruina:'Indo explorar ruínas distantes 🧭',passeio:'Passeando pelos arredores 🚶'})[c.tripKind]||'Passeando 🚶';

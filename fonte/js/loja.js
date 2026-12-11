@@ -153,16 +153,23 @@ const MM = (()=>{
   // ---------- janelas (servem no menu e dentro da partida) ----------
   function layer(){ let L=document.getElementById('shopLayer'); if (!L){ L=document.createElement('div'); L.id='shopLayer'; document.body.appendChild(L); } return L; }
   function close(){ const L=document.getElementById('shopLayer'); if (L){ L.className=''; L.innerHTML=''; } }
-  function open(html){ const L=layer(); L.innerHTML='<div class="mcard shopCard">'+html+'</div>'; L.className='show'; L.onclick=e=>{ if (e.target===L && !L.dataset.busy) close(); }; return L; }
+  // aparência de cada pacote: cor, frase curta e os ícones do que vem dentro
+  const LOOK={
+    fauna:{cor:'#6fd39a', curto:'6 animais novos, para sempre', itens:['🐻','🦌','🐊','🐗','🦅','🔥']},
+    cata:{cor:'#ff8a5b', curto:'11 poderes e desastres, para sempre', itens:['🐉','🌪️','🌋','🌊','❄️','🦗','🛸','🕳️','🌠','🌩️','💥']},
+    all:{cor:'#f2c45a', curto:'Tudo de agora e o que vier, sem vídeos', itens:['🦌','☄️','🗺️','♾️']},
+  };
+  function open(html,kind){ const L=layer(); L.innerHTML='<div class="mcard shopCard '+(kind||'')+'"><i class="shopGrip"></i>'+html+'</div>'; L.className='show'; L.onclick=e=>{ if (e.target===L && !L.dataset.busy) close(); }; return L; }
   function confirmBox(title,msg,yes){
-    return new Promise(res=>{ const L=open('<h2>'+title+'</h2><p>'+msg+'</p><div class="shopRow"><button class="mprimary" data-a="y">'+yes+'</button><button data-a="n">Cancelar</button></div>');
+    return new Promise(res=>{ const L=open('<h2>'+title+'</h2><p>'+msg+'</p><div class="shopCol"><button class="shopMain" data-a="y">'+yes+'</button><button class="shopGhost" data-a="n">Cancelar</button></div>');
       L.querySelector('[data-a=y]').onclick=()=>{ close(); res(true); }; L.querySelector('[data-a=n]').onclick=()=>{ close(); res(false); }; });
   }
   function adOverlay(){
     return new Promise(res=>{
-      const L=open('<h2>📺 Vídeo premiado</h2><p class="adTxt">Modo de teste: aqui passaria um vídeo curto.</p><div class="adBar"><i></i></div><p class="adCount">3</p>');
-      L.dataset.busy='1'; const bar=L.querySelector('.adBar i'), cnt=L.querySelector('.adCount'), t0=performance.now();
-      const tick=()=>{ const p=Math.min(1,(performance.now()-t0)/3000); bar.style.width=(p*100)+'%'; cnt.textContent=p<1?Math.ceil(3-p*3)+' s':'Pronto!';
+      const L=open('<div class="adRing"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="adArc" cx="32" cy="32" r="28"/></svg><b class="adCount">3</b></div><h2>Vídeo premiado</h2><p class="adTxt">Modo de teste: aqui passaria um vídeo curto.</p>','sheetSmall');
+      L.dataset.busy='1'; const arc=L.querySelector('.adArc'), cnt=L.querySelector('.adCount'), t0=performance.now(), C=2*Math.PI*28;
+      arc.style.strokeDasharray=C;
+      const tick=()=>{ const p=Math.min(1,(performance.now()-t0)/3000); arc.style.strokeDashoffset=C*(1-p); cnt.textContent=p<1?Math.ceil(3-p*3):'✓';
         if (p<1) requestAnimationFrame(tick); else setTimeout(()=>{ delete L.dataset.busy; close(); res(true); },350); };
       tick();
     });
@@ -170,22 +177,28 @@ const MM = (()=>{
   api.closeShop=close;
   // aviso ao tocar num item com cadeado
   api.offer=(id,name,ico)=>{
-    const P=PRODUCTS.find(p=>p.pack===packOf(id));
-    const L=open('<div class="shopIco">'+(ico||'🔒')+'</div><h2>'+name+'</h2><p>Este é um conteúdo especial. Quer liberar <b>'+name+'</b> por 4 minutos assistindo a um vídeo curto?</p>'+
-      '<p class="muted">Quando o tempo acabar, o que você já criou continua no mundo.</p>'+
-      '<div class="shopCol"><button class="mprimary" data-a="ad">▶ Liberar por 4 minutos (ver vídeo)</button><button data-a="shop">🛒 Desbloquear para sempre (Loja)'+(P?' · '+P.price:'')+'</button><button data-a="no">Agora não</button></div>');
+    const P=PRODUCTS.find(p=>p.pack===packOf(id)), lk=LOOK[P?P.pack:'all'];
+    const L=open('<button class="shopX" data-a="no" aria-label="Fechar">✕</button>'+
+      '<div class="shopMedal big" style="--c:'+lk.cor+'">'+(ico||'🔒')+'</div><h2>'+name+'</h2>'+
+      '<p>Assista a um vídeo curto e use '+name+' por 4 minutos. O que você criar continua no mundo depois.</p>'+
+      '<div class="shopCol"><button class="shopMain" data-a="ad">▶ Ver vídeo e liberar por 4 min</button>'+
+      (P?'<button class="shopGhost" data-a="shop">Ter para sempre por '+P.price+'</button>':'')+'</div>','sheetSmall');
     L.querySelector('[data-a=ad]').onclick=async()=>{ close(); if (await api.showRewardedAd(id)){ api.onUnlocked(id,name,true); } else api.onFail('Não foi possível carregar o vídeo agora. Tente de novo.'); };
-    L.querySelector('[data-a=shop]').onclick=()=>api.openShop();
+    const s=L.querySelector('[data-a=shop]'); if (s) s.onclick=()=>api.openShop();
     L.querySelector('[data-a=no]').onclick=close;
   };
   api.openShop=()=>{
-    const card=P=>{ const have=api.ownsProduct(P.id);
-      return '<div class="shopItem'+(P.best?' best':'')+'">'+(P.best?'<span class="shopTag">Melhor escolha</span>':'')+'<div class="shopIco">'+P.ico+'</div><b>'+P.name+'</b><span>'+P.desc+'</span>'+
-        (have?'<button disabled>✔ Já é seu</button>':'<button class="'+(P.best?'mprimary':'')+'" data-p="'+P.id+'">Comprar · '+P.price+'</button>')+'</div>'; };
-    const L=open('<h2>🛒 Loja Divina</h2><p>Tudo o que já existe no Gênese continua grátis. Os pacotes liberam o conteúdo especial para sempre, sem vídeos.</p>'+
+    const card=P=>{ const have=api.ownsProduct(P.id), lk=LOOK[P.pack];
+      return '<div class="shopItem'+(P.best?' best':'')+(have?' have':'')+'" style="--c:'+lk.cor+'">'+
+        '<div class="shopMedal" style="--c:'+lk.cor+'">'+P.ico+'</div>'+
+        '<div class="shopInfo"><b>'+P.name+'</b><span>'+lk.curto+'</span></div>'+
+        (have?'<button class="shopBuy" disabled>✔ Seu</button>':'<button class="shopBuy" data-p="'+P.id+'">'+P.price+'</button>')+
+        '<div class="shopChips">'+lk.itens.map(e=>'<i>'+e+'</i>').join('')+'</div>'+(P.best?'<em class="shopTag">Melhor escolha</em>':'')+'</div>'; };
+    const L=open('<button class="shopX" data-a="close" aria-label="Fechar">✕</button><h2>Loja Divina</h2>'+
+      '<p class="shopSub">Todo o Gênese continua grátis. Os pacotes liberam o conteúdo especial para sempre.</p>'+
       '<div class="shopGrid">'+PRODUCTS.map(card).join('')+'</div>'+
-      (api.modoTeste?'<p class="muted">🧪 Modo de teste: as compras são simuladas e nada é cobrado.</p>':'')+
-      '<div class="shopRow"><button data-a="restore">↺ Restaurar compras</button><button data-a="close">Fechar</button></div>');
+      '<div class="shopFoot"><button class="shopLink" data-a="restore">Restaurar compras</button>'+
+      (api.modoTeste?'<span>Modo de teste: nada é cobrado</span>':'')+'</div>','sheetShop');
     for (const b of L.querySelectorAll('[data-p]')) b.onclick=async()=>{ const pid=b.dataset.p; if (await api.purchaseProduct(pid)){ api.onUnlocked(pid,PRODUCTS.find(p=>p.id===pid).name,false); api.openShop(); } else api.openShop(); };
     L.querySelector('[data-a=restore]').onclick=async()=>{ const ok=await api.restorePurchases(); api.onFail(ok?'Compras conferidas ✔':'Não foi possível conferir as compras agora.'); api.openShop(); };
     L.querySelector('[data-a=close]').onclick=close;
