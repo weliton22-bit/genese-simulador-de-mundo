@@ -1,4 +1,4 @@
-package io.github.weliton22bit.genese;
+package com.genesestudio.simulador;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

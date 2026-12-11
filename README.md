@@ -36,4 +36,4 @@ Política de privacidade: `privacidade.html`.
 - `npm run android`: monta o jogo, copia para `www/` e atualiza o projeto `android/`.
 - `npm run abrir`: abre o projeto no Android Studio, para gerar o APK/AAB.
 - Precisa de Java 17 ou mais novo (o Android Studio já traz um) e do Android SDK.
-- ID do app na Play Store: `io.github.weliton22bit.genese` (não muda depois de publicado).
+- ID do app na Play Store: `com.genesestudio.simulador` (não muda depois de publicado).
